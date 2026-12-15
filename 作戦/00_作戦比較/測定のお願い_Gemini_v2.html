@@ -1593,6 +1593,11 @@ details.ref-details .details-body { padding: 16px 20px; border-top: 1px solid va
           </div>
         </div>
 
+        <div class="callout callout-warn">
+          <div class="callout-title">⚠️ 電池と USB を同時につなぐ前に</div>
+          電源基板の <strong>J1</strong>（Arduino へ 5V を送るケーブル）を挿したまま USB をつなぐと、パソコンの 5V と電源基板の 5V が直接つながります（<a href="../../docs/power/電源配線ガイド.html">電源配線ガイド</a> 第6節）。電池と USB を両方つないで測るとき（車体を走らせながらシリアルモニタを見る測定や、⑦の電源落ちチェック）は、<strong>先に実験スタッフにつなぎ方を確認</strong>してから行ってください。
+        </div>
+
         <!-- 図0-4: シリアルモニタ設定＆ケーブルの持ち方 OK/NG -->
         <div class="diagram-box">
           <div class="diagram-caption">💻 図0-4：初心者が一番つまずく2大ポイント（Arduinoシリアル設定 ＆ USBケーブルの持ち方）</div>
@@ -3167,7 +3172,7 @@ details.ref-details .details-body { padding: 16px 20px; border-top: 1px solid va
           <li><strong>【前サーボ】</strong><span class="code-inline">test_servo.ino</span>（D10）を書き込む。床にまっすぐ中心線テープを貼って車体を乗せ、距離センサの前面にストローを貼る。</li>
           <li><span class="kbd">90</span> から <strong>2° ずつ</strong>（88, 86… または 92, 94…）入力して、ストローが床のテープと<strong>ピッタリ平行</strong>になる数字（＝正面値）を見つける。</li>
           <li><strong>「正面値 ＋ 20」</strong>を入力し、上から見て<strong>時計回り／反時計回り</strong>のどちらへ動いたか記録。</li>
-          <li><strong>【5V 電源落ちチェック】</strong><strong>電池をつないだまま</strong>（USB もつながった状態）、<span class="kbd">10</span> と <span class="kbd">170</span> を交互に 3回すばやく入力！シリアルモニタに最初の起動メッセージ（<span class="code-inline">角度（0〜180）を入れて Enter</span>）が<strong>もう一度出たら再起動（電源落ち）</strong>です。</li>
+          <li><strong>【5V 電源落ちチェック】</strong><strong>電池をつないだまま</strong>（USB もつながった状態）、<span class="kbd">30</span> と <span class="kbd">150</span> を交互に 3回すばやく入力！（30 より小さい・150 より大きい角度は基板にぶつかるので入れない。電池と USB を両方つなぐので、<strong>先に実験スタッフに確認</strong>する）シリアルモニタに最初の起動メッセージ（<span class="code-inline">角度（…）を入れて Enter</span>）が<strong>もう一度出たら再起動（電源落ち）</strong>です。</li>
           <li><strong>【後ろサーボ】</strong><span class="code-inline">test_servo_rear.ino</span>（D9 専用・書換不要）を書き込み、後ろ側へテープを伸ばして手順 2〜4 を同じように実施！</li>
         </ol>
 
@@ -3178,7 +3183,7 @@ details.ref-details .details-body { padding: 16px 20px; border-top: 1px solid va
                 <th>サーボ</th>
                 <th>正面値（平行になった数字）</th>
                 <th>正面値＋20 で動いた向き</th>
-                <th>電池で 10 ↔ 170 × 3回（再起動した？）</th>
+                <th>電池で 30 ↔ 150 × 3回（再起動した？）</th>
               </tr>
             </thead>
             <tbody>
@@ -4650,7 +4655,7 @@ function buildMarkdown() {
   lines.push(``);
 
   lines.push(`## ⑦ 首の正面＆5V電源`);
-  lines.push(`| サーボ | 正面値 | 正面値+20向き | 電池 10↔170×3 |`);
+  lines.push(`| サーボ | 正面値 | 正面値+20向き | 電池 30↔150×3 |`);
   lines.push(`| --- | --- | --- | --- |`);
   lines.push(`| 前(D10) | ${v('c7_f_center')} | ${v('c7_f_dir')} | ${v('c7_f_drop')} |`);
   lines.push(`| 後(D9) | ${v('c7_b_center')} | ${v('c7_b_dir')} | ${v('c7_b_drop')} |`);
