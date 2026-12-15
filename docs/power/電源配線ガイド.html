@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>電源の配線ガイド（電源基板から各部品へ）</title>
+<style>
+:root{
+  --bg:#f6f7f9;--card:#fff;--fg:#1f2328;--muted:#5c6570;--line:#d8dde3;
+  --bat:#9c36b5;--gnd:#212529;--v5:#e03131;--v33:#1c7ed6;--sig:#f08c00;
+  --warnb:#f08c00;--dangerb:#e03131;--okb:#2f9e44;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif;line-height:1.75;font-size:15.5px}
+header{background:linear-gradient(135deg,#1f2937,#374151);color:#fff;padding:30px 24px 24px}
+header .in{max-width:1180px;margin:auto}
+header h1{margin:0 0 6px;font-size:27px;letter-spacing:.04em}
+header p{margin:0;color:#d1d5db}
+header a{color:#a5d8ff}
+nav{position:sticky;top:0;z-index:10;background:#fffffff0;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav .in{max-width:1180px;margin:auto;display:flex;gap:4px;overflow-x:auto;padding:6px 16px}
+nav a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:13.5px;padding:5px 10px;border-radius:6px}
+nav a:hover{background:#eef1f4;color:var(--fg)}
+main{max-width:1180px;margin:auto;padding:20px 16px 80px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 26px;margin:18px 0;scroll-margin-top:56px}
+h2{margin:0 0 14px;font-size:21px;display:flex;align-items:center;gap:10px}
+h2 .no{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#1f2937;color:#fff;font-size:15px}
+h3{font-size:16.5px;margin:20px 0 8px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#f1f3f5;font-weight:600}
+.box{border-left:5px solid;border-radius:8px;padding:10px 14px;margin:12px 0}
+.warn{background:#fff4e6;border-color:var(--warnb)}
+.danger{background:#fff5f5;border-color:var(--dangerb)}
+.ok{background:#ebfbee;border-color:var(--okb)}
+.info{background:#e7f5ff;border-color:#1c7ed6}
+.box b:first-child{display:block;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fcfcfd}
+.card h4{margin:0 0 6px;font-size:15.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card svg{width:100%;height:auto;display:block;margin:4px 0}
+.card ul{margin:6px 0 0;padding-left:20px}
+.svgwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fbfbfc}
+.svgwrap svg{display:block;min-width:860px;width:100%;height:auto}
+.tag{display:inline-block;padding:0 8px;border:1px solid #495057;border-radius:3px;font-weight:700;font-size:13px;font-family:Consolas,monospace;white-space:nowrap}
+.net{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.r{color:var(--v5);font-weight:700}.k{color:var(--gnd);font-weight:700}.b{color:var(--v33);font-weight:700}.p{color:var(--bat);font-weight:700}.o{color:var(--sig);font-weight:700}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+ol.steps>li{counter-increment:s;position:relative;padding:12px 14px 12px 58px;border:1px solid var(--line);border-radius:10px;margin:10px 0;background:#fff}
+ol.steps>li::before{content:counter(s);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;background:#1f2937;color:#fff;display:grid;place-items:center;font-weight:700}
+ol.steps>li.done{background:#f4fbf5;border-color:#b2f2bb}
+ol.steps>li.done::before{background:var(--okb);content:"✓"}
+.steps h4{margin:2px 0 4px;font-size:15.5px;display:flex;justify-content:space-between;gap:10px}
+.steps label.chk{font-size:13px;color:var(--muted);font-weight:400;white-space:nowrap;cursor:pointer}
+.steps ul{margin:4px 0 0;padding-left:20px}
+.small{font-size:13px;color:var(--muted)}
+.mono{font-family:Consolas,monospace}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:20px}
+@media print{nav{display:none}section{break-inside:avoid;border:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>電源の配線ガイド（電源基板 → 各部品）</h1>
+  <p>配線担当向け。完成した電源基板の 3P コネクタ（CN1・J1〜J9）から、ケーブルで各部品の電源につなぐ方法をまとめた。基板そのものの作り方は <a href="電源基板_製作ガイド.html">電源基板 製作ガイド</a> を見る。</p>
+</div></header>
+<nav><div class="in">
+  <a href="#rule">1. 3つの決まり</a><a href="#map">2. 全体のつながり</a><a href="#board">3. 基板のどこに挿すか</a>
+  <a href="#cables">4. ケーブル一覧</a><a href="#ends">5. 相手側のつなぎ方</a><a href="#order">6. つなぐ順番と確認</a><a href="#ng">7. やってはいけないこと</a>
+</div></nav>
+<main>
+
+<section id="rule">
+  <h2><span class="no">1</span>まず覚える3つの決まり</h2>
+  <div class="grid">
+    <div class="card"><h4>① ケーブルは「＋」と「GND」の2本</h4>
+      <svg viewBox="0 0 330 120">
+        <rect x="20" y="25" width="90" height="70" rx="5" fill="#f8f9fa" stroke="#495057" stroke-width="2"/>
+        <g font-size="13" font-weight="700" text-anchor="middle"><text x="40" y="65" fill="#e03131">①</text><text x="65" y="65" fill="#adb5bd">②</text><text x="90" y="65" fill="#212529">③</text></g>
+        <text x="65" y="112" font-size="12" text-anchor="middle">3P ハウジング</text>
+        <path d="M40,25 C40,5 150,5 220,40 L300,40" fill="none" stroke="#e03131" stroke-width="5"/>
+        <path d="M90,95 C90,115 150,110 220,80 L300,80" fill="none" stroke="#212529" stroke-width="5"/>
+        <text x="305" y="44" font-size="13" fill="#e03131" font-weight="700">＋</text><text x="305" y="84" font-size="13" font-weight="700">GND</text>
+        <text x="170" y="64" font-size="12" text-anchor="middle" fill="#5c6570">②は空き（端子を入れない）</text>
+      </svg>
+      <p class="small">電源基板の 3P は全部「①＝＋、②＝空き、③＝GND」。線の色は <span class="r">＋＝赤</span>、<span class="k">GND＝黒</span> にそろえる。</p></div>
+    <div class="card"><h4>② 両端に同じ名札を貼る</h4>
+      <svg viewBox="0 0 330 120">
+        <line x1="40" y1="60" x2="290" y2="60" stroke="#e03131" stroke-width="5"/><line x1="40" y1="70" x2="290" y2="70" stroke="#212529" stroke-width="5"/>
+        <rect x="20" y="45" width="40" height="40" rx="4" fill="#f8f9fa" stroke="#495057" stroke-width="2"/><rect x="270" y="45" width="40" height="40" rx="4" fill="#f8f9fa" stroke="#495057" stroke-width="2"/>
+        <rect x="62" y="20" width="86" height="22" rx="2" fill="#20c997" stroke="#495057"/><text x="105" y="36" font-size="13" font-weight="700" text-anchor="middle">J3 SERVO F</text>
+        <rect x="182" y="20" width="86" height="22" rx="2" fill="#20c997" stroke="#495057"/><text x="225" y="36" font-size="13" font-weight="700" text-anchor="middle">J3 SERVO F</text>
+        <text x="40" y="108" font-size="12" text-anchor="middle" fill="#5c6570">電源基板側</text><text x="290" y="108" font-size="12" text-anchor="middle" fill="#5c6570">部品側</text>
+      </svg>
+      <p class="small">3P ハウジングは全部同じ形なので、どこにでも挿さってしまう。名札の文字と色は電源基板の札と同じにする（下の表）。</p></div>
+    <div class="card"><h4>③ つなぐ・外すのは電源 OFF のとき</h4>
+      <svg viewBox="0 0 330 120">
+        <rect x="30" y="40" width="80" height="50" rx="8" fill="#dee2e6" stroke="#495057" stroke-width="2"/>
+        <line x1="70" y1="40" x2="45" y2="8" stroke="#495057" stroke-width="7" stroke-linecap="round"/>
+        <text x="70" y="112" font-size="13" font-weight="700" text-anchor="middle">SW OFF</text>
+        <text x="140" y="45" font-size="26">＋</text>
+        <rect x="185" y="35" width="110" height="60" rx="8" fill="#f3d9fa" stroke="#9c36b5" stroke-width="2"/>
+        <text x="240" y="62" font-size="13" text-anchor="middle" font-weight="700">電池 7.2V</text>
+        <text x="240" y="82" font-size="12" text-anchor="middle">CN1 から外す</text>
+        <line x1="180" y1="30" x2="300" y2="100" stroke="#e03131" stroke-width="4"/>
+      </svg>
+      <p class="small">配線作業中は電池を外しておく。挿したまま作業すると、ずれた拍子に＋と GND が触れてショートする。</p></div>
+  </div>
+</section>
+
+<section id="map">
+  <h2><span class="no">2</span>全体のつながり（横から見た3段）</h2>
+  <p>電源基板は上段にある。そこから下段の電池、中段の Arduino・モータドライバ、前後のサーボと距離センサ、上段のフォトセンサ回路基板と警報基板へ、合わせて10本のケーブルが出る。図の右が前。</p>
+  <div class="svgwrap"><svg viewBox="0 0 1080 560" role="img" aria-label="電源基板から各部品へのケーブル">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
+    <style>.bx{fill:#fff;stroke:#495057;stroke-width:1.5}.t{font-size:14px;font-weight:700;text-anchor:middle}.s{font-size:11.5px;fill:#5c6570;text-anchor:middle}.lb{font-size:12px;font-weight:700}.band{fill:#f1f3f5}.bl{font-size:15px;font-weight:700;fill:#868e96}</style>
+    <rect class="band" x="0" y="8" width="1080" height="150" rx="8"/><text class="bl" x="20" y="30">上段</text>
+    <rect class="band" x="0" y="200" width="1080" height="150" rx="8"/><text class="bl" x="20" y="222">中段</text>
+    <rect class="band" x="0" y="392" width="1080" height="150" rx="8"/><text class="bl" x="20" y="414">下段</text>
+    <text x="1070" y="30" font-size="13" text-anchor="end" fill="#495057" font-weight="700">前 →</text>
+    <g transform="translate(70,0)">
+      <!-- 上段 -->
+      <rect class="bx" x="380" y="28" width="240" height="112" rx="8" style="stroke-width:2.5"/>
+      <text class="t" x="500" y="58" style="font-size:16px">電源基板</text>
+      <text class="s" x="500" y="80">5V（TA4805S）・3.3V（BA33DD0T）</text>
+      <text class="s" x="500" y="98">SW・電源表示 LED</text>
+      <rect class="bx" x="60" y="30" width="200" height="62" rx="8"/><text class="t" x="160" y="55">フォトセンサ回路基板</text><text class="s" x="160" y="76">RPR-220 ×4・HC14 ×2 の電源</text>
+      <rect class="bx" x="740" y="30" width="200" height="62" rx="8"/><text class="t" x="840" y="55">警報基板（前の端）</text><text class="s" x="840" y="76">2SK4150・ブザー・赤 LED</text>
+      <path d="M380,61 H262" stroke="#e03131" stroke-width="5" fill="none" marker-end="url(#ar)"/><text class="lb" x="320" y="54" text-anchor="middle" fill="#e03131">J7 5V</text>
+      <path d="M620,61 H738" stroke="#e03131" stroke-width="5" fill="none" marker-end="url(#ar)"/><text class="lb" x="680" y="54" text-anchor="middle" fill="#e03131">J8 5V</text>
+      <!-- 中段 -->
+      <rect class="bx" x="20" y="235" width="120" height="70" rx="8"/><text class="t" x="80" y="262">サーボ B</text><text class="s" x="80" y="283">後ろ・SG-90</text>
+      <rect class="bx" x="150" y="235" width="120" height="70" rx="8"/><text class="t" x="210" y="262">距離センサ B</text><text class="s" x="210" y="283">後ろ・HC-SR04</text>
+      <rect class="bx" x="290" y="235" width="130" height="70" rx="8"/><text class="t" x="355" y="262">Arduino UNO</text><text class="s" x="355" y="283">5V 端子と GND 端子</text>
+      <rect class="bx" x="450" y="235" width="200" height="70" rx="8"/><text class="t" x="550" y="262">モータドライバ基板</text><text class="s" x="550" y="283">TB6612（VCC と VM）</text>
+      <rect class="bx" x="740" y="235" width="120" height="70" rx="8"/><text class="t" x="800" y="262">距離センサ F</text><text class="s" x="800" y="283">前・HC-SR04</text>
+      <rect class="bx" x="870" y="235" width="120" height="70" rx="8"/><text class="t" x="930" y="262">サーボ F</text><text class="s" x="930" y="283">前・SG-90</text>
+      <path d="M392,140 V150 H80 V233" stroke="#e03131" stroke-width="5" fill="none" marker-end="url(#ar)"/><text class="lb" x="100" y="190" fill="#e03131">J4 5V</text>
+      <path d="M412,140 V164 H210 V233" stroke="#e03131" stroke-width="5" fill="none" marker-end="url(#ar)"/><text class="lb" x="230" y="200" fill="#e03131">J6 5V</text>
+      <path d="M432,140 V178 H355 V233" stroke="#e03131" stroke-width="5" fill="none" marker-end="url(#ar)"/><text class="lb" x="292" y="214" fill="#e03131">J1 5V</text>
+      <path d="M510,140 V233" stroke="#e03131" stroke-width="5" fill="none" marker-end="url(#ar)"/><text class="lb" x="465" y="214" fill="#e03131">J2 5V</text>
+      <path d="M590,140 V233" stroke="#1c7ed6" stroke-width="7" fill="none" marker-end="url(#ar)"/><text class="lb" x="606" y="214" fill="#1c7ed6">J9 3.3V（VM）</text>
+      <path d="M598,140 V164 H800 V233" stroke="#e03131" stroke-width="5" fill="none" marker-end="url(#ar)"/><text class="lb" x="740" y="200" fill="#e03131">J5 5V</text>
+      <path d="M612,140 V150 H930 V233" stroke="#e03131" stroke-width="5" fill="none" marker-end="url(#ar)"/><text class="lb" x="868" y="190" fill="#e03131">J3 5V</text>
+      <!-- 下段 -->
+      <rect class="bx" x="380" y="430" width="240" height="70" rx="8" style="stroke:#9c36b5;stroke-width:2.5"/><text class="t" x="500" y="458">電池 Ni-Cd 7.2V</text><text class="s" x="500" y="480">タミヤコネクタ</text>
+      <path d="M378,465 H-62 V128 H378" stroke="#9c36b5" stroke-width="7" fill="none" marker-end="url(#ar)"/>
+      <text class="lb" x="-50" y="455" fill="#9c36b5">CN1 7.2V（電池 → 電源基板）</text>
+      <rect x="700" y="430" width="220" height="70" rx="8" fill="#f8f9fa" stroke="#adb5bd" stroke-dasharray="6 4"/><text class="t" x="810" y="458" fill="#868e96">モータ ×2（ギアボックス）</text><text class="s" x="810" y="480">ドライバの端子台 AO・BO から（電源基板からは引かない）</text>
+      <path d="M640,305 V465 H698" stroke="#adb5bd" stroke-width="3" stroke-dasharray="6 4" fill="none" marker-end="url(#ar)"/>
+    </g>
+    <text x="1070" y="552" font-size="12" text-anchor="end" fill="#5c6570">線1本 = ＋と GND の2本組のケーブル。赤 = 5V、青 = 3.3V、紫 = 電池 7.2V。太い線は電流が大きいので太めの電線で作る</text>
+  </svg></div>
+  <div class="box info"><b>GND は全部、電源基板に戻る</b>どのケーブルも③（GND）を必ずつなぐ。Arduino と各部品は信号線でつながるが、GND が共通でないと信号を正しく受け取れない。各部品の GND が電源基板で1つにまとまることで共通になる。</div>
+</section>
+
+<section id="board">
+  <h2><span class="no">3</span>電源基板のどこに挿すか（部品面から見た図）</h2>
+  <p>コネクタは向きが2通りある。<b>横向きの CN1・J1・J2 は①が左</b>、<b>縦向きの J3〜J9 は①が上</b>。どのコネクタも①の根元に赤、③の根元に黒の印が付いている（製作ガイドの手順 7）。印のとおりに、ケーブルの赤線が赤い印の側に来るように挿す。</p>
+  <div class="svgwrap"><svg id="boardMap" role="img" aria-label="電源基板のコネクタの位置"></svg></div>
+  <p class="small">ヒートシンク・コネクタ・スイッチの位置は製作ガイドの配置図と同じ。実物の基板と見比べて、名札の文字で確かめる。</p>
+</section>
+
+<section id="cables">
+  <h2><span class="no">4</span>ケーブル一覧（10本）</h2>
+  <table>
+    <tr><th>名札</th><th>電圧</th><th>電源基板側</th><th>相手（行き先）</th><th>相手側の端の作り方</th><th>長さの目安</th></tr>
+    <tr><td><span class="tag" style="background:#9c36b5;color:#fff">CN1 BAT 7.2V</span></td><td class="p">7.2V</td><td>3P ハウジング（赤①・黒③）</td><td>電池（下段）</td><td>タミヤコネクタ LL4000-2P。電池の赤線＝＋に赤線、黒線＝−に黒線</td><td>約25cm</td></tr>
+    <tr><td><span class="tag" style="background:#fff">J1 5V ARD</span></td><td class="r">5V</td><td>3P ハウジング</td><td>Arduino UNO の 5V 端子と GND 端子（中段）</td><td>2ピンのピンヘッダ（オス）。赤を 5V、黒を GND に挿す</td><td>約15cm</td></tr>
+    <tr><td><span class="tag" style="background:#ffe066">J2 VCC</span></td><td class="r">5V</td><td>3P ハウジング</td><td>モータドライバ基板の「VCC」ポスト（中段）</td><td>3P ハウジング（赤①・黒③）</td><td>約15cm</td></tr>
+    <tr><td><span class="tag" style="background:#20c997">J3 SERVO F</span></td><td class="r">5V</td><td>3P ハウジング</td><td>サーボ F（前の端）</td><td>3ピンのピンヘッダ（オス）でサーボのコネクタを受ける（5章）</td><td>約20cm</td></tr>
+    <tr><td><span class="tag" style="background:#20c997">J4 SERVO B</span></td><td class="r">5V</td><td>3P ハウジング</td><td>サーボ B（後ろの端）</td><td>同上</td><td>約20cm</td></tr>
+    <tr><td><span class="tag" style="background:#4dabf7">J5 SONAR F</span></td><td class="r">5V</td><td>3P ハウジング</td><td>距離センサ F（前の端）の Vcc と Gnd</td><td>1P ハウジング（メス）2個。赤を Vcc、黒を Gnd</td><td>約20cm</td></tr>
+    <tr><td><span class="tag" style="background:#4dabf7">J6 SONAR B</span></td><td class="r">5V</td><td>3P ハウジング</td><td>距離センサ B（後ろの端）の Vcc と Gnd</td><td>同上</td><td>約20cm</td></tr>
+    <tr><td><span class="tag" style="background:#ffa94d">J7 PHOTO</span></td><td class="r">5V</td><td>3P ハウジング</td><td>フォトセンサ回路基板の電源ポスト（上段）</td><td>3P ハウジング（赤①・黒③）</td><td>約10cm</td></tr>
+    <tr><td><span class="tag" style="background:#faa2c1">J8 ALARM</span></td><td class="r">5V</td><td>3P ハウジング</td><td>警報基板の電源ポスト（上段の前の端）</td><td>3P ハウジング（赤①・黒③）</td><td>約10cm</td></tr>
+    <tr><td><span class="tag" style="background:#e03131;color:#fff">J9 VM 3.3V</span></td><td class="b">3.3V</td><td>3P ハウジング</td><td>モータドライバ基板の「VM」ポスト（中段）</td><td>3P ハウジング（赤①・黒③）。モータの電流が流れるので太めの線</td><td>約15cm</td></tr>
+  </table>
+  <div class="box warn"><b>長さは実物に当ててから切る</b>表の長さは、段の間が約5cm・板の長さ21cmからの目安。電源基板の実際の位置から相手まで線を這わせて測り、3〜5cm足して切る。短いと、段をまたぐところで引っ張られて端子が抜ける。</div>
+  <div class="box info"><b>電線の太さ</b>CN1（電池）と J9（モータの VM）には、5V 系と比べて大きな電流（1A 以上）が流れる。圧着コンタクトに入る範囲で一番太い線を使う。そのほかの5V の線は普通の太さでよい。</div>
+  <h3>3P ハウジング側の作り方（どのケーブルも同じ）</h3>
+  <ul>
+    <li>赤線と黒線の端を約2mm むき、圧着コンタクトをかしめる。軽く引っ張って抜けないことを確かめる。</li>
+    <li>ハウジングの<b>①に赤、③に黒</b>を「カチッ」と音がするまで差し込む。②には何も入れない。</li>
+    <li>ハウジングの①の側に赤のマジックで印を付けておくと、基板の赤い印と合わせやすい。</li>
+  </ul>
+</section>
+
+<section id="ends">
+  <h2><span class="no">5</span>相手側のつなぎ方（部品ごと）</h2>
+  <div class="grid">
+
+    <div class="card"><h4><span class="tag" style="background:#9c36b5;color:#fff">CN1 BAT 7.2V</span> 電池</h4>
+      <svg viewBox="0 0 340 150">
+        <rect x="10" y="40" width="90" height="70" rx="8" fill="#f3d9fa" stroke="#9c36b5" stroke-width="2"/><text x="55" y="72" font-size="13" text-anchor="middle" font-weight="700">電池</text><text x="55" y="92" font-size="11" text-anchor="middle">7.2V</text>
+        <rect x="120" y="50" width="50" height="50" rx="4" fill="#fff" stroke="#495057" stroke-width="2"/><text x="145" y="120" font-size="11" text-anchor="middle">タミヤ</text>
+        <line x1="100" y1="65" x2="120" y2="65" stroke="#e03131" stroke-width="4"/><line x1="100" y1="85" x2="120" y2="85" stroke="#212529" stroke-width="4"/>
+        <line x1="170" y1="65" x2="260" y2="60" stroke="#e03131" stroke-width="5"/><line x1="170" y1="85" x2="260" y2="100" stroke="#212529" stroke-width="5"/>
+        <rect x="258" y="40" width="40" height="80" rx="4" fill="#f8f9fa" stroke="#495057" stroke-width="2"/>
+        <g font-size="12" font-weight="700"><text x="304" y="64" fill="#e03131">①</text><text x="304" y="84" fill="#adb5bd">②</text><text x="304" y="104">③</text></g>
+        <text x="278" y="138" font-size="11" text-anchor="middle">CN1 へ</text>
+      </svg>
+      <ul><li>電池側のタミヤコネクタに合うほう（LL4000-2P）を圧着する。電池の<b>赤線と同じ側</b>に赤線をつなぐ。</li>
+      <li>反対側は 3P ハウジングで、赤を①、黒を③。</li>
+      <li>挿す前に、テスタの電圧レンジで CN1 側のハウジングの①が＋（約7〜8V）、③が−になっているか確かめる。</li></ul></div>
+
+    <div class="card"><h4><span class="tag" style="background:#fff">J1 5V ARD</span> Arduino UNO</h4>
+      <svg viewBox="0 0 340 170">
+        <rect x="10" y="20" width="320" height="64" rx="6" fill="#1971c2" opacity=".15" stroke="#1971c2"/>
+        <text x="170" y="11" font-size="11" text-anchor="middle" fill="#5c6570">UNO の POWER 側の黒いソケット（左から）</text>
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="22" y="40" width="30" height="24" fill="#343a40"/><text x="37" y="33">NC</text>
+          <rect x="60" y="40" width="30" height="24" fill="#343a40"/><text x="75" y="33">IOREF</text>
+          <rect x="98" y="40" width="30" height="24" fill="#343a40"/><text x="113" y="33">RESET</text>
+          <rect x="136" y="40" width="30" height="24" fill="#343a40"/><text x="151" y="33">3.3V</text>
+          <rect x="174" y="40" width="30" height="24" fill="#343a40" stroke="#e03131" stroke-width="4"/><text x="189" y="33" fill="#e03131" font-weight="700">5V</text>
+          <rect x="212" y="40" width="30" height="24" fill="#343a40" stroke="#212529" stroke-width="4"/><text x="227" y="33" font-weight="700">GND</text>
+          <rect x="250" y="40" width="30" height="24" fill="#343a40"/><text x="265" y="33">GND</text>
+          <rect x="288" y="40" width="30" height="24" fill="#343a40"/><text x="303" y="33">Vin</text>
+        </g>
+        <rect x="176" y="112" width="64" height="14" fill="#212529"/><line x1="189" y1="112" x2="189" y2="66" stroke="#adb5bd" stroke-width="4"/><line x1="227" y1="112" x2="227" y2="66" stroke="#adb5bd" stroke-width="4"/>
+        <line x1="189" y1="126" x2="189" y2="160" stroke="#e03131" stroke-width="5"/><line x1="227" y1="126" x2="227" y2="160" stroke="#212529" stroke-width="5"/>
+        <text x="240" y="140" font-size="11">2ピンのピンヘッダ</text><text x="240" y="156" font-size="11">赤＝5V、黒＝GND</text>
+      </svg>
+      <ul><li>5V と GND は隣どうし。2ピンのピンヘッダに赤と黒をはんだ付けし、熱収縮チューブかテープで覆って、<b>5V と、その右の GND</b> に挿す。</li>
+      <li><b>1つずれると危ない</b>。左にずれると 3.3V に 5V が入り、右にずれると GND と Vin に挿さる。挿したら印字を読んで確かめる。</li>
+      <li>DC ジャックと Vin は使わない。</li>
+      <li>班共有資料のとおり、この配線は<b>つなぐ前にスタッフに確認</b>する。</li></ul></div>
+
+    <div class="card"><h4><span class="tag" style="background:#ffe066">J2 VCC</span><span class="tag" style="background:#e03131;color:#fff">J9 VM 3.3V</span> モータドライバ（AE-TB6612）</h4>
+      <svg viewBox="0 0 340 210">
+        <rect x="20" y="20" width="300" height="150" rx="6" fill="#d3f9d8" stroke="#2b8a3e"/>
+        <text x="170" y="14" font-size="11" text-anchor="middle" fill="#5c6570">AE-TB6612（ピン側が上）</text>
+        <g font-size="9.5" text-anchor="middle">
+          <circle cx="50" cy="40" r="7" fill="#fff" stroke="#495057"/><text x="50" y="62">PWMA</text>
+          <circle cx="80" cy="40" r="7" fill="#fff" stroke="#495057"/><text x="80" y="62">AIN2</text>
+          <circle cx="110" cy="40" r="7" fill="#fff" stroke="#495057"/><text x="110" y="62">AIN1</text>
+          <circle cx="140" cy="40" r="7" fill="#e03131" stroke="#495057"/><text x="140" y="62" fill="#e03131" font-weight="700">VCC</text>
+          <circle cx="170" cy="40" r="7" fill="#fff" stroke="#495057"/><text x="170" y="62">STBY</text>
+          <circle cx="200" cy="40" r="7" fill="#212529" stroke="#495057"/><text x="200" y="62" font-weight="700">GND</text>
+          <circle cx="230" cy="40" r="7" fill="#fff" stroke="#495057"/><text x="230" y="62">BIN1</text>
+          <circle cx="260" cy="40" r="7" fill="#fff" stroke="#495057"/><text x="260" y="62">BIN2</text>
+          <circle cx="290" cy="40" r="7" fill="#fff" stroke="#495057"/><text x="290" y="62">PWMB</text>
+        </g>
+        <rect x="70" y="95" width="56" height="18" rx="3" fill="#fff" stroke="#495057"/><text x="98" y="108" font-size="10" text-anchor="middle">TB6612</text>
+        <g font-size="10" text-anchor="middle">
+          <rect x="40" y="128" width="260" height="36" fill="#74c0fc" stroke="#1971c2"/>
+          <text x="62" y="150">AO1</text><text x="105" y="150">AO2</text><text x="148" y="150">BO2</text><text x="191" y="150">BO1</text>
+          <rect x="216" y="132" width="38" height="28" fill="#212529"/><text x="235" y="150" fill="#fff" font-weight="700">PGND</text>
+          <rect x="258" y="132" width="38" height="28" fill="#1c7ed6"/><text x="277" y="150" fill="#fff" font-weight="700">VM</text>
+        </g>
+        <text x="170" y="186" font-size="11" text-anchor="middle"><tspan fill="#e03131" font-weight="700">J2（5V）</tspan> → VCC と GND（9ピンの列）</text>
+        <text x="170" y="203" font-size="11" text-anchor="middle"><tspan fill="#1c7ed6" font-weight="700">J9（3.3V）</tspan> → 端子台の VM と PGND</text>
+      </svg>
+      <ul><li>ドライバ基板に「VCC」と「VM」の 3P ポストを1個ずつ付け、どちらも <b>①＝＋、③＝GND</b> にする（電源基板と同じ向きの印）。この並びはドライバ担当とそろえる。</li>
+      <li>VCC ポストの①→ ソケットの VCC、③→ ソケットの GND。VM ポストの①→ 端子台の VM、③→ 端子台の PGND。</li>
+      <li><b>J2 と J9 を逆に挿さない</b>。逆にすると VM に 5V、VCC に 3.3V が入り、設計と違う電圧で動く。ポストにも「VCC」「VM」と書く。</li>
+      <li>ピンの並びは秋月の説明書（2023年版）のもの。基板の版で並びが違うことがあるので、<b>基板のシルク印刷の文字で確かめる</b>。</li></ul></div>
+
+    <div class="card"><h4><span class="tag" style="background:#20c997">J3 SERVO F</span><span class="tag" style="background:#20c997">J4 SERVO B</span> サーボ SG-90</h4>
+      <svg viewBox="0 0 340 180">
+        <rect x="10" y="50" width="80" height="60" rx="6" fill="#4dabf7" stroke="#1864ab"/><text x="50" y="85" font-size="12" text-anchor="middle" font-weight="700">SG-90</text>
+        <line x1="90" y1="68" x2="160" y2="68" stroke="#8b5a2b" stroke-width="5"/><line x1="90" y1="80" x2="160" y2="80" stroke="#e03131" stroke-width="5"/><line x1="90" y1="92" x2="160" y2="92" stroke="#f08c00" stroke-width="5"/>
+        <rect x="160" y="58" width="28" height="44" fill="#212529"/><text x="174" y="120" font-size="10" text-anchor="middle">サーボの</text><text x="174" y="133" font-size="10" text-anchor="middle">コネクタ</text>
+        <rect x="190" y="60" width="10" height="40" fill="#212529"/>
+        <line x1="200" y1="68" x2="230" y2="68" stroke="#adb5bd" stroke-width="4"/><line x1="200" y1="80" x2="230" y2="80" stroke="#adb5bd" stroke-width="4"/><line x1="200" y1="92" x2="230" y2="92" stroke="#adb5bd" stroke-width="4"/>
+        <text x="215" y="50" font-size="10" text-anchor="middle">ピンヘッダ3本</text>
+        <path d="M230,68 H250 L270,30 H290" fill="none" stroke="#212529" stroke-width="5"/>
+        <path d="M230,80 H250 L270,70 H290" fill="none" stroke="#e03131" stroke-width="5"/>
+        <path d="M230,92 H250 L280,125 H330" fill="none" stroke="#f08c00" stroke-width="4" stroke-dasharray="7 4"/>
+        <g font-size="11" font-weight="700"><text x="294" y="26">茶←黒</text><text x="294" y="40" font-size="9.5" font-weight="400">（Jの③）</text><text x="294" y="66" fill="#e03131">赤←赤</text><text x="294" y="80" fill="#e03131" font-size="9.5" font-weight="400">（Jの①）</text><text x="230" y="148" fill="#f08c00">橙 ← 信号線（1P）</text><text x="230" y="164" fill="#f08c00">F は D10、B は D9</text></g>
+      </svg>
+      <ul><li>SG-90 の線は <b>茶＝GND、赤＝＋5V、橙＝信号</b>。<b>赤が真ん中</b>なので、電源基板の 3P（＋が端）とは並びが違う。</li>
+      <li>サーボのコネクタは切らずに、3ピンのピンヘッダで受ける。茶の位置に黒線、真ん中に赤線、橙の位置に Arduino へ行く信号線（1P）をはんだ付けし、ピンの間を絶縁する。</li>
+      <li><b>サーボのコネクタを J3・J4 に直接挿さない</b>。橙の信号線に 5V、真ん中の赤に何もつながらない状態になる。</li>
+      <li>サーボは2個同時に動かさない（5V が下がって Arduino がリセットする）。</li></ul></div>
+
+    <div class="card"><h4><span class="tag" style="background:#4dabf7">J5 SONAR F</span><span class="tag" style="background:#4dabf7">J6 SONAR B</span> 距離センサ HC-SR04</h4>
+      <svg viewBox="0 0 340 170">
+        <rect x="60" y="10" width="220" height="80" rx="6" fill="#4dabf7" opacity=".35" stroke="#1864ab"/>
+        <circle cx="115" cy="50" r="28" fill="#dee2e6" stroke="#495057"/><circle cx="225" cy="50" r="28" fill="#dee2e6" stroke="#495057"/>
+        <text x="170" y="54" font-size="11" text-anchor="middle" font-weight="700">HC-SR04</text>
+        <g font-size="11" text-anchor="middle" font-weight="700">
+          <line x1="125" y1="90" x2="125" y2="118" stroke="#adb5bd" stroke-width="4"/><text x="125" y="134" fill="#e03131">Vcc</text>
+          <line x1="155" y1="90" x2="155" y2="118" stroke="#adb5bd" stroke-width="4"/><text x="155" y="134" fill="#f08c00">Trig</text>
+          <line x1="185" y1="90" x2="185" y2="118" stroke="#adb5bd" stroke-width="4"/><text x="185" y="134" fill="#f08c00">Echo</text>
+          <line x1="215" y1="90" x2="215" y2="118" stroke="#adb5bd" stroke-width="4"/><text x="215" y="134">Gnd</text>
+        </g>
+        <text x="170" y="155" font-size="11" text-anchor="middle">表（目が2つある面）から見て左から Vcc・Trig・Echo・Gnd</text>
+      </svg>
+      <ul><li>J5・J6 のケーブルの相手側は 1P ハウジング（メス）2個。<b>赤を Vcc、黒を Gnd</b>（両端のピン）に挿す。</li>
+      <li>真ん中の Trig・Echo は信号線（1P）で Arduino へ。F は Trig D12・Echo D13、B は Trig A5・Echo D11。</li>
+      <li>Vcc と Gnd を逆にすると壊れる。挿す前に印字を読む。</li></ul></div>
+
+    <div class="card"><h4><span class="tag" style="background:#ffa94d">J7 PHOTO</span><span class="tag" style="background:#faa2c1">J8 ALARM</span> フォトセンサ回路基板・警報基板</h4>
+      <svg viewBox="0 0 340 150">
+        <rect x="10" y="30" width="130" height="90" rx="6" fill="#f7efd9" stroke="#c9b98f"/><text x="75" y="22" font-size="11" text-anchor="middle">電源基板</text>
+        <rect x="200" y="30" width="130" height="90" rx="6" fill="#f7efd9" stroke="#c9b98f"/><text x="265" y="22" font-size="11" text-anchor="middle">フォトセンサ／警報基板</text>
+        <rect x="100" y="45" width="26" height="60" fill="#f8f9fa" stroke="#495057"/><g font-size="11" font-weight="700"><text x="86" y="60" fill="#e03131">①</text><text x="86" y="80" fill="#adb5bd">②</text><text x="86" y="100">③</text></g>
+        <rect x="214" y="45" width="26" height="60" fill="#f8f9fa" stroke="#495057"/><g font-size="11" font-weight="700"><text x="244" y="60" fill="#e03131">①＋5V</text><text x="244" y="80" fill="#adb5bd">②</text><text x="244" y="100">③GND</text></g>
+        <path d="M126,56 H214" stroke="#e03131" stroke-width="5"/><path d="M126,96 H214" stroke="#212529" stroke-width="5"/>
+        <text x="170" y="140" font-size="11" text-anchor="middle">基板どうしを 3P ケーブルでつなぐ（ケーブル1本で＋と GND）</text>
+      </svg>
+      <ul><li>相手の基板にも 3P ポストを付け、<b>①＝＋5V、②＝空き、③＝GND</b> にそろえる。製作担当に、①に赤・③に黒の印と名札（PHOTO／ALARM）を付けてもらう。</li>
+      <li>フォトセンサ回路基板の 5V は、RPR-220 ×4 と HC14 ×2 の電源になる。基板から下段のセンサまでの線は信号・センサ側の担当で引く。</li>
+      <li>警報基板は上段の前の端。ブザーと赤 LED の電源もここから取る。</li></ul></div>
+  </div>
+</section>
+
+<section id="order">
+  <h2><span class="no">6</span>つなぐ順番と確認</h2>
+  <p class="small">チェックの状態はこのブラウザに保存される。1本ずつ挿して確かめると、おかしいときにどのケーブルが原因かがすぐわかる。</p>
+  <ol class="steps">
+    <li><h4>電池を外し、SW を OFF にする<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>Arduino の USB ケーブルも抜いておく。</li></ul></li>
+    <li><h4>ケーブルを作り、両端に名札を貼る<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>4章の表の10本。3P ハウジングは①赤・③黒、②は空き。</li></ul></li>
+    <li><h4>テスタでケーブル1本ずつを調べる（導通モード）<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>3P の①と相手側の＋（赤）が鳴る。③と相手側の GND（黒）が鳴る。</li>
+      <li>①と③の間は<b>鳴らない</b>（ショートしていない）。</li>
+      <li>サーボ用は、ピンヘッダの真ん中が①、茶の位置が③につながっている。</li></ul></li>
+    <li><h4>相手側の基板のポストを調べる<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>ドライバ基板の VCC ポスト①↔ソケットの VCC、③↔GND。VM ポスト①↔端子台 VM、③↔PGND。</li>
+      <li>フォトセンサ回路基板・警報基板のポストの①が、その基板の＋5V の線につながっている。①と③が鳴らない。</li></ul></li>
+    <li><h4>電池だけつないで、電源基板の出力を測る<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>J1〜J9 には何も挿さず、CN1 に電池を挿して SW ON。J1〜J8 の①–③ が 4.75〜5.25V、J9 が約 3.3V。測ったら SW OFF。</li>
+      <li>電源基板のスタッフ確認がまだなら、先にそちらを受ける。</li></ul></li>
+    <li><h4>1本挿すたびに SW ON → 相手側で電圧を測る → SW OFF<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>順番の例：J7 PHOTO → J8 ALARM → J5・J6 SONAR → J1 5V ARD → J2 VCC → J3・J4 SERVO → <b>最後に J9 VM</b>。</li>
+      <li>相手側（センサの Vcc–Gnd、Arduino の 5V–GND など）で約 5V が出ているか。電源表示 LED が消えたり暗くなったりしないか。熱くなる部品やにおいがないか。おかしければすぐ SW OFF にして、そのケーブルを抜く。</li>
+      <li>J1 を挿すと、USB なしで Arduino の電源 LED が点く。</li>
+      <li>J9 は、プログラムが入っていない状態だと動かないが、念のため<b>タイヤを床から浮かせて</b>挿す。</li></ul></li>
+    <li><h4>全部挿した状態で測る<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>SW ON で、J1 の 5V と J9 の 3.3V を測って記録する。</li>
+      <li>段をまたぐ線を軽く引っ張って、端子が抜けないか確かめる。タイヤ・ギア・サーボの動く範囲に線がかからないようにまとめる。</li></ul></li>
+    <li><h4>プログラムを書き込むとき<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>USB をつなぐ前に SW を OFF にし、<b>J1 を抜いてから</b>書き込む。書き込みが終わったら USB を抜き、J1 を挿し直して SW ON。</li>
+      <li>J1 を挿したまま USB をつなぐと、パソコンの 5V と電源基板の 5V が直接つながる。走らせながらシリアルモニタを見たいときなど、両方をつなぐ必要があればスタッフに確認する。</li></ul></li>
+  </ol>
+</section>
+
+<section id="ng">
+  <h2><span class="no">7</span>やってはいけないこと</h2>
+  <div class="box danger"><b>挿し間違えると壊れる組み合わせ</b>
+    ・<b>電池のケーブル（CN1）を J1〜J9 に挿す</b>：7.2V がそのまま 5V の線に入り、Arduino・センサ・サーボが壊れる。電池ケーブルの名札は紫にして、ほかと見分ける<br>
+    ・<b>Arduino の 3.3V 端子や Vin に J1 を挿す</b>：5V と GND の位置を印字で確かめる<br>
+    ・<b>サーボのコネクタを J3・J4 に直接挿す</b>：並びが違うので、信号線に 5V がかかる<br>
+    ・<b>ケーブルの赤と黒を逆にする</b>：特に HC-SR04 と Arduino は＋と GND を逆にすると壊れる<br>
+    ・<b>モータを電源基板に直接つなぐ</b>：モータは必ずドライバの端子台（AO・BO）につなぐ<br>
+    ・<b>電池を挿したまま、ケーブルを抜き挿しする</b>：作業中は SW OFF にし、電池を外す</div>
+  <div class="box warn"><b>GND を省かない</b>「＋だけで動くだろう」と GND を省くと、その部品が動かないか、信号が乱れて誤動作する。どのケーブルも③の黒線まで必ずつなぐ。</div>
+</section>
+</main>
+<footer>「電源基板 製作ガイド」「探索ロボット 班共有資料（F3班・最新版）」、手引き「電源基板回路図（Ver.2）」p.41、秋月電子 AE-TB6612 説明書（2023-12-01 版）をもとに作成。2026-12-15：ピンを今の割り当てに直した（後ろのサーボ A5→D9、後ろの距離センサ Trig D9→A5）。長さは目安で、実物に合わせて決める。</footer>
+
+<script>
+// 電源基板のコネクタ位置（製作ガイドの配置図と同じ座標。0始まり、部品面）
+(()=>{
+const W=35,H=25,P=20,ML=50,MT=40,MR=50,MB=95;
+const X=x=>ML+x*P, Y=y=>MT+y*P;
+const svg=document.getElementById('boardMap');
+const sw=ML+(W-1)*P+MR, sh=MT+(H-1)*P+MB;
+svg.setAttribute('viewBox',`0 0 ${sw} ${sh}`);
+const t=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-size="${o.fs||11}" fill="${o.c||'#212529'}" text-anchor="${o.a||'middle'}" dominant-baseline="middle" font-weight="${o.b||400}">${s}</text>`;
+const TAPE={bat:['#9c36b5','#fff'],white:['#fff','#212529'],yellow:['#ffe066','#212529'],teal:['#20c997','#212529'],blue:['#4dabf7','#212529'],orange:['#ffa94d','#212529'],pink:['#faa2c1','#212529'],red:['#e03131','#fff']};
+let s='';
+s+=`<rect x="${X(-0.8)}" y="${Y(-0.8)}" width="${(W-1+1.6)*P}" height="${(H-1+1.6)*P}" rx="10" fill="#f7efd9" stroke="#c9b98f" stroke-width="2"/>`;
+for(let y=0;y<H;y++)for(let x=0;x<W;x++) s+=`<circle cx="${X(x)}" cy="${Y(y)}" r="1.8" fill="#cfc29f"/>`;
+[[0,0,14,14,'U2 3.3V'],[16,0,30,14,'U1 5V']].forEach(([x1,y1,x2,y2,n])=>{
+  s+=`<rect x="${X(x1)-P*0.4}" y="${Y(y1)-P*0.4}" width="${(x2-x1+0.8)*P}" height="${(y2-y1+0.8)*P}" rx="6" fill="#e9ecef" stroke="#868e96" stroke-dasharray="6 4"/>`;
+  s+=t((X(x1)+X(x2))/2,(Y(y1)+Y(y2))/2,`ヒートシンク（${n}）`,{fs:13,c:'#868e96',b:700});
+});
+// SW
+s+=`<rect x="${X(1)-P*0.6}" y="${Y(16)-P*1.1}" width="${P*5.2}" height="${P*2.2}" rx="5" fill="#dee2e6" stroke="#495057"/>`+t(X(3),Y(16)-P*1.6,'SW（電源スイッチ）',{fs:11,b:700});
+s+=`<line x1="${X(1)-P*0.6}" y1="${Y(16)}" x2="${X(1)-P*1.4}" y2="${Y(16)}" stroke="#495057" stroke-width="5" stroke-linecap="round"/>`;
+const conns=[
+  ['CN1','BAT 7.2V','bat',4,19,'h','電池'],
+  ['J1','5V ARD','white',31,3,'h','Arduino'],['J2','VCC','yellow',31,6,'h','ドライバ VCC'],
+  ['J3','SERVO F','teal',26,15,'v','サーボ前'],['J4','SERVO B','teal',29,15,'v','サーボ後ろ'],['J5','SONAR F','blue',32,15,'v','距離前'],
+  ['J6','SONAR B','blue',26,21,'v','距離後ろ'],['J7','PHOTO','orange',29,21,'v','フォト'],['J8','ALARM','pink',32,21,'v','警報'],
+  ['J9','VM 3.3V','red',13,17,'v','ドライバ VM'],
+];
+conns.forEach(([id,tag,tc,c,r,d,dest])=>{
+  const pins=d==='h'?[[c,r],[c+1,r],[c+2,r]]:[[c,r],[c,r+1],[c,r+2]];
+  const [bg,fg]=TAPE[tc];
+  if(d==='h') s+=`<rect x="${X(c)-P*0.5}" y="${Y(r)-P*0.55}" width="${P*3}" height="${P*1.1}" rx="3" fill="#fff" stroke="#495057" stroke-width="1.5"/>`;
+  else s+=`<rect x="${X(c)-P*0.55}" y="${Y(r)-P*0.5}" width="${P*1.1}" height="${P*3}" rx="3" fill="#fff" stroke="#495057" stroke-width="1.5"/>`;
+  pins.forEach(([x,y],i)=>s+=`<circle cx="${X(x)}" cy="${Y(y)}" r="5.5" fill="${['#e03131','#fff','#212529'][i]}" stroke="#495057"/>`);
+  // ①③の文字
+  if(d==='h'){ s+=t(X(c),Y(r)+P*0.95,'①',{fs:10,c:'#e03131',b:700})+t(X(c+2),Y(r)+P*0.95,'③',{fs:10,b:700}); }
+  else { s+=t(X(c)+P*0.85,Y(r),'①',{fs:10,c:'#e03131',b:700})+t(X(c)+P*0.85,Y(r+2),'③',{fs:10,b:700}); }
+  // 名札
+  const lab=`${id} ${tag}`, fs=10.5, w=lab.length*fs*0.6+8, h=fs+7;
+  let lx,ly;
+  if(id==='CN1'){lx=X(c+1);ly=Y(r)+P*2;}
+  else if(d==="h"){lx=X(c)-P*1.6-w/2;ly=Y(r);}
+  else if(id==='J9'){lx=X(c)+P*1.4+w/2;ly=Y(r+1);}
+  else {lx=X(c);ly=Y(r+2)+P*1.25;}
+  if(d==='v'&&id!=='J9'){ // 縦は2行にして詰める
+    const w2=Math.max(id.length,tag.length)*fs*0.62+8;
+    s+=`<rect x="${lx-w2/2}" y="${ly-h/2}" width="${w2}" height="${h*2-2}" rx="2" fill="${bg}" stroke="#495057"/>`+t(lx,ly+0.5,id,{fs,c:fg,b:700})+t(lx,ly+h-1,tag,{fs:9.5,c:fg,b:700});
+    s+=t(lx,ly+h*2+4,dest,{fs:9.5,c:'#5c6570'});
+  }else{
+    s+=`<rect x="${lx-w/2}" y="${ly-h/2}" width="${w}" height="${h}" rx="2" fill="${bg}" stroke="#495057"/>`+t(lx,ly+0.5,lab,{fs,c:fg,b:700});
+    s+=t(lx,ly+h+2,dest,{fs:9.5,c:'#5c6570'});
+  }
+});
+s+=t(ML+(W-1)*P/2,sh-14,'部品面から見た図。赤い穴が①（＋）、黒い穴が③（GND）、白い穴が②（空き）',{fs:12.5,c:'#495057',b:600});
+svg.innerHTML=s;
+})();
+document.querySelectorAll('input[type=checkbox]').forEach((c,i)=>{
+  const k='psu-wiring-'+i; c.checked=localStorage.getItem(k)==='1';
+  const li=c.closest('ol.steps>li'); if(li) li.classList.toggle('done',c.checked);
+  c.addEventListener('change',()=>{localStorage.setItem(k,c.checked?'1':'0'); if(li) li.classList.toggle('done',c.checked);});
+});
+</script>
+</body>
+</html>
