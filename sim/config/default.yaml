@@ -1,0 +1,146 @@
+# F3 探索ロボット シミュレーターの前提値
+#
+# 値の出どころ（AGENTS.md の印）:
+#   【資料】班共有資料・配布資料・手引きにある値
+#   【実測】実機で測った値（まだ無い）
+#   【計算】資料の値から計算した値
+#   【仮】実測していない仮の値（実機で測って置き換える）
+#
+# extends: 別の yaml を継承して一部だけ上書きできる（measured_YYYYMMDD.yaml 用）。
+
+extends: null
+
+# 動かすファームウェア（リポジトリからの相対パス）。run.py がこれをビルドする。
+# 別の車体のスケッチを使うときは、この設定を継承した yaml で上書きする。
+firmware: firmware/robot_main/robot_main.ino
+
+# 結果の置き場所: リポジトリの 作戦/<strategy>/結果/<日付>_<title>/
+output:
+  strategy: 01_単純          # 作戦/ の下のフォルダ名（どの作戦のファームウェアを走らせたか）
+  title: 理論値の基本走行     # 結果のフォルダ名とレポートの見出し
+
+seed: 1                  # 乱数シード（ノイズ・缶のずれ用）
+duration_s: 180          # 【資料】3 分
+log_dt_ms: 20            # 【仮】軌跡の記録周期
+out_mode: body           # 【要確認】場外の判定。body / wheels / center
+out_margin_cm: 0         # 【仮】場外とみなすはみ出し
+complete_hold_ms: 2000   # 【資料】2 秒以上の一時停止
+score_new: 10            # 【仮】班の想定（実施要項に配点の記載なし）
+score_repeat: 2          # 【仮】班の想定
+stall_s: 30              # 【仮】新しい成立が無い区間を「止まったまま」とみなす長さ
+
+start:                   # 【資料】図 3 のスタート位置（当日は指定される）
+  x: 90
+  y: 45
+  h: 90
+
+field:                   # 【資料】90×180cm のベニヤ、内側が走行領域
+  w: 180
+  h: 90
+
+timing:
+  api_io_us: 5           # 【仮】digitalRead/Write 1 回のコスト
+  analog_write_us: 10    # 【仮】analogWrite 1 回のコスト
+  millis_us: 1           # 【仮】millis()/micros() 1 回のコスト
+  loop_overhead_us: 400  # 【仮】loop() 1 回のうち API 以外（float 演算・三角関数）の見込み
+  serial_model: true     # 【仮】Serial の送信でブロックする模型を入れる
+  serial_baud: 115200
+  serial_buf: 64         # Arduino の HardwareSerial の送信バッファ
+
+physics:
+  speed_table: firmware  # firmware / theory（シナリオで切り替える）
+  speed_scale: 1.0       # 【仮】速さ全体の倍率
+  speed_ratio_L: 1.0     # 【仮】左モータの個体差
+  speed_ratio_R: 1.0     # 【仮】右モータの個体差
+  motor_tau_ms: 40       # 【仮】車輪の速さの 1 次遅れ
+  coast_tau_ms: 400      # 【仮】STBY Low（空転）で減速する速さ
+  brake_tau_ms: 60       # 【仮】ブレーキ（IN1=IN2=High）で減速する速さ
+  track_cm: 12.0         # 【仮】実効トレッド（ファームウェアの TRACK_CM と同じ）
+  wired_reversed_L: false  # 【仮】配線の向きの反転
+  wired_reversed_R: false  # 【仮】
+  can_jitter_cm: 0       # 【仮】缶の位置のずれ（0 で無効。モンテカルロ用）
+  tables:
+    # 【仮】ファームウェアの SPEED_PWM/SPEED_CMS と同じ（ギア 114.7:1、未実測）
+    firmware: [[90, 0], [100, 15], [150, 24], [200, 32], [230, 36]]
+    # 【計算】FA-130RA-2270（1.5V 無負荷 9100rpm、拘束 2.2A → Kv≈6673rpm/V、
+    #   巻線 0.68Ω）、ギア 114.7:1、タイヤ径 5.4cm、VM 3.3V、ドライバ降下 0.2V【仮】、
+    #   走行電流 0.25A【仮】。床のこすれ・その場旋回の負荷は入れていない。
+    theory: [[14, 0], [100, 17.2], [130, 23.2], [150, 27.2], [200, 37.2],
+             [230, 43.2], [255, 48.2]]
+
+sonar:
+  offset_cm: 9.0         # 【資料】回転中心から距離センサまで（sensors が無いときの既定の前後位置）
+  beam_half_deg: 20      # 【仮】缶を拾う角度の幅（最重要・要実測）
+  range_noise_sd_cm: 0   # 【仮】距離の誤差（理論値の回は 0）
+  max_range_cm: 100      # 【手引き】100cm で打ち切り
+  min_range_cm: 2        # 【仮】これより近いと測れない
+  echo_delay_us: 450     # 【仮】pulseIn がエコーを待つ時間
+  dir_F: 1               # 【仮】サーボ角の増える向きと缶の方向が同じなら +1
+  dir_B: 1               # 【仮】
+  no_echo_hold_ms: 0     # 【資料は38】物がないとき Echo が HIGH のままの時間。試すとき 38
+
+  # 距離センサの並び（1 個ずつ）。
+  #   name        名前（ログ用）
+  #   trig/echo   ピン。1 本兼用なら同じ番号（出力→入力に切り替えて pulseIn する）
+  #   forward_cm  回転の中心から前へ [cm]（前が +、後ろが -）
+  #   right_cm    回転の中心から右へ [cm]（右が +）
+  #   dir_deg     取り付けの向き [度]。車体の前を 0 とし、右回り（時計回り）が +
+  #   servo       サーボの番号（none / F / B）。F は D10、B は D9
+  # 01 の車体: 前はサーボで首振りする 1 個、後ろはサーボ付きの 1 個
+  sensors:
+    - name: F
+      trig: 12
+      echo: 13
+      forward_cm: 9.0
+      right_cm: 0.0
+      dir_deg: 0.0
+      servo: F
+    - name: B
+      trig: 19
+      echo: 11
+      forward_cm: -9.0
+      right_cm: 0.0
+      dir_deg: 180.0
+      servo: B
+
+photo:
+  long_cm: 10.5          # 【仮】回転中心からフォトセンサまで（全長 23cm から推定）
+  lat_cm: 4.0            # 【仮】横方向の位置（未測定）
+
+robot:
+  body_len_cm: 23        # 【資料】全長
+  body_width_cm: 9       # 【資料】板の幅
+  tire_len_cm: 5.6       # 【資料】タイヤの前後の長さ
+  tire_width_cm: 2.5     # 【資料】タイヤの幅（全幅 14cm = 9 + 2.5×2）
+  can_r_cm: 3.25         # 【資料】缶の直径 6.5cm
+  circle_r_cm: 7.0       # 【資料】円形シートの半径
+
+servo:
+  deg_per_s: 600         # 【資料】SG-90 は 0.1s/60°
+
+cans:                    # 【資料】docs/FIELD.md（実施要項 図3 からの推定）
+  x: [172, 170, 130, 90, 50, 10, 8, 10, 50, 90, 130, 170]
+  y: [45, 81, 81, 81, 81, 81, 45, 9, 9, 9, 9, 9]
+
+# build.py がファームウェアのコピーで置換する定数（const 宣言の NAME = 値）
+firmware_overrides:
+  MODE: MODE_RUN
+  ENABLE_REAR_GRAB: false
+  START_X: 90
+  START_Y: 45
+  START_H: 90
+
+# 理論値の回の 4 シナリオ（ノイズ・左右差・缶ずれなし、ビーム ±20°）
+scenarios:
+  - name: rear_off_fwtable
+    speed_table: firmware
+    rear_grab: false
+  - name: rear_on_fwtable
+    speed_table: firmware
+    rear_grab: true
+  - name: rear_off_theory
+    speed_table: theory
+    rear_grab: false
+  - name: rear_on_theory
+    speed_table: theory
+    rear_grab: true

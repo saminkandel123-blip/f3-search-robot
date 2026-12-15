@@ -1,0 +1,49 @@
+# 02 の比較走行（ビーム幅・no_echo_hold_ms・KP_STEER）。
+# 基本走行（two_front.yaml / 理論値の基本走行）とは別のフォルダに出す。
+#
+# 使い方（cwd は sim/）:
+#   python run.py basic --config config/two_front_sweep.yaml
+extends: two_front.yaml
+
+output:
+  strategy: 02_前の距離センサ2個
+  title: 理論値の比較走行
+
+scenarios:
+  # ビーム幅（rear_on_fwtable のみ）
+  - name: rear_on_fwtable_beam10
+    speed_table: firmware
+    rear_grab: true
+    config: {sonar: {beam_half_deg: 10}}
+  - name: rear_on_fwtable_beam15
+    speed_table: firmware
+    rear_grab: true
+    config: {sonar: {beam_half_deg: 15}}
+  - name: rear_on_fwtable_beam20
+    speed_table: firmware
+    rear_grab: true
+    config: {sonar: {beam_half_deg: 20}}
+
+  # 物がないとき Echo が HIGH のままの時間（0 と 38ms）
+  - name: rear_on_fwtable_hold0
+    speed_table: firmware
+    rear_grab: true
+    config: {sonar: {no_echo_hold_ms: 0}}
+  - name: rear_on_fwtable_hold38
+    speed_table: firmware
+    rear_grab: true
+    config: {sonar: {no_echo_hold_ms: 38}}
+
+  # 向きの直しの強さ（ファームウェアの定数をビルド時に置換）
+  - name: rear_on_fwtable_kp4
+    speed_table: firmware
+    rear_grab: true
+    overrides: {KP_STEER: 4}
+  - name: rear_on_fwtable_kp8
+    speed_table: firmware
+    rear_grab: true
+    overrides: {KP_STEER: 8}
+  - name: rear_on_fwtable_kp16
+    speed_table: firmware
+    rear_grab: true
+    overrides: {KP_STEER: 16}

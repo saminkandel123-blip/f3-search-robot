@@ -1,0 +1,57 @@
+# 作戦の比べ合わせ（sim/strategy2.py）の前提値
+#
+# 車体・フィールド・缶・速さの表は sim/config/default.yaml をそのまま読む（同じ値を2か所に書かない）。
+# ここには、ファームウェアの定数（robot_main.ino Rev.0.2）と、作戦の計算だけに使う値を置く。
+# 印は AGENTS.md と同じ:【資料】【手引き】【仮】【計算】【要確認】
+
+base: default.yaml
+
+firmware:                  # robot_main.ino Rev.0.2 の定数（タイミングの計算に使う）
+  pwm_cruise: 200          # 【仮】PWM_CRUISE
+  pwm_slow: 130            # 【仮】PWM_SLOW
+  pwm_back: 150            # 【仮】PWM_BACK
+  pwm_turn: 150            # 【仮】PWM_TURN
+  pwm_turn_slow: 110       # 【仮】PWM_TURN_SLOW
+  pwm_min: 100             # 【手引き】PWM_MIN（動き出しはここから）
+  pwm_ramp: 20             # 【資料】10ms あたりの PWM の変化
+  tick_ms: 10              # 【資料】MOTOR_TICK_MS
+  settle_ms: 80            # 【仮】SETTLE_MS（動きの後の待ち）
+  turn_tol_deg: 2.0        # 【仮】TURN_TOL_DEG
+  turn_slow_deg: 25.0      # 【仮】TURN_SLOW_DEG
+  drive_slow_rem_cm: 6.0   # ファームウェアの updateMotion（残り6cmで PWM_SLOW）
+  slow_zone_cm: 20.0       # 【資料】SLOW_ZONE_CM
+  done_cm: 8.0             # 【資料】DONE_CM
+  far_cm: 35.0             # 【仮】FAR_CM（これより遠い缶は RESCAN_CM で測り直す）
+  rescan_cm: 25.0          # 【仮】RESCAN_CM
+  sonar_offset_cm: 9.0     # 【資料】SONAR_OFFSET_CM
+  servo_ms_per_deg: 2      # 【SG90仕様】SERVO_MS_PER_DEG
+  servo_step_ms: 40        # 【資料】SERVO_STEP_MS
+  scan_half_deg: 20        # 【資料】FRONT_SCAN_DEG / REAR_SCAN_DEG
+  scan_step_deg: 10        # 【資料】SCAN_STEP_DEG（5方向）
+  ping_ms: 3.0             # 【計算】1回の測定（エコー 1〜6.5ms の中ほど）
+  complete_ms: 2400        # 【資料】STOP_MS 2200 + STOP_SETTLE_MS 200
+  backoff_cm: 10.0         # 【資料】BACKOFF_CM（01 と作戦5の値）
+  rear_grab_cm: 20.0       # 【資料】REAR_GRAB_CM（後ろの距離センサの読み）
+  start_delay_ms: 1000     # 【仮】START_DELAY_MS
+  setup_delay_ms: 800      # setup() の delay(400) ×2
+
+judge:
+  duration_s: 180          # 【資料】3分
+  hold_s: 2.0              # 【資料】2秒以上の停止（止まってから 0.2秒の余裕のあと数え始める扱い）
+  score_new: 10            # 【仮】班の想定（実施要項に配点の記載なし）
+  score_repeat: 2          # 【仮】班の想定
+
+clearance:                 # 【資料】班共有資料の道順の条件
+  can_cm: 1.0              # 缶とのすき間
+  wall_cm: 0.5             # テープ（内側の縁）とのすき間
+
+planner:                   # 自由に止まる位置を選ぶ作戦の探し方
+  phi_step_deg: 15         # 缶から見た止まる位置の方向の刻み
+  lateral_cm: [0.0, 4.5, -4.5]   # 車体の中心線と缶の中心の横ずれ（4.5 = 板の半幅）
+  approach_cm: [0.5, 8.0]  # 測り直しの位置から止まる位置まで寄る距離
+  via_grid_cm: 10          # 直進できないときに経由する点の刻み
+  via_try: 12              # 経由点の候補を近い順に何個まで試すか
+  max_tries: 12            # 止まる位置ごとに、下限の小さい順に何個の前の止まり方まで試すか（どれも行けなければその止まり方は使わない）
+
+errors:                    # 頑健さの目安（許せる速さ・旋回のずれ）
+  scan_reach_deg: 20       # 【資料】測り直しの首振り ±20° に入れば向きを直せる

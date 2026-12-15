@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>作戦01・作戦02 の仕組み（見て分かる版）</title>
+<style>
+:root{
+  --ink:#1f2933; --sub:#5b6773; --line:#d9dee4; --bg:#f7f8fa; --card:#fff;
+  --blue:#2f6fb3; --orange:#e08a1e; --green:#2e9b5b; --red:#c8453b; --soft:#eaf1f8;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif;font-size:17px;line-height:1.8}
+header{background:#fff;border-bottom:1px solid var(--line);padding:28px 20px 20px}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+h1{font-size:1.7rem;margin:0 0 6px;line-height:1.4}
+h2{font-size:1.4rem;margin:0 0 6px;padding-left:12px;border-left:6px solid var(--blue);line-height:1.4}
+h3{font-size:1.1rem;margin:20px 0 6px}
+section{margin:44px auto}
+.lead{color:var(--sub);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+.small{font-size:.85rem;color:var(--sub)}
+.tag{font-size:.78rem;color:var(--sub);font-weight:400}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+nav a{font-size:.9rem;color:var(--blue);text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:2px 12px;background:#fff}
+svg{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:10px}
+svg text{font-family:inherit}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.grid2{grid-template-columns:1fr} body{font-size:16px} h1{font-size:1.4rem}}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+button{font:inherit;font-size:.95rem;padding:6px 16px;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:8px;cursor:pointer}
+button:hover{background:var(--soft)}
+button.on{background:var(--blue);color:#fff}
+.info{background:var(--soft);border-radius:10px;padding:12px 14px;margin-top:8px}
+.info b.t{font-size:1.05rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:8px;padding:2px 10px;font-size:.9rem}
+.chip i{font-style:normal;color:var(--sub);font-size:.78rem;margin-right:6px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.steps span{font-size:.8rem;border:1px solid var(--line);border-radius:14px;padding:0 10px;background:#fff;cursor:pointer;color:var(--sub)}
+.steps span.cur{background:var(--blue);color:#fff;border-color:var(--blue)}
+.steps span.done{background:var(--soft);color:var(--blue)}
+code,.en{font-size:.78rem;color:var(--sub);font-family:Consolas,monospace}
+table{border-collapse:collapse;width:100%;font-size:.95rem;background:#fff}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+.bar{display:flex;height:46px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:10px 0 4px}
+.bar div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:.8rem;white-space:nowrap;overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.88rem}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.pt li{margin:6px 0}
+.rd{font-variant-numeric:tabular-nums;font-size:.92rem}
+input[type=range]{width:100%}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>作戦01・作戦02 の仕組み<br><span class="tag">ロボットがどう曲がって、どう進んで、どう缶を取るかを、絵と動きで見る</span></h1>
+  <p class="lead">プログラムが読めなくても分かるように書いてあります。ボタンを押すと動きます。数字は firmware（ロボットのプログラム）と設計メモに書いてあるものです。</p>
+  <nav>
+    <a href="#s1">1 ロボットの体</a><a href="#s2">2 フィールド</a><a href="#s3">3 缶1個の手順</a><a href="#s4">4 全体の回り方</a>
+    <a href="#s5">5 作戦02との違い</a><a href="#s6">6 黒を踏んだとき</a><a href="#s7">7 時間とポイント</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+
+<section id="s1">
+  <h2>1 ロボットの体（上から見た図）</h2>
+  <p class="lead">上が前。全長23cm、左右のタイヤの間は12cm。ロボットは「回転の中心」（左右のタイヤの真ん中）を軸に、その場でくるっと回れます。</p>
+  <div class="grid2">
+    <div class="card"><b>作戦01：首振り1個</b><svg id="body1" viewBox="-40 -17 80 34"></svg>
+      <p class="small">距離センサを<b>サーボ</b>（首を振る小さなモータ）に載せて、−20°〜+20°を振って缶を探します。</p></div>
+    <div class="card"><b>作戦02：固定2個</b><svg id="body2" viewBox="-40 -17 80 34"></svg>
+      <p class="small">サーボなし。距離センサを左（FL）・右（FR）に1個ずつ固定。前9cm、左右に4cmずつ、少し内側（5°）を向けています。</p></div>
+  </div>
+  <p class="small">フォトセンサ＝床の黒／白を見るセンサ（前2個・後ろ2個、回転の中心から10.5cm）。距離センサ＝超音波で前（後ろ）の物までの距離を測るセンサ（回転の中心から9cm）。</p>
+</section>
+
+<section id="s2">
+  <h2>2 フィールドの地図</h2>
+  <p class="lead">180×90cm。左上が原点で、右が x、下が y。黒い円（直径14cm）の中心に缶が立っています。缶は 1→2→3→…→12 の順に、時計回りに取ります。</p>
+  <div class="card">
+    <svg id="mapStatic" viewBox="-6 -6 192 102"></svg>
+    <div class="legend" style="margin-top:8px">
+      <span style="--c:#222">黒い円（缶の下のシート）</span><span style="--c:#fff;outline:1px solid #888">缶（番号つき）</span>
+      <span style="--c:#2f6fb3">経由点（缶の手前で通る場所）</span><span style="--c:#e08a1e">矢印：取る順番</span>
+    </div>
+    <p class="small">スタートは (90, 45) で右向き。まず右の缶1へ向かいます。<b>経由点</b>は、缶をまっすぐ狙える手前の場所。ロボットはいったん経由点まで行ってから、缶のほうを向きます。</p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2>3 缶を1個取る手順（作戦01）</h2>
+  <p class="lead">下の辺の 缶3 → 缶4 の1サイクルを拡大して見ます。「次へ」で1段階ずつ進みます。</p>
+  <div class="card">
+    <svg id="zoomSvg" viewBox="78 50 84 42"></svg>
+    <div class="btns">
+      <button id="zPrev">◀ 前へ</button><button id="zNext">次へ ▶</button><button id="zAuto">▶ 自動再生</button>
+      <span class="small" id="zCount"></span>
+    </div>
+    <div class="steps" id="zSteps"></div>
+    <div class="info" id="zInfo"></div>
+    <p class="small">ロボットが（青）、扇形はセンサの見ている範囲（実際の幅は約15〜20°）。点線はこれまでの軌跡。</p>
+  </div>
+</section>
+
+<section id="s4">
+  <h2>4 全体の回り方</h2>
+  <p class="lead">スタート → 缶1 → … → 缶12 → 缶1。経由点へ旋回して直進 → 缶へ旋回 → 寄る → 缶の中心から17cmで止まる → 10cm下がる、を繰り返すので、軌跡が<b>のこぎりの形</b>になります。</p>
+  <div class="card">
+    <svg id="tourSvg" viewBox="-4 -4 188 98"></svg>
+    <div class="btns">
+      <button id="tPlay">⏸ 一時停止</button><button id="tRestart">⟲ 最初から</button>
+      <span class="small">速さ：</span>
+      <button class="spd" data-s="1">×1</button><button class="spd on" data-s="2">×2</button><button class="spd" data-s="4">×4</button><button class="spd" data-s="8">×8</button>
+    </div>
+    <div class="info"><b class="t" id="tState"></b>
+      <div class="chips"><span class="chip"><i>今の缶</i><b id="tCan"></b></span><span class="chip"><i>取った数</i><b id="tDone"></b></span><span class="chip"><i>走った距離</i><b id="tDist"></b></span></div>
+    </div>
+    <ul class="small">
+      <li>次の経由点が元の位置から<b>90°を超えて</b>回る向きなら、回らずに<b>バック</b>で行きます（時間の節約）。</li>
+      <li>経由点が<b>3cm以内</b>なら移動せず、その場で缶のほうへ回ります（缶6→7の角がこれ。約84°回る）。</li>
+      <li>動きは「その場で旋回」と「直進」だけ。位置はエンコーダ（車輪の回転計）が無いので、<b>モータの強さと時間から推定</b>しています。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="s5">
+  <h2>5 作戦02 との違い</h2>
+  <p class="lead">缶の探し方と、缶への寄り方が違います。左が作戦01、右が作戦02。同じ缶（少し右前）に向かいます。</p>
+  <div class="grid2">
+    <div class="card"><b>作戦01：首振りで探す</b><svg id="simL" viewBox="-30 -52 60 62"></svg>
+      <div class="info rd" id="simLT"></div></div>
+    <div class="card"><b>作戦02：2個の差でハンドルを切る</b><svg id="simR" viewBox="-30 -52 60 62"></svg>
+      <div class="info rd" id="simRT"></div></div>
+  </div>
+
+  <h3>2つの円の交点で缶の位置を出す（作戦02）</h3>
+  <div class="card">
+    <div class="grid2">
+      <svg id="isec" viewBox="-30 -50 60 56"></svg>
+      <div>
+        <p>左のセンサFLと右のセンサFRが、缶までの距離をそれぞれ測ります。「FLから距離＋缶の半径(3.25cm)」の円と、「FRから同じ」の円を描くと、<b>2つの円が交わる点＝缶の中心</b>です。</p>
+        <label class="small">缶の左右の位置 <input type="range" id="isx" min="-18" max="18" value="8" step="1"></label>
+        <label class="small">缶までの前方の距離 <input type="range" id="isy" min="18" max="45" value="32" step="1"></label>
+        <div class="info rd" id="isT"></div>
+        <p class="small">片方しか見えないときは、見えた側へ10°回って測り直します（3回まで）。どちらも見えなければ車体ごと±45°を15°刻みで回って探します。</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>違いのまとめ</h3>
+  <table>
+    <tr><th></th><th>作戦01（首振り）</th><th>作戦02（固定2個）</th></tr>
+    <tr><th>缶を探す</th><td>サーボで5方向に振って測る（約0.4秒）</td><td>止まったままFLとFRを33msごとに交互に測る</td></tr>
+    <tr><th>缶の向きの出し方</th><td>見えた方向へ旋回（センサの位置9cm分を補正）</td><td>2つの距離から円の交点で缶の中心を出す。ずれが8°以下なら旋回しない</td></tr>
+    <tr><th>寄るとき</th><td>まっすぐ進みながら距離を測る</td><td>左右の差 ＝ 8×(FR距離−FL距離)（±40まで）で左右のタイヤの強さを変え、<b>曲がりながら</b>寄る。左が近ければ左へ</td></tr>
+    <tr><th>片方しか見えない</th><td>—</td><td>見えた側へ20で曲がる。10cm以内はまっすぐ惰性</td></tr>
+    <tr><th>弱点</th><td>首振りと向き合わせに時間がかかる</td><td>FRはTrig/Echoを1本で兼用しており、動作は未確認</td></tr>
+  </table>
+
+  <h3>シミュレーターの結果</h3>
+  <div class="grid2">
+    <div class="card"><b>速さが表どおり（誤差なし）</b>
+      <table style="margin-top:8px"><tr><th></th><th>作戦01</th><th>作戦02</th></tr>
+      <tr><th>首振り＋向き合わせ</th><td>14.1秒</td><td>2.5秒</td></tr>
+      <tr><th>32個目まで</th><td colspan="2">作戦02が <b>9.2秒短い</b></td></tr>
+      <tr><th>点数</th><td>160点</td><td><b>164点</b></td></tr></table></div>
+    <div class="card"><b>速さが表より15%速かった場合</b>
+      <table style="margin-top:8px"><tr><th></th><th>作戦01</th><th>作戦02</th></tr>
+      <tr><th>場外になる</th><td>32秒で場外</td><td>123秒で場外</td></tr>
+      <tr><th>点数</th><td>40点</td><td>88点</td></tr></table>
+      <p class="small">位置が推定なので、速さの表がずれると角度がずれていき、場外に出ます。</p></div>
+  </div>
+</section>
+
+<section id="s6">
+  <h2>6 黒を踏んだとき（境界か、円か）</h2>
+  <p class="lead">フィールドの縁にも黒テープ（境界）があり、缶の下にも黒い円があります。どちらもフォトセンサには「黒」。見分け方は「まわりに缶や物が見えるか」です。</p>
+  <div class="grid2">
+    <div class="card"><b>境界だと判断</b><svg id="blkA" viewBox="0 0 60 44"></svg>
+      <p class="small">黒を<b>2回連続</b>で見て、近くに缶も前15cm以内の物も無い → 境界。<b>反対向きに8cm戻る</b>（ESCAPE）。</p></div>
+    <div class="card"><b>円だと判断</b><svg id="blkB" viewBox="0 0 60 44"></svg>
+      <p class="small">寄っている途中で缶が近い、または前15cm以内に物が見える → 円（缶の上）。そのまま寄り続けます。完了は「前のフォトセンサが黒3回連続」かつ「距離8cm以内」。</p></div>
+  </div>
+  <p class="small">同じ缶で境界を2回踏んだらその場で探し直し、5回で、その缶は飛ばします。</p>
+</section>
+
+<section id="s7">
+  <h2>7 時間の内訳と、考えるときのポイント</h2>
+  <p class="lead">3分で約32〜34回。1個あたりは平均で約5.5秒（180÷33）。この中の内訳の目安です。</p>
+  <div class="card">
+    <div class="bar" id="bar"></div>
+    <div class="legend" id="barLg"></div>
+    <p class="small">計算の元：停止2.2秒（決まり）／首振り約0.4秒／40cm直進＝40÷32cm/s（速さ200）／10cm下がる＝10÷24cm/s（速さ150）／寄る約10cmは速さ130（表の100と150から間をとった推定）。<b>「旋回など」は平均5.5秒から引いた残りで、実測ではありません</b>（旋回の時間はまだ測っていません）。</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">作戦を考えるときのポイント</h3>
+    <ul class="pt">
+      <li><b>停止の2.2秒は削れません。</b>削れるのは「下がる10cm」「旋回2回」「移動40cm」「測る時間」。</li>
+      <li><b>点数の想定：</b>1周目は1個10点、2周目から1回2点。3分で約32〜34回。</li>
+      <li><b>改良案（STRATEGY.md）：</b>角の背中合わせ／下がる距離を2cmに／下がらずその場で回る。</li>
+      <li><b>危険：</b>位置は推定だけ。速さの表（100→15cm/s、150→24、200→32、230→36。すべて仮）がずれると、角度がずれていきます。</li>
+      <li><b>センサ調査：</b>距離センサの実際の幅は全体で15〜20°。シミュレーターの想定（40°）より狭い。</li>
+      <li>後ろで取る動き（真後ろ±20°・20cm以内の缶をバックで先に取る）はコードにありますが、今はOFFです。</li>
+    </ul>
+  </div>
+</section>
+</main>
+<footer class="wrap small" style="margin-bottom:40px">出どころ：firmware/robot_main、firmware/robot_two_front、docs/FIELD.md、docs/STRATEGY.md、作戦/*/README.md</footer>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const D2R=Math.PI/180;
+const fwd=h=>[Math.sin(h*D2R),-Math.cos(h*D2R)];
+const norm180=a=>((a+180)%360+360)%360-180;
+const bearing=(p,q)=>(Math.atan2(q[0]-p.x,-(q[1]-p.y))/D2R+360)%360;
+const dist=(p,q)=>Math.hypot(q[0]-p.x,q[1]-p.y);
+const CANS=[[172,45],[170,81],[130,81],[90,81],[50,81],[10,81],[8,45],[10,9],[50,9],[90,9],[130,9],[170,9]];
+const WPS=[[145,45],[150.9,61.9],[149.1,61.9],[109.1,61.9],[69.1,61.9],[29.1,61.9],[27.1,64.1],[29.1,28.1],[30.9,28.1],[70.9,28.1],[110.9,28.1],[150.9,28.1]];
+const f1=x=>x.toFixed(1);
+
+/* ---------- ロボットの絵（cm単位、上向き） ---------- */
+function robotG(mode){
+  let s='<rect x="-5" y="-11.5" width="10" height="23" rx="2" fill="#dbe7f5" stroke="#2f6fb3" stroke-width=".5"/>';
+  s+='<rect x="-7.4" y="-3.5" width="2.4" height="7" rx=".6" fill="#333"/><rect x="5" y="-3.5" width="2.4" height="7" rx=".6" fill="#333"/>';
+  for(const x of [-3,3]){s+=`<circle cx="${x}" cy="-10.5" r=".8" fill="#2e9b5b"/><circle cx="${x}" cy="10.5" r=".8" fill="#2e9b5b"/>`;}
+  s+='<rect x="-1.8" y="8.2" width="3.6" height="1.6" rx=".3" fill="#2f6fb3"/>';
+  if(mode===1){
+    s+='<rect x="-2.2" y="-9.8" width="4.4" height="3.6" rx=".6" fill="#e08a1e"/><rect x="-1.6" y="-10.6" width="3.2" height="1.6" rx=".3" fill="#2f6fb3"/>';
+  }else{
+    s+='<g transform="translate(-4 -9) rotate(5)"><rect x="-1.5" y="-.8" width="3" height="1.6" rx=".3" fill="#2f6fb3"/></g>';
+    s+='<g transform="translate(4 -9) rotate(-5)"><rect x="-1.5" y="-.8" width="3" height="1.6" rx=".3" fill="#2f6fb3"/></g>';
+  }
+  s+='<circle class="led" cx="0" cy="-3" r="1.8" fill="#ffd23a" opacity="0"/>';
+  s+='<circle r=".9" fill="#fff" stroke="#c8453b" stroke-width=".4"/><path d="M-1.8 0H1.8M0 -1.8V1.8" stroke="#c8453b" stroke-width=".3"/>';
+  s+='<path d="M-1.4 -12.8L0 -11.6L1.4 -12.8" fill="none" stroke="#2f6fb3" stroke-width=".4"/>';
+  return s;
+}
+function beamG(R,half){
+  const sx=R*Math.sin(half*D2R),cy=R*Math.cos(half*D2R);
+  let rays='';for(const a of [-20,-10,0,10,20]){const f=fwd(a);rays+=`<line x1="0" y1="0" x2="${R*f[0]}" y2="${R*f[1]}" stroke="#e08a1e" stroke-width=".25" stroke-dasharray=".8 .8" opacity=".6"/>`;}
+  return `<g class="beam" transform="translate(0 -9)" style="display:none">${rays}<g class="bw"><path d="M0 0L${-sx} ${-cy}A${R} ${R} 0 0 1 ${sx} ${-cy}Z" fill="#e08a1e" opacity=".35"/></g></g>`;
+}
+function robotUnit(id,mode,R){return `<g id="${id}"><g class="rb">${robotG(mode)}</g>${beamG(R,8)}</g>`;}
+function setPose(id,p){$('#'+id).setAttribute('transform',`translate(${p.x} ${p.y}) rotate(${p.h})`);}
+function setBeam(id,a){const g=$('#'+id+' .beam');if(a===null){g.style.display='none';return;}g.style.display='';g.querySelector('.bw').setAttribute('transform',`rotate(${a})`);}
+function setLed(id,on){$('#'+id+' .led').setAttribute('opacity',on?String(.45+.55*Math.abs(Math.sin(performance.now()/120))):'0');}
+
+/* ---------- 1 体の図 ---------- */
+function bodyDiagram(id,mode){
+  let s='';
+  if(mode===1){
+    let f='';for(const a of [-20,-10,0,10,20]){const v=fwd(a);f+=`<line x1="0" y1="-9" x2="${14*v[0]}" y2="${-9+14*v[1]}" stroke="#e08a1e" stroke-width=".3" stroke-dasharray=".8 .8"/>`;}
+    s+=f+`<path d="M0 -9L${-14*Math.sin(20*D2R)} ${-9-14*Math.cos(20*D2R)}A14 14 0 0 1 ${14*Math.sin(20*D2R)} ${-9-14*Math.cos(20*D2R)}Z" fill="#e08a1e" opacity=".12"/>`;
+  }else{
+    for(const [x,a] of [[-4,5],[4,-5]]){const v=fwd(a);s+=`<line x1="${x}" y1="-9" x2="${x+14*v[0]}" y2="${-9+14*v[1]}" stroke="#e08a1e" stroke-width=".3" stroke-dasharray=".8 .8"/>`;}
+  }
+  s+=robotG(mode);
+  // 寸法
+  s+='<path d="M-6 6.2H6M-6 5.4V7M6 5.4V7" stroke="#555" stroke-width=".3" fill="none"/><text x="0" y="9.2" font-size="1.8" text-anchor="middle" fill="#555" stroke="none">12cm</text>';
+  s+='<path d="M-10 0V-9M-10.8 0H-9.2M-10.8 -9H-9.2" stroke="#555" stroke-width=".3" fill="none"/><text x="-11.2" y="-4" font-size="1.8" text-anchor="end" fill="#555">9cm</text>';
+  const R=[ // [text, tx, ty, px, py]
+    ['前のフォトセンサ×2',13,-12.5,3,-10.5],
+    [mode===1?'距離センサ（前）':'距離センサ FR',13,-8,mode===1?1.6:4.2,-9.8],
+    ['タイヤ',13,-2,7.4,-1],
+    ['後ろの距離センサ',13,5,1.8,9],
+    ['後ろのフォトセンサ×2',13,12,3,10.5],
+    ['回転の中心',-13,2.5,0,0],
+    [mode===1?'サーボ（首振り）':'距離センサ FL',-13,-13,mode===1?-2.2:-4.2,mode===1?-8:-9.8]
+  ];
+  for(const [t,tx,ty,px,py] of R){
+    const a=tx>0?'start':'end';
+    s+=`<line x1="${tx>0?tx-.4:tx+.4}" y1="${ty-.6}" x2="${px}" y2="${py}" stroke="#888" stroke-width=".25"/><text x="${tx}" y="${ty}" font-size="2.2" text-anchor="${a}" fill="#1f2933">${t}</text>`;
+  }
+  $('#'+id).innerHTML=s;
+}
+bodyDiagram('body1',1);bodyDiagram('body2',2);
+
+/* ---------- 2 フィールド ---------- */
+function fieldBase(){
+  let s='<rect x="-6" y="-6" width="192" height="102" fill="#ecebe6"/><rect x="0" y="0" width="180" height="90" fill="#f8f6ee" stroke="#222" stroke-width="1.6"/>';
+  CANS.forEach(c=>{s+=`<circle cx="${c[0]}" cy="${c[1]}" r="7" fill="#222"/>`;});
+  WPS.forEach(w=>{s+=`<circle cx="${w[0]}" cy="${w[1]}" r="1.4" fill="#fff" stroke="#2f6fb3" stroke-width=".7"/>`;});
+  return s;
+}
+function cansG(){
+  let s='';CANS.forEach((c,i)=>{s+=`<g id="can${i+1}"><circle cx="${c[0]}" cy="${c[1]}" r="3.25" fill="#fff" stroke="#888" stroke-width=".4"/><text x="${c[0]}" y="${c[1]+1.5}" font-size="4.2" font-weight="bold" text-anchor="middle" fill="#1f2933">${i+1}</text></g>`;});
+  return s;
+}
+(function(){
+  let s=fieldBase()+'<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#e08a1e"/></marker></defs>';
+  for(let i=0;i<12;i++){
+    const a=CANS[i],b=CANS[(i+1)%12];let dx=b[0]-a[0],dy=b[1]-a[1];const L=Math.hypot(dx,dy);dx/=L;dy/=L;
+    const p=[a[0]+dx*9,a[1]+dy*9],q=[b[0]-dx*9,b[1]-dy*9];
+    s+=`<path d="M${p[0]} ${p[1]}L${(p[0]+q[0])/2} ${(p[1]+q[1])/2}L${q[0]} ${q[1]}" stroke="#e08a1e" stroke-width="1.1" fill="none" marker-mid="url(#ar)"/>`;
+  }
+  s+=cansG();
+  s+=`<g transform="translate(90 45) rotate(90)" opacity=".9">${robotG(1)}</g><text x="90" y="62" font-size="4.2" text-anchor="middle" fill="#c8453b" font-weight="bold">スタート (90,45) →右向き</text>`;
+  s+='<text x="90" y="-1.6" font-size="3.4" text-anchor="middle" fill="#5b6773">フィールド 180cm × 90cm</text><text x="-1.5" y="46.5" font-size="3.4" text-anchor="end" fill="#5b6773" transform="rotate(-90 -1.5 45)">90cm</text>';
+  s+='<text x="0" y="94" font-size="3.2" fill="#5b6773">原点(0,0)＝左上</text>';
+  $('#mapStatic').innerHTML=s;
+})();
+
+/* ---------- 動きの計画（3章・4章で共用） ---------- */
+class Plan{
+  constructor(p){this.p={...p};this.segs=[];}
+  push(sg){this.segs.push(sg);this.p={...sg.b};return sg;}
+  turnTo(h,state,o={}){
+    const d=norm180(h-this.p.h);if(Math.abs(d)<.5)return null;
+    return this.push({kind:'turn',state,a:{...this.p},b:{x:this.p.x,y:this.p.y,h:this.p.h+d},d,dur:o.dur||Math.max(.5,Math.abs(d)/80),...o});
+  }
+  move(len,state,rev,o={}){ // len cm、rev=後ろへ
+    const f=fwd(this.p.h),s=rev?-len:len;
+    return this.push({kind:'drive',state,rev,len,a:{...this.p},b:{x:this.p.x+f[0]*s,y:this.p.y+f[1]*s,h:this.p.h},dur:o.dur||Math.max(.5,len/35),...o});
+  }
+  wait(state,dur,o={}){return this.push({kind:'wait',state,a:{...this.p},b:{...this.p},dur,...o});}
+}
+function poseAt(sg,p){return {x:sg.a.x+(sg.b.x-sg.a.x)*p,y:sg.a.y+(sg.b.y-sg.a.y)*p,h:sg.a.h+(sg.b.h-sg.a.h)*p};}
+function trailPts(segs,i,p,start){
+  const pts=[[start.x,start.y]];
+  for(let j=0;j<i;j++)if(segs[j].kind==='drive')pts.push([segs[j].b.x,segs[j].b.y]);
+  if(segs[i].kind==='drive'){const q=poseAt(segs[i],p);pts.push([q.x,q.y]);}
+  return pts.map(q=>q[0].toFixed(2)+','+q[1].toFixed(2)).join(' ');
+}
+const STATE_JA={
+  START:'スタート',GOTO_TURN:'経由点のほうへ旋回',GOTO_DRIVE:'経由点へ直進',GOTO_BACK:'経由点へバックで進む',SKIP:'経由点が近いので移動しない',
+  FACE:'缶のほうへ旋回',FRONT_SCAN:'首振りで缶を探す',APPROACH:'缶へ寄る',COMPLETE:'停止（LEDが光る）',BACKOFF:'10cm下がる'
+};
+const STATE_CODE={START:'',GOTO_TURN:'GOTO_TURN',GOTO_DRIVE:'GOTO_DRIVE',GOTO_BACK:'GOTO_DRIVE',SKIP:'GOTO_TURN',FACE:'FACE',FRONT_SCAN:'FRONT_SCAN',APPROACH:'APPROACH',COMPLETE:'COMPLETE',BACKOFF:'BACKOFF'};
+const scanAngle=p=>[-20,-10,0,10,20][Math.min(4,Math.floor(p*5))];
+
+/* ---------- 3 缶3→缶4 の拡大アニメ ---------- */
+(function(){
+  const start={x:149.1,y:61.9,h:225};
+  const P=new Plan(start);
+  const can4=CANS[3];
+  P.wait('START',1.2,{title:'① 缶3を取り終えた直後',text:'缶3で2.2秒止まり、10cm下がったところです。ここが缶3の経由点 (149.1, 61.9)。向きは225°（左下）。',time:'—',dist:'—',angle:'向き 225°'});
+  P.turnTo(270,'GOTO_TURN',{dur:1.6,title:'② 旋回：次の缶4の経由点のほうを向く',text:'左右のタイヤを逆に回して、その場で回ります。位置は動きません。ロボットから見て右へ45°回り、真左（270°）を向きます。',time:'旋回の時間は未計測',dist:'0cm（その場）',angle:'右へ45°（225°→270°）'});
+  P.move(40,'GOTO_DRIVE',false,{dur:2.4,title:'③ 直進：缶4の経由点まで40cm',text:'缶4の経由点 (109.1, 61.9) までまっすぐ。この間、距離センサは使いません。モータの強さと時間だけで進みます。',time:'約1.25秒（速さ200＝32cm/sで計算）',dist:'40cm',angle:'0°'});
+  P.turnTo(bearing(P.p,can4),'FACE',{dur:1.6,title:'④ 缶4のほうを向く',text:'経由点から地図の缶4の位置を向きます。ロボットから見て左へ45°戻り、また225°（左下）を向きます。',time:'旋回の時間は未計測',dist:'0cm（その場）',angle:'左へ45°（270°→225°）'});
+  P.wait('FRONT_SCAN',3,{title:'⑤ 首振り：缶がどこにあるか探す',text:'サーボで距離センサを5方向（−20°、−10°、0°、+10°、+20°）に振って測ります。缶が見えた方向を覚えます。ここでは0°（正面）で見つかりました。',time:'約0.4秒',dist:'0cm',angle:'−20°〜+20°（5方向）'});
+  const ap=dist(P.p,can4)-17;
+  P.move(ap,'APPROACH',false,{dur:1.8,title:'⑥ 約10cm寄る',text:'見つけた方向へまっすぐ進み、缶の中心から17cmの所で止まります。距離を15msごとに測りながら進みます。',time:'約0.5秒（速さ130は表から推定）',dist:'約10cm（缶の中心から17cmで止まる）',angle:'0°'});
+  P.wait('COMPLETE',2.6,{title:'⑦ 停止 2.2秒：「取った」の合図',text:'前のフォトセンサが黒い円の上にいます。LEDとブザーで合図し、2.2秒止まります。ここで位置の推定を地図の缶の位置で直します。',time:'2.2秒',dist:'0cm',angle:'0°'});
+  P.move(10,'BACKOFF',true,{dur:1.4,title:'⑧ 10cm下がる',text:'向きを変えずに10cm下がると、また経由点です。これで缶4が終わり、次は缶5へ。',time:'約0.4秒（速さ150＝24cm/sで計算）',dist:'10cm',angle:'0°'});
+  const segs=P.segs;
+  $('#zoomSvg').innerHTML=fieldBase()+'<rect x="0" y="90" width="200" height="30" fill="#ecebe6"/>'+
+    cansG()+'<polyline id="zTrail" fill="none" stroke="#2f6fb3" stroke-width=".7" stroke-dasharray="1.5 1.2"/>'+
+    '<circle id="zRing" cx="90" cy="81" r="8.6" fill="none" stroke="#ffd23a" stroke-width="1.4" opacity="0"/>'+
+    robotUnit('zr',1,28)+
+    '<text x="79" y="55" font-size="3" fill="#5b6773">缶3 の経由点（出発）</text>'+
+    '<text x="156" y="89" font-size="2.6" fill="#5b6773" text-anchor="end">フィールドの縁（黒テープ）</text>';
+  const info=$('#zInfo'),steps=$('#zSteps');
+  segs.forEach((sg,i)=>{const e=document.createElement('span');e.textContent=(i+1);e.onclick=()=>{go(i);};steps.appendChild(e);});
+  let s=0,p=0,tween=true,auto=false,hold=0;
+  function render(){
+    const sg=segs[s];
+    setPose('zr',poseAt(sg,p));
+    setBeam('zr',sg.state==='FRONT_SCAN'?scanAngle(p):null);
+    setLed('zr',sg.state==='COMPLETE'&&p>0);
+    $('#zRing').setAttribute('opacity',sg.state==='COMPLETE'&&p>0?String(.4+.6*Math.abs(Math.sin(performance.now()/120))):'0');
+    $('#zTrail').setAttribute('points',trailPts(segs,s,p,start));
+    $('#can4 circle').setAttribute('fill',(s>=6&&p>=0||s>6)&&(s>6||sg.state==='COMPLETE')?'#7fd18b':'#fff');
+    if(render.last!==s){
+      render.last=s;
+      info.innerHTML=`<b class="t">${sg.title}</b> <span class="en">${STATE_CODE[sg.state]?'（コードでは '+STATE_CODE[sg.state]+'）':''}</span><div>${sg.text}</div><div class="chips"><span class="chip"><i>時間</i>${sg.time}</span><span class="chip"><i>距離</i>${sg.dist}</span><span class="chip"><i>角度</i>${sg.angle}</span></div>`;
+      $('#zCount').textContent=`段階 ${s+1} / ${segs.length}`;
+      [...steps.children].forEach((e,j)=>{e.className=j===s?'cur':(j<s?'done':'');});
+    }
+  }
+  function go(i){s=i;p=0;tween=true;hold=0;render();}
+  $('#zNext').onclick=()=>{go(s<segs.length-1?s+1:0);};
+  $('#zPrev').onclick=()=>{go(s>0?s-1:segs.length-1);};
+  $('#zAuto').onclick=function(){auto=!auto;this.textContent=auto?'⏸ 自動再生を止める':'▶ 自動再生';this.classList.toggle('on',auto);hold=0;};
+  let last=performance.now();
+  function frame(now){
+    const dt=Math.min(.1,(now-last)/1000);last=now;
+    const sg=segs[s];
+    if(tween){p+=dt/sg.dur;if(p>=1){p=1;tween=false;hold=0;}}
+    else if(auto){hold+=dt;if(hold>.7)go(s<segs.length-1?s+1:0);}
+    render();requestAnimationFrame(frame);
+  }
+  render();requestAnimationFrame(frame);
+})();
+
+/* ---------- 4 全体の回り方 ---------- */
+(function(){
+  const start={x:90,y:45,h:90};
+  const P=new Plan(start);
+  P.wait('START',.8,{can:1});
+  for(let k=0;k<13;k++){
+    const ci=k%12,can=CANS[ci],wp=WPS[ci],no=ci+1;
+    if(dist(P.p,wp)>3){
+      const b=bearing(P.p,wp);let rev=false,h=b;
+      if(Math.abs(norm180(b-P.p.h))>90){rev=true;h=b+180;}
+      P.turnTo(h,'GOTO_TURN',{can:no});
+      P.move(dist(P.p,wp),rev?'GOTO_BACK':'GOTO_DRIVE',rev,{can:no});
+    }else{P.wait('SKIP',.5,{can:no});}
+    P.turnTo(bearing(P.p,can),'FACE',{can:no});
+    P.wait('FRONT_SCAN',.6,{can:no});
+    P.move(Math.max(0,dist(P.p,can)-17),'APPROACH',false,{can:no});
+    P.wait('COMPLETE',1.1,{can:no,done:true});
+    P.move(10,'BACKOFF',true,{can:no});
+  }
+  const segs=P.segs;let tot=0;let cum=0;
+  segs.forEach(sg=>{sg.t0=tot;tot+=sg.dur;sg.c0=cum;if(sg.kind==='drive')cum+=sg.len;});
+  $('#tourSvg').innerHTML=fieldBase()+cansG()+'<polyline id="tTrail" fill="none" stroke="#2f6fb3" stroke-width=".9" stroke-linejoin="round"/>'+robotUnit('tr',1,22);
+  let T=0,playing=true,speed=2,last=performance.now(),lastI=-1;
+  document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b));});
+  $('#tPlay').onclick=function(){playing=!playing;this.textContent=playing?'⏸ 一時停止':'▶ 再生';};
+  $('#tRestart').onclick=()=>{T=0;};
+  function locate(t){let i=0;while(i<segs.length-1&&segs[i+1].t0<=t)i++;return i;}
+  function render(){
+    const i=locate(T),sg=segs[i],p=Math.min(1,Math.max(0,(T-sg.t0)/sg.dur));
+    setPose('tr',poseAt(sg,p));
+    setBeam('tr',sg.state==='FRONT_SCAN'?scanAngle(p):null);
+    setLed('tr',sg.state==='COMPLETE');
+    $('#tTrail').setAttribute('points',trailPts(segs,i,p,start));
+    const done=new Set();for(let j=0;j<=i;j++)if(segs[j].done&&(j<i||p>.01))done.add(segs[j].can);
+    for(let c=1;c<=12;c++)$('#can'+c+' circle').setAttribute('fill',done.has(c)?'#7fd18b':'#fff');
+    const code=STATE_CODE[sg.state];
+    $('#tState').innerHTML=STATE_JA[sg.state]+(code?` <span class="en">（コードでは ${code}）</span>`:'');
+    $('#tCan').textContent='缶'+sg.can+' へ';
+    $('#tDone').textContent=segs.filter((x,j)=>x.done&&(j<i||(j===i&&p>.01))).length+' 回';
+    $('#tDist').textContent=Math.round(sg.c0+(sg.kind==='drive'?sg.len*p:0))+' cm';
+  }
+  function frame(now){
+    const dt=Math.min(.1,(now-last)/1000);last=now;
+    if(playing){T+=dt*speed;if(T>=tot)T=0;}
+    render();requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+/* ---------- 5 作戦01 と 作戦02 の比較アニメ ---------- */
+(function(){
+  const CAN=[8,-45],RC=3.25,STOP=17;
+  const canG=`<circle cx="${CAN[0]}" cy="${CAN[1]}" r="7" fill="#222"/><circle cx="${CAN[0]}" cy="${CAN[1]}" r="${RC}" fill="#fff"/>`;
+  $('#simL').innerHTML='<rect x="-30" y="-52" width="60" height="62" fill="#f8f6ee"/>'+canG+robotUnit('lr',1,40);
+  $('#simR').innerHTML='<rect x="-30" y="-52" width="60" height="62" fill="#f8f6ee"/>'+canG+
+    '<line id="rl1" stroke="#e08a1e" stroke-width=".4"/><line id="rl2" stroke="#2f6fb3" stroke-width=".4"/>'+
+    `<g id="rr"><g class="rb">${robotG(2)}</g></g>`+
+    '<text x="-29" y="-48" font-size="2.6" fill="#e08a1e">橙：FLの距離</text><text x="-29" y="-45" font-size="2.6" fill="#2f6fb3">青：FRの距離</text>';
+  const angCan=Math.atan2(CAN[0],-CAN[1])/D2R,Dc=Math.hypot(CAN[0],CAN[1]);
+  const SPD=14;let tL=0,tR=0,R={x:0,y:0,h:0},holdR=0;
+  const worldPt=(p,rx,ry)=>[p.x+rx*Math.cos(p.h*D2R)+(-ry)*Math.sin(p.h*D2R),p.y+rx*Math.sin(p.h*D2R)+(-ry)*(-Math.cos(p.h*D2R))];
+  const sensDist=pt=>Math.hypot(pt[0]-CAN[0],pt[1]-CAN[1])-RC;
+  let last=performance.now();
+  function frame(now){
+    const dt=Math.min(.1,(now-last)/1000);last=now;
+    // 左：首振り
+    tL+=dt;if(tL>8)tL=0;
+    let pose={x:0,y:0,h:0},beam=null,txt='';
+    if(tL<2){const idx=Math.floor(tL/.5);beam=[-20,-10,0,10,20][idx];txt=`首振り中：${beam>0?'+':''}${beam}° を測る`+(idx===3?' → <b>缶が見えた！</b>':'');}
+    else if(tL<2.8){const q=(tL-2)/.8;pose.h=angCan*q;txt='見つけた方向（約10°）へ、その場で旋回';}
+    else{pose.h=angCan;const f=fwd(angCan);const s=Math.min(SPD*(tL-2.8),Dc-STOP);pose.x=f[0]*s;pose.y=f[1]*s;txt=s>=Dc-STOP-.01?'缶の中心から17cmで停止':'まっすぐ寄る';}
+    setPose('lr',pose);setBeam('lr',beam);
+    $('#simLT').innerHTML='①探す → ②向きを合わせる → ③寄る<br>'+txt;
+    // 右：2個の距離の差
+    tR+=dt;
+    if(tR>8){tR=0;R={x:0,y:0,h:0};holdR=0;}
+    const fl=worldPt(R,-4,-9),fr=worldPt(R,4,-9);
+    const dL=sensDist(fl),dR=sensDist(fr);
+    const diff=dR-dL;let steer=Math.max(-40,Math.min(40,8*diff));
+    const cd=Math.hypot(CAN[0]-R.x,CAN[1]-R.y);
+    const stopped=cd<=STOP;
+    if(!stopped&&dt>0){
+      const n=5,h=dt/n;
+      for(let k=0;k<n;k++){
+        const a=worldPt(R,-4,-9),b=worldPt(R,4,-9);
+        const st=Math.max(-40,Math.min(40,8*(sensDist(b)-sensDist(a))));
+        R.h+=-1.5*st*h;const f=fwd(R.h);R.x+=f[0]*SPD*h;R.y+=f[1]*SPD*h;
+        if(Math.hypot(CAN[0]-R.x,CAN[1]-R.y)<=STOP)break;
+      }
+    }
+    setPoseG('rr',R);
+    const a=worldPt(R,-4,-9),b=worldPt(R,4,-9);
+    for(const [id,q] of [['rl1',a],['rl2',b]]){const e=$('#'+id);e.setAttribute('x1',q[0]);e.setAttribute('y1',q[1]);e.setAttribute('x2',CAN[0]);e.setAttribute('y2',CAN[1]);}
+    $('#simRT').innerHTML=`FL ${f1(dL)}cm ／ FR ${f1(dR)}cm → 差 FR−FL = ${f1(diff)}cm<br>ハンドル ${f1(steer)}（${steer>0.3?'左へ曲がる':steer<-0.3?'右へ曲がる':'まっすぐ'}）`+(stopped?'<br>缶の中心から17cmで停止':'<br>止まらずに曲がりながら寄る');
+    requestAnimationFrame(frame);
+  }
+  function setPoseG(id,p){$('#'+id).setAttribute('transform',`translate(${p.x} ${p.y}) rotate(${p.h})`);}
+  requestAnimationFrame(frame);
+
+  /* 2つの円の交点 */
+  const S1=[-4,0],S2=[4,0];
+  function isec(){
+    const cx=+$('#isx').value,cy=+$('#isy').value;
+    const d1=Math.hypot(cx-S1[0],cy)-RC,d2=Math.hypot(cx-S2[0],cy)-RC;
+    const r1=d1+RC,r2=d2+RC,d=8;
+    const a=(r1*r1-r2*r2+d*d)/(2*d),h=Math.sqrt(Math.max(0,r1*r1-a*a));
+    const ix=S1[0]+a,iy=-h;
+    $('#isec').innerHTML=
+      `<rect x="-30" y="-50" width="60" height="56" fill="#f8f6ee"/>`+
+      `<circle cx="${S1[0]}" cy="0" r="${r1}" fill="none" stroke="#e08a1e" stroke-width=".4"/><circle cx="${S2[0]}" cy="0" r="${r2}" fill="none" stroke="#2f6fb3" stroke-width=".4"/>`+
+      `<circle cx="${cx}" cy="${-cy}" r="7" fill="#222"/><circle cx="${cx}" cy="${-cy}" r="${RC}" fill="#fff"/>`+
+      `<line x1="${S1[0]}" y1="-.5" x2="${cx}" y2="${-cy}" stroke="#e08a1e" stroke-width=".3" stroke-dasharray=".8 .6"/><line x1="${S2[0]}" y1="-.5" x2="${cx}" y2="${-cy}" stroke="#2f6fb3" stroke-width=".3" stroke-dasharray=".8 .6"/>`+
+      `<rect x="-6" y="0" width="12" height="5" rx="1" fill="#dbe7f5" stroke="#2f6fb3" stroke-width=".3"/>`+
+      `<circle cx="${S1[0]}" cy="0" r="1" fill="#e08a1e"/><circle cx="${S2[0]}" cy="0" r="1" fill="#2f6fb3"/>`+
+      `<text x="${S1[0]-1.5}" y="3.6" font-size="2.2" text-anchor="end">FL</text><text x="${S2[0]+1.5}" y="3.6" font-size="2.2">FR</text>`+
+      `<circle cx="${ix}" cy="${iy}" r="1.2" fill="#c8453b"/><text x="${ix+2}" y="${iy+.8}" font-size="2.4" fill="#c8453b" font-weight="bold">交点＝缶の中心</text>`;
+    const ang=Math.atan2(ix,-iy)/D2R;
+    $('#isT').innerHTML=`FL ${f1(d1)}cm ／ FR ${f1(d2)}cm<br>円の半径 ${f1(r1)} と ${f1(r2)}cm<br>交点 = 前${f1(-iy)}cm・横${f1(ix)}cm（向き ${f1(ang)}°）`;
+  }
+  $('#isx').oninput=isec;$('#isy').oninput=isec;isec();
+})();
+
+/* ---------- 6 黒を踏んだとき ---------- */
+(function(){
+  const rob=(x,y,h)=>`<g transform="translate(${x} ${y}) rotate(${h}) scale(.7)">${robotG(1)}</g>`;
+  $('#blkA').innerHTML='<rect width="60" height="44" fill="#f8f6ee"/><rect x="0" y="0" width="60" height="6" fill="#222"/><text x="30" y="4.4" font-size="3.2" fill="#fff" text-anchor="middle">黒テープ（境界）</text>'+
+    rob(30,22,0)+'<path d="M30 33V40" stroke="#c8453b" stroke-width="1" /><path d="M27.5 38L30 41L32.5 38" fill="none" stroke="#c8453b" stroke-width="1"/>'+
+    '<text x="34" y="38" font-size="3.2" fill="#c8453b">8cm戻る</text><text x="3" y="42" font-size="3" fill="#5b6773">前に缶も物も無い</text>'+
+    '<circle cx="27.4" cy="14.5" r="1.4" fill="none" stroke="#c8453b" stroke-width=".5"/><circle cx="32.6" cy="14.5" r="1.4" fill="none" stroke="#c8453b" stroke-width=".5"/>';
+  $('#blkB').innerHTML='<rect width="60" height="44" fill="#f8f6ee"/><circle cx="30" cy="9" r="12" fill="#222"/><circle cx="30" cy="9" r="3.25" fill="#fff" stroke="#888" stroke-width=".4"/>'+
+    rob(30,29,0)+'<text x="30" y="4" font-size="2.6" fill="#222" text-anchor="middle" dy="0" stroke="none"></text>'+
+    '<text x="46" y="9" font-size="3" fill="#2e9b5b">缶が見える</text><path d="M42 11L33.5 9" stroke="#2e9b5b" stroke-width=".5" fill="none"/>'+
+    '<text x="3" y="42" font-size="3" fill="#5b6773">缶の円の端を踏んだ＝円</text>'+
+    '<circle cx="27.4" cy="21.6" r="1.4" fill="none" stroke="#2e9b5b" stroke-width=".5"/><circle cx="32.6" cy="21.6" r="1.4" fill="none" stroke="#2e9b5b" stroke-width=".5"/>';
+})();
+
+/* ---------- 7 時間の内訳 ---------- */
+(function(){
+  const items=[['停止',2.2,'#2e9b5b'],['首振り',.4,'#e08a1e'],['40cm直進',1.25,'#2f6fb3'],['寄る約10cm',.5,'#6c8fc0'],['10cm下がる',.42,'#8b6bb5'],['旋回など（残り）',0,'#9aa5b1']];
+  const total=180/33;const known=items.slice(0,5).reduce((a,x)=>a+x[1],0);items[5][1]=total-known;
+  $('#bar').innerHTML=items.map(x=>`<div style="width:${x[1]/total*100}%;background:${x[2]}">${x[1]>.6?f1(x[1])+'秒':''}</div>`).join('');
+  $('#barLg').innerHTML=items.map(x=>`<span style="--c:${x[2]}">${x[0]} 約${x[1].toFixed(2)}秒</span>`).join('');
+})();
+</script>
+</body>
+</html>

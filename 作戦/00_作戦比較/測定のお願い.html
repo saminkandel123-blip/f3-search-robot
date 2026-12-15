@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>F3班 探索ロボット 測定のお願い（2026-12-15）</title>
+<style>
+  body { font-family: "Yu Gothic UI", "Hiragino Sans", sans-serif; max-width: 980px; margin: 24px auto; padding: 0 16px; line-height: 1.7; color: #222; }
+  h1 { font-size: 1.6em; border-bottom: 3px solid #333; padding-bottom: 4px; }
+  h2 { font-size: 1.3em; margin-top: 2.2em; border-left: 8px solid #2a6; padding-left: 10px; }
+  h3 { font-size: 1.08em; margin-top: 1.6em; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; font-size: .95em; }
+  th, td { border: 1px solid #999; padding: 4px 8px; vertical-align: top; }
+  th { background: #eee; }
+  td.blank { min-width: 60px; height: 1.6em; }
+  .box { border: 1px solid #ccc; border-radius: 6px; padding: 10px 14px; margin: 12px 0; background: #fafafa; }
+  .why { color: #555; font-size: .92em; }
+  .tag { display: inline-block; font-size: .8em; font-weight: bold; padding: 1px 8px; border-radius: 10px; color: #fff; margin-right: 6px; }
+  .A { background: #c33; } .B { background: #d80; } .C { background: #58a; }
+  code { background: #f0f0f0; padding: 0 4px; border-radius: 3px; }
+  ol li, ul li { margin: 2px 0; }
+  .toc a { text-decoration: none; }
+  @media print { h2 { page-break-before: always; } .noprint { display: none; } body { max-width: none; } }
+</style>
+</head>
+<body>
+
+<h1>探索ロボット 測定のお願い</h1>
+<p>2026-12-15。作戦の計算（<code>sim/strategy2.py</code>）とシミュレーター（<code>sim/</code>）で、いまは【仮】の値を使っている所を全部並べました。
+測った値をこの表に書いて返してもらえれば、設定ファイル（<code>sim/config/default.yaml</code>、<code>sim/config/strategy2.yaml</code>）を差し替えて全部計算し直します。</p>
+
+<div class="box">
+<b>優先度</b><br>
+<span class="tag A">A</span>点数や作戦の選び方が大きく変わる。最初に測る<br>
+<span class="tag B">B</span>精度・安全（場外・缶にぶつかる）に効く。A の次に測る<br>
+<span class="tag C">C</span>あれば計算が正確になる。時間があれば
+</div>
+
+<div class="box">
+<b>計算で分かった、いちばん大事なこと</b>
+<ul>
+  <li>どの作戦でも、<b>速さや旋回が 2% ずれると、缶とのすき間（約1cm）を使い切る</b>計算になった。今は「止まる位置を測った缶の位置で直す」ことで持っているが、<b>どれだけずれるか（第4章）</b>が分からないと、どの作戦が実際に通るか決められない。</li>
+  <li>点数がいちばん高かったのは「1周したあと、隣の2個の缶の<b>あいだ</b>に入り、前と後ろで交互に取る（数cm 前後に動くだけ）」作戦。これが成り立つかは、<b>短い移動の正確さ（4-5）</b>、<b>前後のセンサで両方の缶が見えるか（5-7）</b>、<b>後ろ側で円に乗っても完了になるか（1章）</b>で決まる。</li>
+  <li>測るのが大変なら、<b>1章 → 4-1・4-5・4-6 → 6-1 → 8-1</b> の順で、ここだけでも先に返してください。</li>
+</ul>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="matome" style="page-break-before:auto">まとめ: 2つの資料を合わせて、やること・やらないこと（12-15 追記）</h2>
+<p>このページ（番号 <b>1-1〜8-4</b>）と、別に作った <code>docs/調べること・測ること.html</code>（番号 <b>A1〜D9</b>、測定用スケッチ <code>firmware/tests/</code> 付き）を突き合わせて、1つにしました。
+<b>やり方は、右の列に書いた方の資料を見てください。</b>同じ測定が両方にあるときは、スケッチがあってやり方が細かい A1〜D9 の方を使います。</p>
+
+<div class="box" style="border-color:#c33">
+<b>先に直すこと</b>: 「調べること・測ること」の B1 は、缶の位置を「左下の角」から測るように書いてありますが、地図（<code>docs/FIELD.md</code>・ファームウェア）は<b>左上の角が (0,0)、y は下向き</b>です。<b>左上の角（テープの内側の角）から測ってください。</b>
+</div>
+
+<h3>やる（全部で 34項目）</h3>
+<table>
+<tr><th>まとまり</th><th>やること</th><th>やり方の資料</th><th>足すこと</th></tr>
+<tr><td rowspan="9">TA に聞く</td><td>配点（10点・2点・直前と同じ缶0点）</td><td>このページ 1-1</td><td></td></tr>
+<tr><td>A→B→A→B と交互に取って毎回点になるか</td><td>このページ 1-2</td><td></td></tr>
+<tr><td>後ろ側で円に乗っても完了か。「円に着いた」の判定のしかた</td><td>このページ 1-3、B2</td><td></td></tr>
+<tr><td>停止中にサーボを動かしてよいか</td><td>このページ 1-4</td><td></td></tr>
+<tr><td>場外の判定（タイヤ／車体／テープの上）</td><td>1-5、B2</td><td></td></tr>
+<tr><td>2秒をいつから数えるか</td><td>このページ 1-6</td><td></td></tr>
+<tr><td>スタートの位置・向き・合図</td><td>1-7、B2</td><td></td></tr>
+<tr><td>缶の数と配置は当日変わるか</td><td>このページ 1-8</td><td></td></tr>
+<tr><td>練習の日、円形シートとテープを借りられるか</td><td>B2</td><td></td></tr>
+<tr><td rowspan="3">フィールド</td><td>缶12個の位置、円の直径とツヤ、テープの幅、テープの外側、缶の高さ</td><td>B1</td><td>原点は左上（上の注意）</td></tr>
+<tr><td>缶の直径、缶が円の中心からずれている量、フィールドの内側の大きさ</td><td>このページ 2-2</td><td></td></tr>
+<tr><td>床の段差・継ぎ目・傾き</td><td>このページ 2-2</td><td>B1 の写真と一緒に</td></tr>
+<tr><td rowspan="7">車体の寸法</td><td>全長（センサ・サーボ込み）</td><td>このページ 3-1</td><td></td></tr>
+<tr><td>回転の中心から前の端・後ろの端まで</td><td>このページ 3-2</td><td></td></tr>
+<tr><td>幅（板・タイヤ込み）</td><td>このページ 3-3</td><td></td></tr>
+<tr><td>タイヤの幅と、上から見た前後の長さ</td><td>このページ 3-4</td><td>直径は不要</td></tr>
+<tr><td>左右のタイヤの間隔</td><td>このページ 3-5</td><td></td></tr>
+<tr><td>フォトセンサ4個の位置（前後・左右）と床からの高さ</td><td>このページ 3-6・3-7</td><td></td></tr>
+<tr><td>距離センサの位置と高さ</td><td>このページ 3-8</td><td></td></tr>
+<tr><td rowspan="5">センサ単体</td><td>缶が横にどこまで見えるか</td><td>A1</td><td>70cm の行も。正面だけ 5・8・10・15・20cm の読みも（このページ 5-2 の近い所）</td></tr>
+<tr><td>サーボの指令と実際の角度（前・後ろ）</td><td>A2</td><td></td></tr>
+<tr><td>首を振ってから何ms 待てば測れるか</td><td>A3</td><td></td></tr>
+<tr><td>フォトセンサが白・テープ・円を読み分けるか</td><td>C1</td><td>本番の高さ（3-7）で</td></tr>
+<tr><td>2個の缶のあいだに入ったときの前後の読み</td><td>このページ 5-5</td><td></td></tr>
+<tr><td rowspan="8">走り</td><td>PWM ごとの速さ</td><td>D2</td><td>戻り（後退）も同じ区間の時間を測る。毎回電池の電圧</td></tr>
+<tr><td>動き出しと止まり方、動き出せる最小の PWM</td><td>D2b</td><td></td></tr>
+<tr><td>まっすぐ走るか（10回）</td><td>D3</td><td>止まったときの向きのずれ [°] の列も</td></tr>
+<tr><td>その場で1回転（10回）</td><td>D4</td><td></td></tr>
+<tr><td>左回り・短い回転・遅い PWM の回転</td><td>D4b</td><td></td></tr>
+<tr><td>缶以外を缶とまちがえないか</td><td>D5</td><td></td></tr>
+<tr><td>モータを回すと距離の読みが乱れるか</td><td>D6</td><td></td></tr>
+<tr><td>走りながら黒を読んで、どこで止まるか</td><td>D7</td><td></td></tr>
+<tr><td rowspan="2">通し</td><td>1個目の缶に寄って止まれるか（20回）</td><td>D8</td><td>後ろで取る（後退で寄る）回も5回</td></tr>
+<tr><td>3分間を通しで5回</td><td>D9</td><td>5回のうち3回は今の設定、2回は <code>ENABLE_REAR_GRAB = true</code>。予想は12個目が約65秒（後ろありは約82秒）、32回・160点</td></tr>
+</table>
+
+<h3>やらない（理由つき）</h3>
+<table>
+<tr><th>項目</th><th>やらない理由</th></tr>
+<tr><td>D1・3-9 車体の重さ</td><td>どの計算にも使っていない。重さの影響は、速さ（D2）と止まり方（D2b）を測ればその中に入っている</td></tr>
+<tr><td>3-4 のタイヤの直径</td><td>理論の速さの表を作るためだけの値。速さを実測すれば要らない</td></tr>
+<tr><td>4-1 PWM ごとの速さ</td><td>D2 と同じ。D2 に後退の時間を足して1つにした</td></tr>
+<tr><td>4-2 動き出せる最小の PWM</td><td>D2b（前進）と D4b（その場旋回）に入っている</td></tr>
+<tr><td>4-3 まっすぐ走るか</td><td>D3 と同じ。向きのずれの列だけ D3 に足した</td></tr>
+<tr><td>4-4 ブレーキから止まるまで</td><td>ブレーキをかけた瞬間を動画で取るのが難しい。D2b の「時間を変えて走らせる」結果から計算できる</td></tr>
+<tr><td>4-5 短い移動の正確さ</td><td>D2b の結果から、どの距離でも計算できる。実際に寄れるかは D8・D9 で確かめる</td></tr>
+<tr><td>4-6 その場で回る角度</td><td>D4・D4b と同じ（左回り・短い回転・中心のずれも入っている）</td></tr>
+<tr><td>4-7 電池が減ったときの速さ</td><td>別に測らなくても、D2 と D9 で毎回電圧を書けば分かる</td></tr>
+<tr><td>5-1 缶を拾う角度</td><td>A1 と同じ（A1 に 70cm を足した）</td></tr>
+<tr><td>5-2 距離の読みの正確さ</td><td>30・50cm は A1 の読みで分かる。近い所だけ A1 に足した</td></tr>
+<tr><td>5-3 走りながらの読み</td><td>D6 と同じ。D6 はタイヤを浮かせてスケッチで測るので、やり方がはっきりしている</td></tr>
+<tr><td>5-4 サーボの実際の角度</td><td>A2 と同じ</td></tr>
+<tr><td>6-1 円に乗って止まった位置</td><td>D8 と同じ（D8 に後ろで取る回を足した）</td></tr>
+<tr><td>6-2 フォトセンサが黒になる位置</td><td>止まる位置そのものを D8 で測るので要らない。色の読み分けは C1、境界は D7 で見る</td></tr>
+<tr><td>7-1 首振り1回の時間</td><td>A3 で待ち時間が分かれば、首振りの時間は計算で出る</td></tr>
+<tr><td>7-2 完了動作の時間</td><td>プログラムの定数どおり（2.2＋0.2秒）で、測っても変わらない</td></tr>
+<tr><td>7-3 電源を入れてから走り出すまで</td><td>定数（約1.8秒）。点数にほぼ効かない</td></tr>
+<tr><td>7-4 1ループの時間</td><td>シミュレーターがファームウェアそのものの処理時間を数えている。実機で長すぎればシリアルに表示が出るので、別の測定は要らない</td></tr>
+<tr><td>8-1 今のファームウェアで3分</td><td>D9 と同じ</td></tr>
+<tr><td>8-2 四角に走って位置のずれ</td><td>D3（まっすぐ）と D4（旋回）の結果を合わせれば計算できる。全体の確認は D9 でする</td></tr>
+<tr><td>8-3 2個のあいだの往復テスト</td><td>新しいプログラムを書く必要がある。ポケット往復をやるかは TA の答え（1-1〜1-3）で決まるので、それまでは要らない。判断の材料は 5-5・D2b・D8 で足りる</td></tr>
+<tr><td>8-4 後ろで取る設定で3分</td><td>D9 の5回のうち2回にまとめた</td></tr>
+<tr><td>1-9 缶に触れただけで「倒した」になるか</td><td>計算は「当たったら倒した」とみなす安全側でやっていて、答えがどうでも作戦は変わらない</td></tr>
+<tr><td>2-2 テープ・円形シートの素材の名前</td><td>素材名が分かっても使い道がない。読めるかどうかは C1 で直接見る（ツヤの有無は B1 に入っている）</td></tr>
+</table>
+
+<h3>用意するもの</h3>
+<table>
+<tr><th></th><th>もの</th><th>使う測定</th></tr>
+<tr><td rowspan="5"><b>必ず用意する</b><br>（無ければ買う）</td><td><b>本番と同じ缶 2個以上</b>（同じ種類のアルミのボトル缶。TA に銘柄を聞いて、借りられなければ買う）</td><td>A1、A3、5-5、D6、D8</td></tr>
+<tr><td><b>円形シートと黒テープ</b>（借りる。借りられなければ、本番に近い黒のビニールテープと黒い紙を買う。そのときは「代わりの物」と書く）</td><td>C1、D7、D8、5-5</td></tr>
+<tr><td>テスタ（電池の電圧。実験室の物でよい）</td><td>D2、D9 ほか毎回</td></tr>
+<tr><td>巻尺（1mm 目盛り）、30cm 定規、マスキングテープ</td><td>ほぼ全部</td></tr>
+<tr><td>印刷した大きい分度器、ストロー、タイヤを浮かせる箱、ストップウォッチ（スマホでよい）</td><td>A2、D4、D4b、D6、D2、D9</td></tr>
+<tr><td><b>買わなくていい</b></td><td>キッチンスケール、オシロスコープ・ロジックアナライザ、スローモーション撮影の道具や三脚</td><td>重さは測らない。オシロは <code>docs/SENSORS.md</code> 6.1 の測定用で、今回の測定には要らない。時間は D2b の「時間を決めて走らせる」やり方とストップウォッチで足りる</td></tr>
+</table>
+<p>順番は「調べること・測ること」の「いつ」の表のとおり（部品だけでできる A → 会場と TA の B → 配線が直ったら C → 車体ができたら D）。車体の寸法（3-1〜3-8）は車体ができたらすぐ、D1 の代わりにやってください。</p>
+
+<div class="box toc">
+<b>目次</b>
+<ul><li><a href="#matome">まとめ: やること・やらないこと（2つの資料を合わせたもの。まずここを見る）</a></li></ul>
+<ol>
+  <li><a href="#s0">用意するもの</a></li>
+  <li><a href="#s1">TA に聞くこと（ルール）</a></li>
+  <li><a href="#s2">フィールドと缶</a></li>
+  <li><a href="#s3">車体の寸法</a></li>
+  <li><a href="#s4">走り（速さ・止まり方・旋回・ずれ）</a></li>
+  <li><a href="#s5">距離センサとサーボ</a></li>
+  <li><a href="#s6">フォトセンサと止まる位置</a></li>
+  <li><a href="#s7">時間（プログラムの動き）</a></li>
+  <li><a href="#s8">通しのテスト走行（テストデータ）</a></li>
+  <li><a href="#s9">返し方</a></li>
+</ol>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s0">0. 用意するもの</h2>
+<ul>
+  <li>巻尺（1mm 目盛り）、30cm 定規、分度器（または床に描いた角度の線）、マスキングテープ（床に印を付ける）</li>
+  <li>スマホ（<b>動画</b>で時間を測る。スローモーション 120〜240fps があれば使う。フィールドの真上か斜め上から撮る）</li>
+  <li>PC と USB ケーブル（シリアルモニタ 115200bps。ログは全部コピーして保存）</li>
+  <li>本番と同じ缶・円形シート・境界テープ（無ければ、近い物で測って「代わりの物」と書く）</li>
+  <li>電池は<b>満充電</b>で始める。測った時刻と、だいたいの電池の使用時間をメモする</li>
+</ul>
+<p class="why">ファームウェアの試験モード: <code>MODE_SENSOR</code>（センサ表示のみ）、<code>MODE_CAL_STRAIGHT</code>（<code>CAL_DIST_CM</code> を <code>CAL_PWM</code> で前進→後退し、推定の距離を表示）、<code>MODE_CAL_TURN</code>（<code>PWM_TURN</code> で推定360°回る）。速さを PWM ごとに測るときは <code>CAL_PWM</code> を書き換えて書き込む。</p>
+
+<!-- ============================================================ -->
+<h2 id="s1">1. TA に聞くこと（ルール）</h2>
+<p class="why">作戦の選び方が丸ごと変わる項目。測定ではなく確認。答えをそのまま書いてください。</p>
+<table>
+<tr><th>#</th><th>優先</th><th>質問</th><th>なぜ要るか</th><th>答え</th></tr>
+<tr><td>1-1</td><td><span class="tag A">A</span></td><td>配点は「初めての缶10点、2回目以降2点、直前と同じ缶は0点」で合っているか（実施要項に m と n の配点が書いていない）</td><td>2周目以降の価値が決まる。往復作戦が得か損かはここ次第</td><td class="blank"></td></tr>
+<tr><td>1-2</td><td><span class="tag A">A</span></td><td>2個の缶 A・B を A→B→A→B… と交互に取り続けても、毎回点になるか</td><td>点数最高の「ポケット往復」はこれが前提</td><td class="blank"></td></tr>
+<tr><td>1-3</td><td><span class="tag A">A</span></td><td>車体の<b>後ろ側</b>（後退して）円に乗って止まっても完了になるか。「車体部分が円に乗る」はどの部分でもよいか</td><td>後ろで取る作戦すべての前提</td><td class="blank"></td></tr>
+<tr><td>1-4</td><td><span class="tag A">A</span></td><td>2秒の停止中に、サーボ（首振り）を動かしてよいか</td><td>止まっている間に次の缶を測れれば、1回あたり約0.35秒短くなる（3分で +4〜8点）</td><td class="blank"></td></tr>
+<tr><td>1-5</td><td><span class="tag A">A</span></td><td>場外の判定は「車輪が出たら」か「車体のどこかが出たら」か「テープを踏んだら」か</td><td>壁際の缶への寄り方と、すき間の条件（今は 0.5cm）が決まる</td><td class="blank"></td></tr>
+<tr><td>1-6</td><td><span class="tag B">B</span></td><td>2秒はいつから数えるか（止まった瞬間か、LED・ブザーが鳴ってからか）。2.0秒ちょうどで足りるか</td><td>今は 2.2秒＋0.2秒。縮められれば1回 0.2〜0.4秒短くなる</td><td class="blank"></td></tr>
+<tr><td>1-7</td><td><span class="tag B">B</span></td><td>スタート位置と向きはいつ、どう指定されるか（中央・長辺と平行以外もあるか）。スタートの合図は何か（ボタン？手をかざす？）</td><td>1個目までの時間と、プログラムの作り方</td><td class="blank"></td></tr>
+<tr><td>1-8</td><td><span class="tag B">B</span></td><td>缶の数と位置は図3のとおり（12個、間隔約40cm）か。当日変わるか。2回の競技で同じか</td><td>地図を持つ作戦か、探す作戦かが決まる</td><td class="blank"></td></tr>
+<tr><td>1-9</td><td><span class="tag C">C</span></td><td>缶に軽く触れただけで「倒した」扱いになるか</td><td>すき間の条件（今は 1cm）</td><td class="blank"></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="s2">2. フィールドと缶</h2>
+<p class="why">今の値は図3からの推定。缶の位置が数cm 違うだけで、すき間 1cm の計算が崩れる。</p>
+
+<h3>2-1 <span class="tag A">A</span> 缶12個の位置</h3>
+<ol>
+  <li>フィールドの左上の角（境界テープの<b>内側の縁</b>）を原点 (0,0) にする。x は右へ（長辺 0〜180）、y は下へ（短辺 0〜90）。</li>
+  <li>各缶の<b>中心</b>の x, y を巻尺で測る（缶の両側の縁を測って平均すると楽）。</li>
+  <li>番号は右の短辺の中央が1番、そこから時計回り（右下の角が2番…）。</li>
+</ol>
+<table>
+<tr><th>缶</th><th>今の値 (x, y)</th><th>測った x</th><th>測った y</th><th>缶</th><th>今の値 (x, y)</th><th>測った x</th><th>測った y</th></tr>
+<tr><td>1</td><td>(172, 45)</td><td class="blank"></td><td class="blank"></td><td>7</td><td>(8, 45)</td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>2</td><td>(170, 81)</td><td class="blank"></td><td class="blank"></td><td>8</td><td>(10, 9)</td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>3</td><td>(130, 81)</td><td class="blank"></td><td class="blank"></td><td>9</td><td>(50, 9)</td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>4</td><td>(90, 81)</td><td class="blank"></td><td class="blank"></td><td>10</td><td>(90, 9)</td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>5</td><td>(50, 81)</td><td class="blank"></td><td class="blank"></td><td>11</td><td>(130, 9)</td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>6</td><td>(10, 81)</td><td class="blank"></td><td class="blank"></td><td>12</td><td>(170, 9)</td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+<p>写真: フィールド全体を真上から1枚（巻尺を置いて）撮ってください。</p>
+
+<h3>2-2 <span class="tag A">A</span> 缶・円・テープの大きさ</h3>
+<table>
+<tr><th>項目</th><th>今の値</th><th>測った値</th><th>メモ</th></tr>
+<tr><td>缶の直径</td><td>6.5 cm</td><td class="blank"></td><td></td></tr>
+<tr><td>缶の高さ</td><td>13.5 cm（未測定）</td><td class="blank"></td><td>距離センサの高さを合わせるため</td></tr>
+<tr><td>円形シートの直径</td><td>14 cm</td><td class="blank"></td><td>縦と横の2方向</td></tr>
+<tr><td>缶が円の中心からずれている量</td><td>0</td><td class="blank"></td><td>置き方のばらつき</td></tr>
+<tr><td>境界テープの幅</td><td>未測定</td><td class="blank"></td><td></td></tr>
+<tr><td>フィールドの内側の大きさ（テープの内側の縁どうし）</td><td>180 × 90 cm</td><td class="blank"></td><td></td></tr>
+<tr><td>円形シートの素材・光沢</td><td>未確認</td><td class="blank"></td><td>つや消し / 光沢 / 紙 / ビニール。写真も</td></tr>
+<tr><td>境界テープの素材</td><td>未確認</td><td class="blank"></td><td>ビニール / 布 / 紙</td></tr>
+<tr><td>床の段差・継ぎ目・傾き</td><td>なし</td><td class="blank"></td><td>場所と高さ</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="s3">3. 車体の寸法</h2>
+<p class="why">当たり判定（缶とのすき間）と止まる位置の計算にそのまま使う。<b>回転の中心＝左右のタイヤの軸の真ん中</b>を基準に測る。</p>
+<table>
+<tr><th>#</th><th>優先</th><th>項目</th><th>今の値</th><th>測った値</th></tr>
+<tr><td>3-1</td><td><span class="tag A">A</span></td><td>全長（いちばん前の出っぱり〜いちばん後ろの出っぱり。距離センサ・サーボ込み）</td><td>23 cm</td><td class="blank"></td></tr>
+<tr><td>3-2</td><td><span class="tag A">A</span></td><td>回転の中心から、前の端まで／後ろの端まで（同じとは限らない）</td><td>11.5 / 11.5 cm</td><td class="blank"></td></tr>
+<tr><td>3-3</td><td><span class="tag A">A</span></td><td>幅（板）／タイヤ込みの全幅</td><td>9 / 14 cm</td><td class="blank"></td></tr>
+<tr><td>3-4</td><td><span class="tag B">B</span></td><td>タイヤの直径、タイヤの幅、タイヤの前後方向の長さ（上から見た）</td><td>5.4 / 2.5 / 5.6 cm</td><td class="blank"></td></tr>
+<tr><td>3-5</td><td><span class="tag A">A</span></td><td>左右のタイヤの間隔（タイヤの接地の中心どうし）</td><td>12.0 cm（実効）</td><td class="blank"></td></tr>
+<tr><td>3-6</td><td><span class="tag A">A</span></td><td>フォトセンサ4個の位置（回転の中心から前後に何cm、左右に何cm）。図の番号 PF1/PF2/PB1/PB2 ごと</td><td>前後 ±10.5、左右 ±4.0 cm</td><td class="blank"></td></tr>
+<tr><td>3-7</td><td><span class="tag B">B</span></td><td>フォトセンサの床からの高さ（mm）</td><td>未測定</td><td class="blank"></td></tr>
+<tr><td>3-8</td><td><span class="tag A">A</span></td><td>前・後ろの距離センサの位置（回転の中心から前後に何cm）、床からの高さ、サーボの回転軸からセンサの面まで</td><td>±9.0 cm、6〜7 cm</td><td class="blank"></td></tr>
+<tr><td>3-9</td><td><span class="tag C">C</span></td><td>重さ</td><td>750〜850 g（推定）</td><td class="blank"></td></tr>
+</table>
+<p>写真: 真上・真横・真正面から各1枚（定規を一緒に写す）。</p>
+
+<!-- ============================================================ -->
+<h2 id="s4">4. 走り（速さ・止まり方・旋回・ずれ）</h2>
+<p class="why">エンコーダが無いので、ロボットは「この PWM ならこの速さ」という表で自分の位置を数えている。表がずれると、そのぶん位置がずれる。計算では<b>2%のずれ</b>で缶とのすき間を使い切るので、ここがいちばん大事。</p>
+
+<h3>4-1 <span class="tag A">A</span> PWM ごとの速さ（前進・後退）</h3>
+<ol>
+  <li>床に「スタート線」と「100cm 先の線」をテープで貼る。</li>
+  <li><code>MODE_CAL_STRAIGHT</code>、<code>CAL_DIST_CM = 150</code>（100cm 区間を等速で通るように長めに）、<code>CAL_PWM</code> を下の値にして書き込む。</li>
+  <li>動画で、車体の前の端がスタート線を越えた時刻と、100cm 線を越えた時刻を読む（20〜120cm の区間でもよい。区間を書く）。</li>
+  <li>前進と後退の両方。各3回。</li>
+</ol>
+<table>
+<tr><th>PWM</th><th>今の値 [cm/s]</th><th>前進 1回目 [s]</th><th>2回目</th><th>3回目</th><th>後退 1回目 [s]</th><th>2回目</th><th>3回目</th></tr>
+<tr><td>100</td><td>15</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>130</td><td>(20.4)</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>150</td><td>24</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>200</td><td>32</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>230</td><td>36</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+<p>同時に、シリアルに出る <code>odo dist=</code>（ロボットが思っている距離）と、実際に止まった位置（巻尺）も書いてください → 4-3 に使う。</p>
+
+<h3>4-2 <span class="tag B">B</span> 動き出せる最小の PWM</h3>
+<p>PWM を 60 から 5 ずつ上げ、止まった状態から動き出す値を、前進・後退・その場旋回で。床の上で、電池満充電と3分走ったあとの2回。</p>
+<table>
+<tr><th></th><th>前進</th><th>後退</th><th>その場旋回</th></tr>
+<tr><td>満充電</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>3分走ったあと</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+
+<h3>4-3 <span class="tag A">A</span> まっすぐ走るか（左右差）</h3>
+<ol>
+  <li><code>MODE_CAL_STRAIGHT</code>（<code>CAL_DIST_CM = 100</code>、<code>CAL_PWM = 200</code>）。床に1本、まっすぐの線を貼り、車体の中心をその上に置く。</li>
+  <li>100cm 前進して止まったところで、<b>進んだ距離</b>、<b>線からの横ずれ</b>（右が＋）、<b>向きのずれ</b>（分度器、時計回りが＋）を測る。</li>
+  <li>そのまま後退で戻ったところも同じように測る。5回。</li>
+</ol>
+<table>
+<tr><th>回</th><th>前進 距離 [cm]</th><th>横ずれ [cm]</th><th>向き [°]</th><th>後退 距離 [cm]</th><th>横ずれ [cm]</th><th>向き [°]</th><th>odo dist</th></tr>
+<tr><td>1</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>2</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>3</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>4</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>5</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+
+<h3>4-4 <span class="tag B">B</span> 止まり方（ブレーキをかけてから止まるまで）</h3>
+<p>PWM 200 と 130 で走っているときにブレーキ（IN1=IN2=High）をかけ、<b>ブレーキをかけた位置から止まった位置までの距離</b>と時間を、動画で測る。ブレーキの瞬間が分かるよう、ブレーキと同時に LED を点けるスケッチにするとよい。各3回。</p>
+<table>
+<tr><th>PWM</th><th>距離 1 [cm]</th><th>2</th><th>3</th><th>時間 1 [s]</th><th>2</th><th>3</th></tr>
+<tr><td>200</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>130</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>100（寄りの最後）</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+
+<h3>4-5 <span class="tag A">A</span> 短い移動の正確さ</h3>
+<p class="why">「隣の2個の間で前後に数cm 動く」作戦は、4.5cm くらいの移動を何十回も繰り返す。止まった後の「下がる」動き（今は10cm）もこれ。</p>
+<p><code>MODE_CAL_STRAIGHT</code> の <code>CAL_DIST_CM</code> を下の値にして、実際に動いた距離を測る（前進→後退の両方）。各5回。<code>CAL_PWM</code> は 130（寄りの速さ）と 150（後退の速さ）。</p>
+<table>
+<tr><th>指令 [cm]</th><th>PWM</th><th>前進 実際 [cm] ×5</th><th>後退 実際 [cm] ×5</th><th>かかった時間 [s]</th></tr>
+<tr><td>2</td><td>130</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>4.5</td><td>130</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>10</td><td>150</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>20</td><td>150</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>40</td><td>200</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+
+<h3>4-6 <span class="tag A">A</span> その場で回る角度と時間</h3>
+<ol>
+  <li>床に十字の線を貼り、車体の中心（回転の中心）を交点に置く。車体の上にまっすぐな棒か定規を貼ると角度が読みやすい。</li>
+  <li><code>MODE_CAL_TURN</code>（推定360°）で、実際に回った角度を測る。時計回り・反時計回りの両方（反時計回りは <code>setMotors(-PWM_TURN, PWM_TURN)</code> に一時的に変える）。各3回。</li>
+  <li>できれば 45°・90°・180° でも測る（<code>odoTurn &gt;= 360.0</code> の数字を変える）。回っている時間も動画で。</li>
+  <li>回り終わったとき、回転の中心が交点からどれだけずれたか（cm）も書く。</li>
+</ol>
+<table>
+<tr><th>指令</th><th>時計回り 実際 [°] ×3</th><th>反時計回り 実際 [°] ×3</th><th>時間 [s]</th><th>中心のずれ [cm]</th></tr>
+<tr><td>45°</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>90°</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>180°</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>360°</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+
+<h3>4-7 <span class="tag B">B</span> 電池が減ったときの速さ</h3>
+<p>4-1 の PWM 200 前進と、4-6 の 360° を、<b>満充電</b>と<b>3分×2回走らせたあと</b>（競技2回ぶん）で比べる。電池の電圧（テスタ）も書く。</p>
+<table>
+<tr><th></th><th>電池電圧 [V]</th><th>PWM200 100cm [s]</th><th>360° 実際 [°]</th></tr>
+<tr><td>満充電</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>6分走ったあと</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="s5">5. 距離センサとサーボ</h2>
+<p class="why">詳しいやり方は <code>docs/SENSORS.md</code> 第6節にある。ここでは作戦の計算に要るものだけ。<code>MODE_SENSOR</code> でシリアルの <code>dF:</code>（前）<code>dB:</code>（後ろ）を読む。</p>
+
+<h3>5-1 <span class="tag A">A</span> 缶を拾う角度（ビームの幅）</h3>
+<ol>
+  <li>車体を置き、サーボを正面（0°）にしたまま、缶を距離センサの正面 30cm に置く。</li>
+  <li>缶を横に 1cm ずつずらし、読みが 0 になる（または急に変わる）位置を、左右それぞれ探す。</li>
+  <li>50cm、70cm でも同じ。</li>
+</ol>
+<table>
+<tr><th>距離</th><th>右に何cm で消えた</th><th>左に何cm で消えた</th><th>正面の読み [cm]</th></tr>
+<tr><td>30 cm</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>50 cm</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>70 cm</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+
+<h3>5-2 <span class="tag A">A</span> 距離の読みの正確さ</h3>
+<p>缶を正面に置き、<b>センサの面から缶の表面まで</b>の実際の距離と、読みを比べる。各位置で10回読んで、いちばん小さい値・大きい値・だいたいの値を書く。</p>
+<table>
+<tr><th>実際 [cm]</th><th>3</th><th>5</th><th>8</th><th>10</th><th>15</th><th>20</th><th>30</th><th>50</th><th>80</th></tr>
+<tr><td>読み（だいたい）</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>最小〜最大</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+<p>後ろのセンサも同じ表で（せめて 8・20・50cm だけでも）。</p>
+
+<h3>5-3 <span class="tag B">B</span> 走りながらの読み（モータのノイズ）</h3>
+<p>缶に向かって PWM 130 でゆっくり寄りながら読みを記録し、止まっているときの読みと比べる。急に近い値（数cm）が出ないかを見る。シリアルのログを丸ごと保存。</p>
+
+<h3>5-4 <span class="tag B">B</span> サーボの実際の角度</h3>
+<p>距離センサの上に棒（またはレーザー）を貼り、指令角に対する実際の角度を分度器で。前と後ろのサーボ両方。</p>
+<table>
+<tr><th>指令（正面からの角度）</th><th>−80</th><th>−20</th><th>−10</th><th>0</th><th>+10</th><th>+20</th><th>+80</th></tr>
+<tr><td>前のサーボ 実際 [°]</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>後ろのサーボ 実際 [°]</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+<p>サーボを90°動かしたときの時間（動画）: <span style="display:inline-block;width:120px;border-bottom:1px solid #999">&nbsp;</span> 秒</p>
+
+<h3>5-5 <span class="tag A">A</span> 2個の缶のあいだに入ったときの見え方</h3>
+<p class="why">「ポケット往復」作戦の成り立ちを決める測定。</p>
+<ol>
+  <li>缶を2個、中心どうし 40cm 離して床に置く（円形シートも置く）。</li>
+  <li>車体を2個の缶を結ぶ線の上、真ん中に、前を片方の缶に向けて置く。前の距離センサは片方、後ろの距離センサはもう片方の缶を向く。</li>
+  <li>車体の中心線を、缶を結ぶ線から 0cm と 4.5cm 横にずらした2通りで、前と後ろの読みを書く。</li>
+  <li>そのまま前の缶の円に乗るまで手で押して進め、円に乗った位置で、<b>後ろの缶までの読み</b>も書く。</li>
+</ol>
+<table>
+<tr><th>横ずれ</th><th>真ん中 前の読み</th><th>真ん中 後ろの読み</th><th>前の円に乗ったとき 前の読み</th><th>そのとき 後ろの読み</th></tr>
+<tr><td>0 cm</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>4.5 cm</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="s6">6. フォトセンサと止まる位置</h2>
+
+<h3>6-1 <span class="tag A">A</span> 円に乗って止まったときの位置</h3>
+<p class="why">完了の判定（円の検知＋距離8cm 以内）で実際にどこで止まるか。計算では、車体の中心から缶の中心まで約16.2cm で止まるとしている。</p>
+<ol>
+  <li>本番のファームウェア（<code>MODE_RUN</code>）で、1番の缶だけを取らせる（スタートから1個目）。</li>
+  <li>完了して止まったところで、<b>車体の前の端から缶の表面まで</b>と、<b>車体の中心線と缶の中心の横ずれ</b>を測る。</li>
+  <li>寄り始めの距離を変えて（缶から 25cm・40cm・70cm の位置から）各3回。<b>後ろで取る</b>（後退で寄る）ときも3回。</li>
+  <li>シリアルの <code># score=</code> の前に出る完了の理由（circle / guard / creep）も書く。</li>
+</ol>
+<table>
+<tr><th>寄り始め</th><th>前/後</th><th>端〜缶の表面 [cm] ×3</th><th>横ずれ [cm] ×3</th><th>完了の理由</th><th>円に乗っていたか</th></tr>
+<tr><td>25 cm</td><td>前</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>40 cm</td><td>前</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>70 cm</td><td>前</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>25 cm</td><td>後ろ</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+
+<h3>6-2 <span class="tag A">A</span> フォトセンサが黒になる位置</h3>
+<p><code>MODE_SENSOR</code> で、車体を手でゆっくり押して円形シートに近づけ、<code>PF1/PF2</code> が 1 になった瞬間の、<b>フォトセンサの真下から円の縁まで</b>の距離を測る（内側に入って何mm で反応したか）。境界テープでも同じ。各3回。</p>
+<table>
+<tr><th></th><th>円形シート [mm] ×3</th><th>境界テープ [mm] ×3</th><th>白い床の上で誤って 1 になることがあるか</th></tr>
+<tr><td>PF1</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>PF2</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>PB1</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>PB2</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+<p>円形シートの上をゆっくり横切ったとき、途中で 0（白）に戻る所がないか（光沢）。あれば場所と照明を書く。</p>
+
+<!-- ============================================================ -->
+<h2 id="s7">7. 時間（プログラムの動き）</h2>
+<p class="why">計算では、1回の首振り（±20°・5方向）を 0.34秒、止まって鳴らすのを 2.4秒（2.2＋0.2）、動きの終わりの待ちを 0.08秒としている。</p>
+<table>
+<tr><th>#</th><th>優先</th><th>項目</th><th>測り方</th><th>計算の値</th><th>測った値</th></tr>
+<tr><td>7-1</td><td><span class="tag B">B</span></td><td>前の首振り1回（FRONT_SCAN）の時間</td><td>動画で、サーボが動き始めてから正面に戻るまで ×5</td><td>0.34 s</td><td class="blank"></td></tr>
+<tr><td>7-2</td><td><span class="tag B">B</span></td><td>止まってからブザーが鳴り終わり、動き出すまで</td><td>動画 ×5</td><td>2.4 s</td><td class="blank"></td></tr>
+<tr><td>7-3</td><td><span class="tag C">C</span></td><td>電源を入れてから走り出すまで</td><td>動画 ×3</td><td>1.8 s</td><td class="blank"></td></tr>
+<tr><td>7-4</td><td><span class="tag C">C</span></td><td>1ループの最大時間</td><td>シリアルに出る watchdog の表示の有無</td><td>8〜12 ms</td><td class="blank"></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="s8">8. 通しのテスト走行（テストデータ）</h2>
+<p class="why">個別の測定で直した計算が、実機と合うかを確かめる。<b>動画とシリアルのログを両方</b>残してください。動画はフィールド全体が入るように真上から（無理なら斜め上から、四隅が写るように）。</p>
+
+<h3>8-1 <span class="tag A">A</span> 今のファームウェア（01: 外周を前だけで回る）で3分 ×2回</h3>
+<ul>
+  <li><code>MODE_RUN</code>、<code>ENABLE_REAR_GRAB = false</code>。スタートは中央 (90, 45)、右向き。</li>
+  <li>計算の予想: 12個目の完了が <b>約65秒</b>、3分で <b>32回・160点</b>。</li>
+  <li>動画から、完了（ブザーが鳴り始めた時刻）ごとに下の表を埋める。</li>
+</ul>
+<table>
+<tr><th>順</th><th>時刻 [s]</th><th>缶</th><th>円に乗っていたか</th><th>メモ（はみ出し・缶に当たった・迷った）</th><th>順</th><th>時刻 [s]</th><th>缶</th><th>円に乗っていたか</th><th>メモ</th></tr>
+<tr><td>1</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td>13</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>2</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td>14</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>3</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td>15</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>4</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td>16</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>5</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td>17</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>6</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td>18</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>7</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td>19</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>8</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td>20</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>9</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td>…</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>10</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>11</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>12</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+<p>終わり方: 3分走り切った / 場外（何秒・どこ）/ 止まった（何秒・どこ）　審判の点（自分たちで数えた点）と、シリアルの最後の <code># score=</code>:</p>
+<p>動画から分かれば、1周目の各缶で<b>止まった位置が缶からどれだけずれていたか</b>も（6-1 と同じ測り方。写真でもよい）。</p>
+
+<h3>8-2 <span class="tag A">A</span> 位置のずれ（1周したら、どれだけずれるか）</h3>
+<p class="why">計算でいちばん効いている「速さ・旋回のずれ」が実際どのくらい溜まるか。</p>
+<ol>
+  <li>缶を置かない状態で、床に「40cm 前進 → 90° 右回り」を4回して元の場所に戻るプログラムを走らせる（四角）。</li>
+  <li>戻った位置と向きのずれを測る。時計回り・反時計回りで各3回。</li>
+  <li>余裕があれば、四角を3周続けて走らせたときのずれも。</li>
+</ol>
+<table>
+<tr><th></th><th>位置のずれ x, y [cm] ×3</th><th>向きのずれ [°] ×3</th></tr>
+<tr><td>時計回り 1周</td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>反時計回り 1周</td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>時計回り 3周</td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+
+<h3>8-3 <span class="tag A">A</span> 2個の缶のあいだの往復（ポケット往復のテスト）</h3>
+<p class="why">計算で点数がいちばん高かった作戦の部分テスト。1回あたり約3.2秒（＝今の作戦の 5.4秒より 2秒以上速い）と予想している。プログラムを書くのが大変なら、5-5 と 4-5 だけでも判断できる。</p>
+<ol>
+  <li>缶2個を中心どうし 40cm で置き、車体を真ん中に置く（5-5 と同じ）。</li>
+  <li>「前の缶に寄って完了 → 後退して後ろの缶に寄って完了」を繰り返す（寄る距離は約4.5cm、毎回寄る前に距離センサで測る）。</li>
+  <li>20回（10往復）。完了ごとの時刻、円に乗っていたか、缶に当たったかを書く。</li>
+</ol>
+<table>
+<tr><th>回</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr>
+<tr><td>時刻 [s]</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>円 ○×</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><th>回</th><th>11</th><th>12</th><th>13</th><th>14</th><th>15</th><th>16</th><th>17</th><th>18</th><th>19</th><th>20</th></tr>
+<tr><td>時刻 [s]</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>円 ○×</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</table>
+<p>20回終わったとき、車体が最初の位置から横・前後に何cm、向きが何度ずれたか:</p>
+
+<h3>8-4 <span class="tag B">B</span> 後ろで取る（作戦5）で3分 ×1回</h3>
+<p><code>ENABLE_REAR_GRAB = true</code> にして 8-1 と同じ記録。計算の予想は 12個目が約82秒、32回・160点（前だけと同じ点）。</p>
+
+<!-- ============================================================ -->
+<h2 id="s9">9. 返し方</h2>
+<ul>
+  <li>このページを印刷して手書きで埋め、写真で送る。または、同じ表をスプレッドシートに写して送る。どちらでも可。</li>
+  <li>動画・写真・シリアルのログは、<code>作戦/00_作戦比較/実測/YYYY-MM-DD/</code> に置く（ファイル名に測定の番号、例 <code>4-1_pwm200_fwd_1.mp4</code>）。</li>
+  <li>測れなかった項目は空欄のままでよい。「代わりの物で測った」「1回だけ」などは、メモに書く。</li>
+  <li>測った日、場所（実験室・自宅）、電池の状態を最初に書く。</li>
+</ul>
+<p>返ってきた値は <code>docs/ROBOT.md</code> に日付付きで書き、<code>sim/config/measured_YYYYMMDD.yaml</code> を作って、作戦の計算とシミュレーションを全部やり直します。</p>
+
+<table>
+<tr><th>測った日</th><td class="blank"></td><th>場所</th><td class="blank"></td><th>測った人</th><td class="blank"></td></tr>
+</table>
+
+</body>
+</html>

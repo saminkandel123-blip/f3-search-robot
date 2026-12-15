@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 760" font-family="Yu Gothic, Meiryo, sans-serif" font-size="14">
+  <!-- 縮尺: 1cm = 12px。車体の回転の中心は (300, 560)。上が前 -->
+  <rect x="0" y="0" width="820" height="760" fill="#ffffff"/>
+  <text x="20" y="28" font-size="18" font-weight="bold">前の距離センサ2個版（上から見た図、1マス=1cm）</text>
+
+  <!-- 1cm のマス目 -->
+  <g stroke="#eeeeee" stroke-width="1">
+    <path d="M180 40 V740 M192 40 V740 M204 40 V740 M216 40 V740 M228 40 V740 M240 40 V740 M252 40 V740 M264 40 V740 M276 40 V740 M288 40 V740 M300 40 V740 M312 40 V740 M324 40 V740 M336 40 V740 M348 40 V740 M360 40 V740 M372 40 V740 M384 40 V740 M396 40 V740 M408 40 V740 M420 40 V740"/>
+  </g>
+
+  <!-- 例: 前方 20cm の缶と円形シート -->
+  <circle cx="300" cy="182" r="84" fill="#222222" opacity="0.85"/>
+  <circle cx="300" cy="182" r="39" fill="#c9ced6" stroke="#7d8590"/>
+  <text x="300" y="187" text-anchor="middle" font-size="12">缶</text>
+
+  <!-- ビーム（片側15°を例に描く。長さ30cm） -->
+  <path d="M252 422 L189.5 67.5 A360 360 0 0 1 375.1 83.7 Z" fill="#2e9e5b" opacity="0.16"/>
+  <path d="M348 422 L410.5 67.5 A360 360 0 0 0 224.9 83.7 Z" fill="#2e7fd0" opacity="0.16"/>
+  <line x1="252" y1="422" x2="283.4" y2="63.4" stroke="#2e9e5b" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <line x1="348" y1="422" x2="316.6" y2="63.4" stroke="#2e7fd0" stroke-width="1.5" stroke-dasharray="6 4"/>
+
+  <!-- タイヤ（全幅14cm、前後5.6cm） -->
+  <rect x="216" y="526.4" width="30" height="67.2" fill="#444444"/>
+  <rect x="354" y="526.4" width="30" height="67.2" fill="#444444"/>
+
+  <!-- 車体（長さ23cm × 幅9cm） -->
+  <rect x="246" y="422" width="108" height="276" fill="#f2f4f7" stroke="#333333" stroke-width="2"/>
+  <!-- ボールキャスター -->
+  <circle cx="300" cy="458" r="9" fill="none" stroke="#333333"/>
+  <circle cx="300" cy="662" r="9" fill="none" stroke="#333333"/>
+  <!-- 回転の中心 -->
+  <circle cx="300" cy="560" r="4" fill="#d03030"/>
+
+  <!-- 前の距離センサ FL / FR（幅4.5×奥行2cm、内側に5°） -->
+  <g transform="rotate(5 252 434)">
+    <rect x="225" y="422" width="54" height="24" fill="#2e9e5b" stroke="#1d6b3d"/>
+    <circle cx="238" cy="434" r="8" fill="#ffffff" stroke="#1d6b3d"/>
+    <circle cx="266" cy="434" r="8" fill="#ffffff" stroke="#1d6b3d"/>
+  </g>
+  <g transform="rotate(-5 348 434)">
+    <rect x="321" y="422" width="54" height="24" fill="#2e7fd0" stroke="#1d5590"/>
+    <circle cx="334" cy="434" r="8" fill="#ffffff" stroke="#1d5590"/>
+    <circle cx="362" cy="434" r="8" fill="#ffffff" stroke="#1d5590"/>
+  </g>
+
+  <!-- 後ろの距離センサ（サーボ付き） -->
+  <rect x="273" y="674" width="54" height="24" fill="#9b59b6" stroke="#6c3483"/>
+  <circle cx="300" cy="668" r="11" fill="none" stroke="#6c3483" stroke-dasharray="3 2"/>
+
+  <!-- フォトセンサ（前後10.5cm、左右4cm） -->
+  <g fill="#ff8a00" stroke="#a35400">
+    <rect x="247" y="429" width="10" height="10"/>
+    <rect x="343" y="429" width="10" height="10"/>
+    <rect x="247" y="681" width="10" height="10"/>
+    <rect x="343" y="681" width="10" height="10"/>
+  </g>
+
+  <!-- 寸法 -->
+  <g stroke="#000000" stroke-width="1" fill="none">
+    <path d="M252 470 H348 M252 465 V475 M348 465 V475"/>
+    <path d="M216 725 H384 M216 720 V730 M384 720 V730"/>
+    <path d="M225 400 H375 M225 395 V405 M375 395 V405"/>
+    <path d="M160 422 V698 M155 422 H165 M155 698 H165"/>
+    <path d="M440 434 V560 M435 434 H445 M435 560 H445"/>
+  </g>
+  <text x="300" y="490" text-anchor="middle" font-size="13">間隔 8cm</text>
+  <text x="300" y="745" text-anchor="middle" font-size="13">タイヤ込みの幅 14cm</text>
+  <text x="300" y="393" text-anchor="middle" font-size="13">前の端の幅 12.5cm</text>
+  <text x="150" y="565" text-anchor="end" font-size="13">全長 23cm</text>
+  <text x="450" y="500" font-size="13">9cm</text>
+
+  <!-- 凡例 -->
+  <g font-size="14">
+    <rect x="500" y="80" width="16" height="12" fill="#2e9e5b"/><text x="524" y="91">距離センサ FL（固定、内側に5°）</text>
+    <rect x="500" y="108" width="16" height="12" fill="#2e7fd0"/><text x="524" y="119">距離センサ FR（固定、内側に5°）</text>
+    <rect x="500" y="136" width="16" height="12" fill="#9b59b6"/><text x="524" y="147">後ろの距離センサ（サーボ付き、今と同じ）</text>
+    <rect x="500" y="164" width="16" height="12" fill="#ff8a00"/><text x="524" y="175">フォトセンサ（4個、今と同じ）</text>
+    <rect x="500" y="192" width="16" height="12" fill="#444444"/><text x="524" y="203">タイヤ（車体の中央）</text>
+    <circle cx="508" cy="226" r="5" fill="#d03030"/><text x="524" y="231">回転の中心</text>
+    <rect x="500" y="248" width="16" height="12" fill="#2e9e5b" opacity="0.3"/><text x="524" y="259">ビーム（片側15°の例。実際は未測定）</text>
+    <text x="500" y="300">・前の距離センサは回転の中心から前へ9cm、</text>
+    <text x="500" y="320">　左右に4cmずつ</text>
+    <text x="500" y="345">・前のサーボは外す（後ろのサーボは残す）</text>
+    <text x="500" y="370">・缶の例は車体の中心から前へ31.5cm</text>
+  </g>
+</svg>

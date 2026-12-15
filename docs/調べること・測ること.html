@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>測ること・調べること（F3班 探索ロボット）</title>
+<style>
+  body { font-family:"Yu Gothic UI","Hiragino Sans","Noto Sans JP",sans-serif; color:#1f2328; line-height:1.75; max-width:900px; margin:0 auto; padding:20px 18px 80px; font-size:16px; }
+  h1 { font-size:1.5em; margin-bottom:4px; }
+  h2 { font-size:1.3em; margin-top:2.2em; padding:6px 12px; background:#1f2328; color:#fff; border-radius:6px; }
+  h2 small { font-weight:normal; font-size:0.7em; opacity:0.85; }
+  details { border:1px solid #d0d7de; border-radius:8px; margin:10px 0; background:#fff; }
+  details[open] { border-color:#0969da; }
+  summary { cursor:pointer; padding:10px 14px; font-weight:bold; list-style:none; }
+  summary::-webkit-details-marker { display:none; }
+  summary::before { content:"▶"; display:inline-block; width:1.3em; color:#0969da; font-size:0.8em; }
+  details[open] > summary::before { content:"▼"; }
+  summary .meta { display:block; font-weight:normal; font-size:0.85em; color:#59636e; margin-left:1.6em; }
+  .in { padding:0 16px 12px; }
+  .lbl { display:inline-block; font-weight:bold; font-size:0.85em; padding:1px 8px; border-radius:4px; margin:10px 0 4px; }
+  .why { background:#fff1e5; color:#953800; }
+  .do  { background:#ddf4ff; color:#0550ae; }
+  .out { background:#dafbe1; color:#116329; }
+  .need{ background:#f6f8fa; color:#59636e; }
+  ol, ul { margin:4px 0; padding-left:1.6em; }
+  li { margin:2px 0; }
+  table { border-collapse:collapse; width:100%; margin:6px 0; font-size:0.92em; }
+  th, td { border:1px solid #d0d7de; padding:4px 8px; text-align:left; }
+  th { background:#f6f8fa; }
+  td.blank { color:#bbb; }
+  code { font-family:Consolas,monospace; background:#f6f8fa; padding:0 4px; border-radius:3px; }
+  .box { border:2px solid #0969da; border-radius:8px; padding:10px 16px; margin:14px 0; }
+  .star { color:#cf222e; font-weight:bold; }
+  .note { font-size:0.9em; color:#59636e; }
+  @media print { details { break-inside:avoid; } }
+</style>
+</head>
+<body>
+
+<h1>測ること・調べること</h1>
+<p class="note">F3班 探索ロボット / 2026-12-15（12-15 改訂: 部品ごとの重さ・動画・重なる測定を削除）</p>
+
+<div class="box">
+<p><b>このページの使い方</b></p>
+<ol>
+  <li>やることの名前をクリックすると、中身が開きます。</li>
+  <li>中には「<span class="lbl why">なぜ</span>」「<span class="lbl do">やること</span>」「<span class="lbl out">出すもの</span>」が書いてあります。</li>
+  <li><b>出すもの</b>の表を埋めて（紙に書いて写真でもOK）、LINE か GitHub に上げてください。計算はこちらでやります。</li>
+  <li><span class="star">★</span> が付いているものから先にやってください。</li>
+</ol>
+</div>
+
+<table>
+<tr><th>いつ</th><th>やること</th></tr>
+<tr><td>1. 今すぐ（部品だけでできる）</td><td>距離センサとサーボを Arduino につないで測る（3つ）</td></tr>
+<tr><td>2. 会場を見に行く・TA に聞く</td><td>フィールドの寸法、ルールの質問</td></tr>
+<tr><td>3. 配線が直ったら</td><td>フォトセンサが黒と白を読めるか</td></tr>
+<tr><td>4. 車体ができたら</td><td>重さ、走る速さ（遅い PWM も）、動き出しと止まり方、まっすぐ走るか、その場で回る角度と速さ、缶に寄れるか、3分間の通し</td></tr>
+</table>
+
+<details>
+<summary>最初に読む: Arduino にスケッチを書き込んで、結果を見る方法</summary>
+<div class="in">
+<p>測定用のスケッチは <code>firmware/tests/</code> に入っています。本番のスケッチ（robot_main）は書き換えません。</p>
+<ol>
+  <li>Arduino IDE で、使うスケッチ（例: <code>firmware/tests/test_sonar/test_sonar.ino</code>）を開く。</li>
+  <li>Arduino を USB でつなぎ、左上の「→」（書き込み）を押す。</li>
+  <li>右上の虫眼鏡のボタン（シリアルモニタ）を押す。</li>
+  <li>シリアルモニタの右下を「<b>115200 baud</b>」と「<b>LF</b>」にする。</li>
+  <li>入力欄に文字を入れて Enter を押すと、測った値が出ます。</li>
+  <li>出た値はコピーしてメモ帳に貼り、保存する（ファイル名の例: <code>A1_30cm.txt</code>）。</li>
+</ol>
+</div>
+</details>
+
+<!-- ======================================================== -->
+<h2>1. 今すぐできること <small>部品だけでできる</small></h2>
+
+<details>
+<summary><span class="star">★</span> A1. 距離センサが、どこまで横にある缶を見つけられるか
+<span class="meta">時間 1時間 / Arduino、距離センサ1個、本物と同じ缶、メジャー、マスキングテープ / スケッチ <code>test_sonar</code></span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>ロボットは距離センサで缶を見つけて寄ります。「正面からどれだけ横の缶まで見えるか」で、作戦がうまくいくかがほぼ決まります。前のシミュレーションでは、ここを狭く仮定すると作戦が成り立ちませんでした。<b>いちばん大事な測定です。</b></p>
+<span class="lbl need">配線</span>
+<p>距離センサの VCC → 5V、GND → GND、Trig → D12、Echo → D13</p>
+<span class="lbl do">やること</span>
+<ol>
+  <li>距離センサを、床から約6〜7cm の高さ（缶の真ん中くらい）になるように箱などに載せてテープで止める。</li>
+  <li>センサの正面にまっすぐ、マスキングテープで線を引く。</li>
+  <li>センサから <b>30cm</b> の所に、正面の線と直角に横の線を引き、0, 2, 4, 6 … 20cm の目盛りを左右に付ける。</li>
+  <li>缶を 0cm（正面）に置き、シリアルモニタで <code>m</code> を入れて Enter → 10個の数字が出る。</li>
+  <li>缶を右に 2cm ずらして、もう一度 <code>m</code>。10個全部が 0.0（見えない）になるまで続ける。</li>
+  <li>左側も同じようにやる。</li>
+  <li><b>50cm</b> の所でも同じようにやる（目盛りは 0〜30cm）。</li>
+</ol>
+<span class="lbl out">出すもの</span>
+<table>
+<tr><th>センサからの距離</th><th>横のずれ</th><th>10回の読み（シリアルモニタの1行）</th></tr>
+<tr><td>30cm</td><td>右 0cm</td><td class="blank">例: 30.1,30.2,30.1, …</td></tr>
+<tr><td>30cm</td><td>右 2cm</td><td class="blank">　</td></tr>
+<tr><td>…</td><td>…</td><td class="blank">　</td></tr>
+</table>
+</div>
+</details>
+
+<details>
+<summary><span class="star">★</span> A2. サーボの「指令した角度」と「実際の角度」は同じか
+<span class="meta">時間 40分 / Arduino、サーボ（前と後ろの2個）、分度器（大きい物を紙に印刷）、ストロー、テープ / スケッチ <code>test_servo</code></span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>プログラムは「70°と指令したら70°向いている」と信じて、缶の方向を計算しています。調べた資料では、同じ指令でも実際の角度が大きく違うことがあります。ずれていたら、缶の方向をまちがえます。</p>
+<span class="lbl need">配線</span>
+<p>サーボの茶色 → GND、赤 → 5V、オレンジ → D10</p>
+<span class="lbl do">やること</span>
+<ol>
+  <li>サーボの軸（白い羽根）に、ストロー（15cmくらい）をテープで貼る。これが針になる。</li>
+  <li>印刷した分度器の中心にサーボの軸が来るように置いて、テープで止める。</li>
+  <li>シリアルモニタで <code>90</code> を入れて Enter。ストローが分度器の 90° に来るように分度器の向きを合わせて止める。</li>
+  <li><code>70</code>、<code>110</code>、<code>50</code>、<code>130</code>、<code>10</code>、<code>170</code> を順に入れ、そのたびにストローが指す角度を読む。</li>
+  <li>これを3回くり返す。</li>
+  <li>端（10、170）で「ジー」と音がし続けたらメモする。</li>
+  <li>もう1個のサーボでも同じことをやる。</li>
+</ol>
+<span class="lbl out">出すもの</span>
+<table>
+<tr><th>サーボ</th><th>指令</th><th>1回目</th><th>2回目</th><th>3回目</th><th>音がした？</th></tr>
+<tr><td>前</td><td>70</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+<tr><td>前</td><td>110</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+<tr><td>前</td><td>50 / 130 / 10 / 170</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+<tr><td>後ろ</td><td>（同じ）</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+</table>
+</div>
+</details>
+
+<details>
+<summary><span class="star">★</span> A3. 首を振ってから何ミリ秒待てば、正しい距離が出るか（首振りの速さ）
+<span class="meta">時間 20分 / サーボの上に距離センサ、缶、メジャー / スケッチ <code>test_settle</code></span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>首を振ってすぐ測ると、まだ動いていて違う方向を測ってしまいます。何ミリ秒待てば正しく測れるかが、そのまま「首振りの速さ」になります。これが分かれば、待ち時間をむだなく短くできます。</p>
+<span class="lbl need">配線</span>
+<p>サーボ（茶 → GND、赤 → 5V、オレンジ → D10）と距離センサ（VCC → 5V、GND → GND、Trig → D12、Echo → D13）を両方つなぐ。距離センサはサーボの上に本番と同じように付ける。</p>
+<span class="lbl do">やること</span>
+<ol>
+  <li>A2 で分かった「正面になる数字」を、スケッチの <code>const int FRONT = 90;</code> の 90 のところに書いて、書き込む。</li>
+  <li>センサの正面 30cm に缶を置く。</li>
+  <li>シリアルモニタで <code>m</code> を入れて Enter。70行の数字が出て、最後に「おわり」と出る（約1分）。</li>
+</ol>
+<span class="lbl out">出すもの</span>
+<p>シリアルモニタに出た全部の行をコピーしたテキストファイル。</p>
+</div>
+</details>
+
+<!-- ======================================================== -->
+<h2>2. 会場を見に行く・TA に聞く</h2>
+
+<details>
+<summary><span class="star">★</span> B1. 会場のフィールドを測ってくる
+<span class="meta">時間 20分 / メジャー、定規、スマホ（写真）</span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>シミュレーションの中のフィールドは、配られた図から作った推定です。本物と違うと、場外に出たり缶を見逃したりします。</p>
+<span class="lbl out">出すもの（表を埋める）</span>
+<table>
+<tr><th>見ること</th><th>どうやって</th><th>結果</th></tr>
+<tr><td>12個の缶の位置</td><td>左下の角（テープの内側の角）から缶の中心まで、横と縦をメジャーで測る</td><td class="blank">12個分</td></tr>
+<tr><td>黒い円のシートの直径と、ツヤがあるか</td><td>メジャー、写真1枚</td><td class="blank">直径　cm、ツヤ あり / なし</td></tr>
+<tr><td>境界の黒テープの幅</td><td>定規</td><td class="blank">　cm</td></tr>
+<tr><td>テープの外側に何があるか（板の続き、木の枠、床）</td><td>写真1枚</td><td class="blank">　</td></tr>
+<tr><td>缶の高さ</td><td>メジャー</td><td class="blank">　cm</td></tr>
+</table>
+</div>
+</details>
+
+<details>
+<summary><span class="star">★</span> B2. TA に聞くこと
+<span class="meta">時間 10分</span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>答えによって、点数の計算と「場外」の判定が変わります。</p>
+<span class="lbl out">出すもの（答えを書く）</span>
+<table>
+<tr><th>質問</th><th>答え</th></tr>
+<tr><td>場外になるのはどんなときですか？（タイヤが出たら？ 車体の一部が出たら？ テープの上は中ですか？）</td><td class="blank">　</td></tr>
+<tr><td>点数の付け方は？（初めての缶は何点、2回目からは何点、続けて同じ缶は何点）</td><td class="blank">　</td></tr>
+<tr><td>「円形シートの上に着いた」は、どう判定しますか？（上から見て重なればいい？ タイヤが乗る必要がある？）</td><td class="blank">　</td></tr>
+<tr><td>スタートの位置と向きは、いつ、どうやって決まりますか？</td><td class="blank">　</td></tr>
+<tr><td>練習でフィールドを使える日はいつですか？ 円形シートとテープを1枚借りられますか？</td><td class="blank">　</td></tr>
+</table>
+</div>
+</details>
+
+<!-- ======================================================== -->
+<h2>3. 配線が直ったらすぐできること <small>車体が完成していなくてもよい</small></h2>
+
+<details>
+<summary><span class="star">★</span> C1. フォトセンサが、黒い円・黒テープ・白い板を正しく読むか
+<span class="meta">時間 20分 / フォトセンサの基板をつないだ Arduino、借りた円形シートと黒テープ、白い板 / スケッチ <code>robot_main</code>（そのまま）</span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>ツヤのある黒は光を反射して「白」と読まれることがあります。円が読めないと缶を取れず、テープが読めないと場外に出ます。</p>
+<span class="lbl do">やること</span>
+<ol>
+  <li><code>robot_main.ino</code> をそのまま書き込む（最初から「センサの値を表示するだけ」の設定で、モータは回りません）。</li>
+  <li>シリアルモニタに <code>PF1:0 PF2:0 PB1:0 PB2:0 dF:… dB:…</code> のような行が流れます。<b>1 が「黒」、0 が「白」</b>です。</li>
+  <li>フォトセンサを本番と同じ高さにして、白い板 → 黒テープ → 円形シート → 円形シートを回して向きを変えたもの、の上に順に置き、PF1・PF2・PB1・PB2 を読む。</li>
+</ol>
+<span class="lbl out">出すもの</span>
+<table>
+<tr><th>置いた所</th><th>PF1</th><th>PF2</th><th>PB1</th><th>PB2</th></tr>
+<tr><td>白い板</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+<tr><td>黒テープ</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+<tr><td>円形シート</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+<tr><td>円形シート（向きを変えて）</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+</table>
+</div>
+</details>
+
+<!-- ======================================================== -->
+<h2>4. 車体ができたらやること</h2>
+<p class="note">走る測定は、会場と同じ白い板の上でやるのがいちばんです。ちがう床でやったときは床の種類を書いてください。<b>毎回、走る前に電池の電圧をテスタで測って書いてください。</b></p>
+
+<details>
+<summary>D1. 車体全体の重さ
+<span class="meta">時間 1分 / キッチンスケール</span></summary>
+<div class="in">
+<span class="lbl do">やること</span>
+<p>電池も全部載せた状態で、車体をスケールに載せて量る。</p>
+<span class="lbl out">出すもの</span>
+<p>重さ　　g</p>
+</div>
+</details>
+
+<details>
+<summary><span class="star">★</span> D2. 走る速さ（PWM ごと）
+<span class="meta">時間 40分 / メジャー、マスキングテープ、ストップウォッチ / スケッチ <code>robot_main</code>（設定を変える）</span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>今のプログラムの速さの表は、測っていない仮の値です。この表が違うと、ロボットは自分の位置をまちがえます。シミュレーションでも、この表しだいで点数が 40点 にも 160点 にもなりました。</p>
+<p><b>PWM とは</b>: モータに「どのくらいの強さで回れ」と伝える数字です（0 = 止まる、255 = 全力）。このロボットのプログラムは、モータを壊さないように <b>230 までしか使いません</b>。なので <b>PWM 230 のときの速さが、このロボットの最高速</b>です。いちばん遅いのは 100 です（これより下は止まりやすいので使わない決まり）。プログラムが使う PWM は 100（下限）、110（回転の終わり）、130（缶の手前）、150（後ろへ走る・回転）、200（ふだん）、230（最高）です。</p>
+<span class="lbl do">やること</span>
+<ol>
+  <li><code>robot_main.ino</code> の48行目 <code>const uint8_t MODE = MODE_SENSOR;</code> を <code>MODE_CAL_STRAIGHT</code> に変える。</li>
+  <li>181行目 <code>const int   CAL_PWM     = 200;</code> の 200 を、測りたい数字にする。</li>
+  <li>床にスタートの線を引き、そこから <b>20cm</b> と <b>80cm</b> の所にも線を引く。</li>
+  <li>車体の前をスタートの線に合わせて置き、電源を入れる。2秒後に約1m 前に進み、3秒止まって、後ろに戻ります。</li>
+  <li>車体の前が 20cm の線を越えたらストップウォッチを押し、80cm の線を越えたら止める（60cm にかかった時間）。</li>
+  <li>止まった所で、スタートの線から車体の前までの距離を測る。</li>
+  <li>CAL_PWM を <b>100、110、130、150、200、230</b> に変えて、それぞれ<b>3回</b>ずつやる。100 や 110 で動かなかったら、「動かない」と書く。</li>
+</ol>
+<span class="lbl out">出すもの</span>
+<table>
+<tr><th>PWM</th><th>回</th><th>60cm の時間 [秒]</th><th>止まった距離 [cm]</th><th>電池 [V]</th></tr>
+<tr><td>100</td><td>1〜3</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+<tr><td>110</td><td>1〜3</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+<tr><td>130</td><td>1〜3</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+<tr><td>150</td><td>1〜3</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+<tr><td>200</td><td>1〜3</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+<tr><td>230</td><td>1〜3</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+</table>
+<p class="note">測り終わったら、MODE と CAL_PWM を元に戻してください。</p>
+</div>
+</details>
+
+<details>
+<summary><span class="star">★</span> D2b. 動き出しと止まり方（加速）
+<span class="meta">時間 30分 / メジャー、マスキングテープ / スケッチ <code>test_pulse</code></span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>D2 で測るのは、スピードに乗ったあとの速さです。実際は、動き出してから速くなるまでと、ブレーキをかけてから止まるまでに少し時間がかかります。ロボットは「10cm 下がる」のような短い動きが多いので、ここがずれると位置がずれます。</p>
+<p>ストップウォッチでは短すぎて測れないので、<b>「決めた時間だけ走らせて、進んだ距離を測る」</b>やり方にします。時間を変えて何回か測ると、加速と止まり方をこちらで計算できます。</p>
+<span class="lbl do">やること</span>
+<ol>
+  <li><code>test_pulse</code> を書き込む。</li>
+  <li>床にスタートの線を引き、車体の前を線に合わせて置く。</li>
+  <li>シリアルモニタで <code>100</code> を入れて Enter。2秒後に 0.1秒だけ走って止まります（USB ケーブルを手で持つ）。</li>
+  <li>止まったら、スタートの線から車体の前までの距離を測る。</li>
+  <li>同じ数字で3回。</li>
+  <li><code>200</code>、<code>300</code>、<code>500</code>、<code>1000</code> でも3回ずつ。</li>
+  <li><code>p130</code> を入れて Enter（遅くする）→ 3〜6 をもう一度。</li>
+  <li><b>動き出せるいちばん小さい PWM を探す</b>: <code>p100</code> → <code>1000</code> と入れて、動くか見る。動いたら <code>p90</code>、<code>p80</code> … と10ずつ下げて、動かなくなるまで続ける。動かなかったら <code>p110</code>、<code>p120</code> … と上げる。</li>
+</ol>
+<span class="lbl out">出すもの</span>
+<table>
+<tr><th>PWM</th><th>走った時間 [ms]</th><th>進んだ距離 [cm]（3回）</th></tr>
+<tr><td>200</td><td>100</td><td class="blank">　,　,　</td></tr>
+<tr><td>200</td><td>200</td><td class="blank">　,　,　</td></tr>
+<tr><td>200</td><td>300</td><td class="blank">　,　,　</td></tr>
+<tr><td>200</td><td>500</td><td class="blank">　,　,　</td></tr>
+<tr><td>200</td><td>1000</td><td class="blank">　,　,　</td></tr>
+<tr><td>130</td><td>（同じ5つ）</td><td class="blank">　</td></tr>
+</table>
+<p>動き出せたいちばん小さい PWM: 　　（そのとき、左右の片方だけ動いた、などがあれば書く）</p>
+</div>
+</details>
+
+<details>
+<summary><span class="star">★</span> D3. まっすぐ走るか（左右のずれ）
+<span class="meta">時間 30分 / メジャー、マスキングテープ / スケッチ <code>robot_main</code>（MODE_CAL_STRAIGHT、CAL_PWM 200）</span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>左右のモータの速さは少し違うので、まっすぐ走らせても曲がります。曲がり方が分かれば、プログラムで直せます。</p>
+<span class="lbl do">やること</span>
+<ol>
+  <li>床にまっすぐ 1.5m のテープを貼る。</li>
+  <li>車体の真ん中をテープの上に合わせ、テープと同じ向きに置く。置いた所にも印を付ける。</li>
+  <li>電源を入れ、前に進んで止まったところで、<b>車体の真ん中がテープから左右に何cm ずれたか</b>を測る。</li>
+  <li>戻ってきて止まったら、スタートの印から何cm ずれたか（前後、左右）を測る。</li>
+  <li>10回くり返す。</li>
+</ol>
+<p class="note">D2 の PWM 200 の回と同時にやってもよいです。</p>
+<span class="lbl out">出すもの</span>
+<table>
+<tr><th>回</th><th>進んだときの左右のずれ [cm]（右が +）</th><th>戻ったときの前後のずれ [cm]</th><th>戻ったときの左右のずれ [cm]</th></tr>
+<tr><td>1〜10</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+</table>
+</div>
+</details>
+
+<details>
+<summary><span class="star">★</span> D4. その場で1回転させると、本当に1回転するか
+<span class="meta">時間 30分 / マスキングテープ、分度器、ストップウォッチ / スケッチ <code>robot_main</code>（MODE_CAL_TURN）</span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>ロボットは、回った角度を計算で出しています。計算と実際が違うと、缶と違う方向を向きます。</p>
+<span class="lbl do">やること</span>
+<ol>
+  <li>48行目の MODE を <code>MODE_CAL_TURN</code> にして書き込む。</li>
+  <li>床に十字のテープを貼り、車体の真ん中を十字の中心に、車体の前を十字の1本に合わせて置く。</li>
+  <li>電源を入れる。2秒後に右回りで1回転（のつもり）して止まります。回り始めから止まるまでをストップウォッチで計る。</li>
+  <li>止まったら、車体の前が十字の線から何度ずれているかを分度器で測る（行きすぎたら +、足りなければ −）。</li>
+  <li>10回くり返す。</li>
+</ol>
+<span class="lbl out">出すもの</span>
+<table>
+<tr><th>回</th><th>ずれた角度 [度]</th><th>回るのにかかった時間 [秒]</th><th>車体の真ん中が十字の中心から動いた距離 [cm]</th></tr>
+<tr><td>1〜10</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+</table>
+</div>
+</details>
+
+<details>
+<summary><span class="star">★</span> D4b. その場で回る速さと、遅い PWM で回れるか（右回り・左回り）
+<span class="meta">時間 40分 / マスキングテープ、分度器 / スケッチ <code>test_pulse</code></span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>その場で回るときは、左右の車輪を逆向きに回して、くるっと回ります。このとき前後のボールキャスターが床を横にこするので、まっすぐ走るときより遅くなったり、遅い PWM では回れなかったりするかもしれません。プログラムは PWM 150 で回り始め、目標の角度の近く（あと 25°）で PWM 110 に落として止まります。D4 は右回りの1回転だけなので、ここでは<b>左回りと、短い回転と、遅い PWM</b> を測ります。</p>
+<span class="lbl do">やること</span>
+<ol>
+  <li><code>test_pulse</code> を書き込む。</li>
+  <li>床に十字のテープを貼り、車体の真ん中を十字の中心に、車体の前を十字の1本に合わせて置く。</li>
+  <li><code>p150</code> を入れて Enter。次に <code>r500</code> を入れて Enter → 2秒後に 0.5秒だけ右回りして止まります。</li>
+  <li>止まったら、車体の前が十字の線から何度回ったかを分度器で測る。</li>
+  <li>同じものを3回。</li>
+  <li><code>r200</code>、<code>r1000</code> でも3回ずつ。</li>
+  <li><code>l200</code>、<code>l500</code>、<code>l1000</code>（左回り）でも3回ずつ。</li>
+  <li><code>p110</code> にして、3〜7 をもう一度。</li>
+  <li><b>回れるいちばん小さい PWM を探す</b>: <code>p100</code> → <code>r1000</code> で回るか見る。回ったら <code>p90</code>、<code>p80</code> … と下げて、回らなくなるまで続ける。</li>
+</ol>
+<span class="lbl out">出すもの</span>
+<table>
+<tr><th>PWM</th><th>命令</th><th>回った角度 [度]（3回）</th></tr>
+<tr><td>150</td><td>r200 / r500 / r1000</td><td class="blank">　</td></tr>
+<tr><td>150</td><td>l200 / l500 / l1000</td><td class="blank">　</td></tr>
+<tr><td>110</td><td>r200 / r500 / r1000</td><td class="blank">　</td></tr>
+<tr><td>110</td><td>l200 / l500 / l1000</td><td class="blank">　</td></tr>
+</table>
+<p>回れたいちばん小さい PWM: 　　</p>
+</div>
+</details>
+
+<details>
+<summary>D5. 缶以外のものを「缶」とまちがえないか
+<span class="meta">時間 20分 / 缶を置かないフィールド / スケッチ <code>robot_main</code>（MODE_SENSOR のまま）</span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>自分のタイヤ、床、フィールドの外の木の枠などを「缶がある」とまちがえると、何もない所へ向かってしまいます。</p>
+<span class="lbl do">やること</span>
+<ol>
+  <li>缶を全部どけたフィールドに車体を置く。</li>
+  <li>シリアルモニタの <code>dF:</code>（前）と <code>dB:</code>（後ろ）を見る。0.0 なら何も見えていない。</li>
+  <li>車体を、真ん中、テープの近く（10cm）、角の近くに置き、それぞれの場所で車体ごと30°くらいずつ回して1周させ、0.0 以外が出たら書く。サーボは手で回さない（壊れます）。</li>
+</ol>
+<span class="lbl out">出すもの</span>
+<table>
+<tr><th>車体の位置</th><th>向き</th><th>出た数字</th><th>何を読んだと思うか</th></tr>
+<tr><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+</table>
+</div>
+</details>
+
+<details>
+<summary>D6. モータを回すと、距離センサの読みが乱れるか
+<span class="meta">時間 15分 / 車体、缶、箱（タイヤを浮かせる） / スケッチ <code>test_motor_noise</code></span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>モータの電気的な雑音で、距離が実際より近く出ることがあると調べた資料にありました。近く出ると、まだ遠いのに止まってしまいます。</p>
+<span class="lbl do">やること</span>
+<ol>
+  <li>車体を箱の上に載せて、タイヤが空中で回るようにする。</li>
+  <li>前の距離センサの正面 30cm に缶を置く。</li>
+  <li><code>test_motor_noise</code> を書き込む。シリアルモニタで <code>m</code> → 10回の読みが出る（モータは止まったまま）。</li>
+  <li><code>100</code> を入れて Enter（モータが回る）→ <code>m</code> を3回。</li>
+  <li><code>150</code>、<code>200</code>、<code>230</code> でも同じ。最後に <code>0</code> で止める。</li>
+</ol>
+<span class="lbl out">出すもの</span>
+<p>シリアルモニタの全部の行をコピーしたテキストファイル。</p>
+</div>
+</details>
+
+<details>
+<summary><span class="star">★</span> D7. 走りながら黒を読んで、どこで止まるか
+<span class="meta">時間 30分 / 黒テープを貼った白い板（または会場）、定規 / スケッチ <code>test_line_stop</code></span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>黒を読んでから止まるまでに少し進みます。それが何cm かで、場外に出るかどうかが決まります。</p>
+<span class="lbl do">やること</span>
+<ol>
+  <li><code>test_line_stop</code> を書き込む。</li>
+  <li>車体を、黒テープから 30cm 手前に、テープに向けて<b>まっすぐ</b>置く。</li>
+  <li>シリアルモニタで <code>g</code> を入れて Enter。2秒後に走り出し、黒を読むと止まります（USB ケーブルを手で持ってついていく）。</li>
+  <li>止まったら、<b>前のフォトセンサが、テープの手前の縁から何cm 先にあるか</b>を測る（テープの中なら +、手前なら −）。</li>
+  <li>5回くり返す。</li>
+  <li>テープに<b>斜め（45°くらい）</b>に向けて置いて、5回。</li>
+  <li><code>200</code> を入れて Enter（速くする）→ まっすぐ5回、斜め5回。</li>
+</ol>
+<span class="lbl out">出すもの</span>
+<table>
+<tr><th>速さ（PWM）</th><th>向き</th><th>回</th><th>縁からの距離 [cm]</th></tr>
+<tr><td>130</td><td>まっすぐ</td><td>1〜5</td><td class="blank">　</td></tr>
+<tr><td>130</td><td>斜め</td><td>1〜5</td><td class="blank">　</td></tr>
+<tr><td>200</td><td>まっすぐ</td><td>1〜5</td><td class="blank">　</td></tr>
+<tr><td>200</td><td>斜め</td><td>1〜5</td><td class="blank">　</td></tr>
+</table>
+</div>
+</details>
+
+<details>
+<summary><span class="star">★</span> D8. 1個目の缶に寄って、正しく止まれるか（成功率）
+<span class="meta">時間 1時間 / フィールド、缶1個と円形シート1枚、定規 / スケッチ <code>robot_main</code>（MODE_RUN）</span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>本番の動き（見つける → 向く → 寄る → 止まって鳴らす）が、20回やって何回うまくいくかを測ります。シミュレーションでも同じことをして、同じ割合になるかを比べます。</p>
+<span class="lbl do">やること</span>
+<ol>
+  <li>48行目の MODE を <code>MODE_RUN</code> にして書き込む。</li>
+  <li>右の短い辺の真ん中（1番の缶の場所）だけに、円形シートと缶を置く。</li>
+  <li>車体をフィールドの真ん中に、前を右に向けて置き、電源を入れる。1秒後に走り出し、1番の缶に寄って止まり、ブザーが鳴ります。</li>
+  <li>ブザーが鳴ったら、すぐ電源を切る（次の缶へ行こうとするため）。</li>
+  <li>止まった位置を測って、下の表を埋める。</li>
+  <li><b>20回</b>くり返す。</li>
+</ol>
+<span class="lbl out">出すもの</span>
+<table>
+<tr><th>回</th><th>ブザーが鳴った？</th><th>車体が円に乗っていた？</th><th>缶に触れた？</th><th>車体の先から缶の中心まで [cm]</th><th>左右のずれ [cm]</th></tr>
+<tr><td>1〜20</td><td class="blank">○ / ×</td><td class="blank">○ / ×</td><td class="blank">○ / ×</td><td class="blank">　</td><td class="blank">　</td></tr>
+</table>
+</div>
+</details>
+
+<details>
+<summary><span class="star">★</span> D9. 本番と同じ3分間を走らせる
+<span class="meta">時間 1回5分 × 5回 / 会場のフィールド、缶12個、ストップウォッチ、2人 / スケッチ <code>robot_main</code>（MODE_RUN）</span></summary>
+<div class="in">
+<span class="lbl why">なぜ</span>
+<p>シミュレーションが正しいかを、最後に確かめます。同じ条件でシミュレーションを走らせ、点数を比べます。</p>
+<span class="lbl do">やること</span>
+<ol>
+  <li>缶12個と円形シートを、本番どおりに置く。</li>
+  <li>車体を真ん中に、前を右に向けて置き、電源を入れる。同時にストップウォッチを押す。</li>
+  <li>ブザーが鳴るたびに、時間と缶の番号をもう1人がメモする。</li>
+  <li>3分たったら電源を切る（場外に出たら、その時点で止める）。</li>
+  <li>5回やる。</li>
+</ol>
+<span class="lbl out">出すもの</span>
+<table>
+<tr><th>回</th><th>止まって鳴らした缶の番号と時刻（例: 1番 0:08, 2番 0:15 …）</th><th>終わり方（3分 / 場外 / 止まった）</th><th>缶を倒した回数</th><th>電池 前→後 [V]</th></tr>
+<tr><td>1〜5</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td><td class="blank">　</td></tr>
+</table>
+</div>
+</details>
+
+<p class="note" style="margin-top:3em">使うスケッチ: <code>firmware/tests/test_sonar</code>、<code>test_servo</code>、<code>test_settle</code>、<code>test_pulse</code>、<code>test_motor_noise</code>、<code>test_line_stop</code>（測定用。どれも Arduino UNO 向けにコンパイルできることを確認済み）。</p>
+
+</body>
+</html>
