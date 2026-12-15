@@ -57,7 +57,7 @@
 | --- | --- | --- | --- |
 | ① ② | `firmware/tests/test_sonar/test_sonar.ino` | **なし** | `m` → Enter で 10回測定（60ms 間隔） |
 | ③ ⑦(前) | `firmware/tests/test_servo/test_servo.ino` | **なし** | `0〜180` → Enter（D10、`attach(10, 800, 2200)`） |
-| ⑦(後) | `firmware/tests/test_servo_rear/test_servo_rear.ino` | **なし** | `0〜180` → Enter（D9 専用、`attach(9, 800, 2200)`） |
+| ⑦(後) | `firmware/tests/test_servo_rear/test_servo_rear.ino` | **なし** | `30〜150` → Enter（D9 専用、`attach(9, 800, 2200)`） |
 | ⑥ | `firmware/robot_main/robot_main.ino` | **なし** | 初期値 `MODE = MODE_SENSOR`（モータ・サーボ停止） |
 | ⑧ | `firmware/tests/test_pulse/test_pulse.ino` | **`INVERT_L / R`**（8a で決定） | `p<pwm>`, `<ms>`, `r<ms>`, `l<ms>` |
 | ⑨ | `firmware/tests/test_cal_back40/test_cal_back40.ino` | **`INVERT_L / R`**（先頭2行のみ） | `g` → Enter で 40cm往復（PWM150・本番同制御） |
@@ -258,10 +258,10 @@
 - **手順**:
   1. 床に車体の中心線テープを貼って車体をまっすぐ乗せ、距離センサの前面にストローを貼る。`90` から **2° ずつ** 入れてテープと平行になる数字（＝正面値）を探す。
   2. **正面値＋20** を入れ、上から見て時計回りか反時計回りかを記録する。
-  3. **電池をつないだまま** `10` と `170` を交互に 3回。シリアルに起動メッセージが再表示されたら再起動した印。
+  3. **電池をつないだまま** `30` と `150` を交互に 3回（30 より小さい・150 より大きい角度は基板にぶつかるので入れない）。シリアルに起動メッセージが再表示されたら再起動した印。
   4. 後ろサーボは `test_servo_rear` を書き込んで同様に実施（車体後ろ側へテープを伸ばす）。
 
-| サーボ | 正面値（平行になった数字） | 正面値＋20 で動いた向き | 電池で 10↔170 × 3回 |
+| サーボ | 正面値（平行になった数字） | 正面値＋20 で動いた向き | 電池で 30↔150 × 3回 |
 | --- | --- | --- | --- |
 | 前（D10 / `test_servo`） |  | 時計回り / 反時計回り | 落ちない / 落ちた |
 | 後ろ（D9 / `test_servo_rear`） |  | 時計回り / 反時計回り | 落ちない / 落ちた |

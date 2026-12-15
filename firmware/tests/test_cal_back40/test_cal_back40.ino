@@ -16,7 +16,7 @@ const bool INVERT_R = false;
 // --- 以下は設定済み（触らなくてOK） ---
 const uint8_t M1_PWM = 6, M1_IN1 = 16, M1_IN2 = 17;  // 右モータ（A2/A3）
 const uint8_t M2_PWM = 5, M2_IN1 = 14, M2_IN2 = 15;  // 左モータ（A0/A1）
-const uint8_t STBY   = 3;
+// const uint8_t STBY   = 3;  // robot_main Rev.0.3 と同じ。JP1 短絡で STBY は常に High。Arduino にはつながない（D3 は空き）
 
 const float CAL_DIST_CM = 40.0;
 const int   CAL_PWM     = 150;
@@ -163,11 +163,11 @@ void runRoundTrip() {
 
 void setup() {
   Serial.begin(115200);
-  pinMode(STBY, OUTPUT); digitalWrite(STBY, LOW);
+  // pinMode(STBY, OUTPUT); digitalWrite(STBY, LOW);  // robot_main Rev.0.3 と同じく止めた
   pinMode(M1_PWM, OUTPUT); pinMode(M1_IN1, OUTPUT); pinMode(M1_IN2, OUTPUT);
   pinMode(M2_PWM, OUTPUT); pinMode(M2_IN1, OUTPUT); pinMode(M2_IN2, OUTPUT);
   writeMotors();
-  digitalWrite(STBY, HIGH);
+  // digitalWrite(STBY, HIGH);  // robot_main Rev.0.3 と同じく止めた
   Serial.println(F("test_cal_back40 準備OK: g を入れて Enter で 40cm往復(PWM150)"));
 }
 

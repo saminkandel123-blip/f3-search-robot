@@ -1587,12 +1587,12 @@
         <ol class="steps">
           <li>床に中心線テープを貼り、車体をまっすぐ乗せ、前の距離センサの前面にストローを貼る。<code>test_servo</code> を書き込み、<span class="kbd">90</span> から <b>2°ずつ</b>入れてテープと平行になる数字（＝正面値）を探す。</li>
           <li><b>正面値＋20</b> を入れ、上から見て時計回りか反時計回りかを記録する。</li>
-          <li><b>電池をつないだまま</b> <span class="kbd">10</span> と <span class="kbd">170</span> を交互に3回。起動メッセージが<b>再表示されたら電源が落ちた印</b>。後ろは専用スケッチ <code>test_servo_rear</code> を開いて書き込むだけで同じように実施！</li>
+          <li><b>電池をつないだまま</b> <span class="kbd">30</span> と <span class="kbd">150</span> を交互に3回（30 より小さい・150 より大きい角度は基板にぶつかるので入れない）。起動メッセージが<b>再表示されたら電源が落ちた印</b>。後ろは専用スケッチ <code>test_servo_rear</code> を開いて書き込むだけで同じように実施！</li>
         </ol>
       </div>
       <div class="tbl-wrap">
         <table>
-          <tr><th>サーボ</th><th>正面値（平行になった数字）</th><th>正面値＋20 で動いた向き</th><th>電池で 10↔170 × 3回</th></tr>
+          <tr><th>サーボ</th><th>正面値（平行になった数字）</th><th>正面値＋20 で動いた向き</th><th>電池で 30↔150 × 3回</th></tr>
           <tr><th>前（D10）</th><td class="w"></td><td class="opt">時計回り ・ 反時計回り</td><td class="opt">落ちない ・ 落ちた</td></tr>
           <tr><th>後ろ（D9）</th><td class="w"></td><td class="opt">時計回り ・ 反時計回り</td><td class="opt">落ちない ・ 落ちた</td></tr>
         </table>
