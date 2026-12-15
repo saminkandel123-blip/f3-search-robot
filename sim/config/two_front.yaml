@@ -1,0 +1,56 @@
+# 02 前の距離センサ2個の車体（作戦/02_前の距離センサ2個/車体/車体.md）の設定。
+# 01（default.yaml）と同じ作戦・同じ条件（理論値）で走らせて比べるためのもの。
+#
+# 使い方（cwd は sim/）:
+#   python run.py basic --config config/two_front.yaml
+#
+# 車体.md の値（前のセンサの位置・向き、当たり判定の箱）はここが正。
+extends: default.yaml
+
+output:
+  strategy: 02_前の距離センサ2個   # 作戦/ の下のフォルダ名
+  title: 理論値の基本走行          # 結果のフォルダ名とレポートの見出し
+
+# 2 個方式のファームウェア（run.py がこれをビルドする）
+firmware: firmware/robot_two_front/robot_two_front.ino
+
+sonar:
+  # 車体.md 第1節: 前の2個は回転の中心から前 9cm・左右 ∓4cm、内側に 5°、サーボなし。
+  # 後ろは 01 と同じ（1個、サーボ付き）。向きは右回り（時計回り）が +。
+  sensors:
+    - name: FL
+      trig: 12
+      echo: 13
+      forward_cm: 9.0
+      right_cm: -4.0
+      dir_deg: 5.0        # 左のセンサを内側（右）へ 5°
+      servo: none
+    - name: FR
+      trig: 10
+      echo: 10            # D10 の1本で Trig と Echo を兼ねる
+      forward_cm: 9.0
+      right_cm: 4.0
+      dir_deg: -5.0       # 右のセンサを内側（左）へ 5°
+      servo: none
+    - name: B
+      trig: 19
+      echo: 11
+      forward_cm: -9.0
+      right_cm: 0.0
+      dir_deg: 180.0
+      servo: B
+
+robot:
+  # 車体.md 第5節: 前の距離センサの基板の箱（当たり判定に足す）。
+  # 幅 4.5（左右）× 奥行 2.0（前後）cm、前 9.5〜11.5cm、左右の中心 ∓4cm、内側に 5°。
+  extra_boxes:
+    - forward_cm: 10.5
+      right_cm: -4.0
+      len_cm: 2.0
+      wid_cm: 4.5
+      ang_deg: 5.0
+    - forward_cm: 10.5
+      right_cm: 4.0
+      len_cm: 2.0
+      wid_cm: 4.5
+      ang_deg: -5.0

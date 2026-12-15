@@ -1,0 +1,24 @@
+# 01（robot_main Rev.0.2）のビーム幅の比較（rear_on_fwtable のみ）。
+# 結果は 02 の結果フォルダの下（_01ビーム幅）に出す。01 の基本走行は上書きしない。
+#
+# 使い方（cwd は sim/）:
+#   python run.py basic --config config/default_sweep.yaml
+extends: default.yaml
+
+output:
+  strategy: 02_前の距離センサ2個
+  title: 理論値の比較走行_01ビーム幅
+
+scenarios:
+  - name: rear_on_fwtable_beam10_01
+    speed_table: firmware
+    rear_grab: true
+    config: {sonar: {beam_half_deg: 10}}
+  - name: rear_on_fwtable_beam15_01
+    speed_table: firmware
+    rear_grab: true
+    config: {sonar: {beam_half_deg: 15}}
+  - name: rear_on_fwtable_beam20_01
+    speed_table: firmware
+    rear_grab: true
+    config: {sonar: {beam_half_deg: 20}}

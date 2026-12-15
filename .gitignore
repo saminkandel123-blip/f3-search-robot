@@ -8,3 +8,7 @@ build/
 *.elf
 *.hex
 *.pdf
+
+# シミュレーターの生成物（レポートと PNG だけ残す）
+sim/build/
+sim/runs/

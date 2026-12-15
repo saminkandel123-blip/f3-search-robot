@@ -14,6 +14,8 @@ Arduino UNO で動く探索ロボットのプログラムと、競技ルール�
 | 4 | [docs/ROBOT.md](docs/ROBOT.md) | 車体の寸法、センサの位置、ピン割り当て、速さ（実測前の仮の値を含む） |
 | 5 | [docs/STRATEGY.md](docs/STRATEGY.md) | 作戦5（外周右回り + 真後ろが近いときだけ後ろで取る）と完了の判定 |
 | 6 | [docs/SIMULATION.md](docs/SIMULATION.md) | シミュレーションの依頼内容（何を作り、何を調べ、何を出すか） |
+| 7 | [docs/SENSORS.md](docs/SENSORS.md) | センサ（HC-SR04・RPR-220＋74HC14・SG-90）と缶・フィールド素材の性質。ネットで調べた値（出どころ付き）と実機で測ること |
+| 8 | [docs/ARDUINO.md](docs/ARDUINO.md) | Arduino UNO とライブラリの振る舞い（pulseIn・millis・PWM・Servo・Serial・計算時間・SRAM）、arduino-cli の入れ方、シミュレーターの `timing` との照合 |
 | 参考 | [docs/team_shared_doc.md](docs/team_shared_doc.md) | 班共有資料（最新版の写し）。上の各ファイルの元になった資料 |
 | 参考 | [docs/power/](docs/power/) | 電源基板の製作ガイドと、電源基板から各部品への配線ガイド（HTML。ブラウザで開く） |
 
@@ -26,8 +28,8 @@ docs/handoff/             作業の引き継ぎメモ（日付ごと）
 docs/power/               電源基板の製作ガイド・電源配線ガイド
 firmware/robot_main/      本番スケッチ（Arduino UNO）
 firmware/diag/            不具合を調べるための診断用スケッチ（本番ではない）
-sim/                      シミュレーター（これから作る）
-sim/results/              シミュレーションの結果とレポート
+sim/                      シミュレーター（動かし方は sim/README.md）
+作戦/                     作戦ごとのフォルダ。作戦の中身とシミュレーションの結果・再生.html
 ```
 
 ## 今の状態（2026-12-15）
@@ -36,10 +38,13 @@ sim/results/              シミュレーションの結果とレポート
 - 12/15 の変更: TB6612 の JP1 が短絡してあるので STBY はソフトで操作しない（D3 は空き）。サーボは基板にぶつかるので 30〜150度（正面±60°）に制限した。
 - 12/15 の部品チェック: アラーム・フォトセンサ4個・モータ・サーボ2個は動いた。**距離センサは前後とも反応しない（未解決）**。詳しくは [docs/handoff/2026-12-15.md](docs/handoff/2026-12-15.md)。
 - 12/10 に配線を変更した: 後ろのサーボを D9、後ろの距離センサの Trig を A5（D19）に入れ替えた。
-- 以前のシミュレーター（12/9 に PC 上で作ったもの）は残っていない。`sim/` に作り直す。
+- シミュレーターを `sim/` に作り直した（12/10、ファームウェアをそのまま PC で動かす方式）。結果は `作戦/` に作戦ごとに置く。
+- 機体についてネットで調べた結果を `docs/SENSORS.md`（距離センサ・フォトセンサ・サーボ）と `docs/ARDUINO.md`（Arduino UNO とライブラリの振る舞い）にまとめた（12/11）。シミュレーターの値と合わない点は各ファイルの「シミュレーター」の章にある（直すのは別の作業）。
 - 先頭の `MODE` は `MODE_SENSOR`（センサ表示だけ、モータは回らない）になっている。
 
 ## コンパイル
+
+この PC には `arduino-cli` が PATH に入っていない。入れ方（`%LOCALAPPDATA%\ArduinoCLI` に置いた手順）と、本番の `MODE_RUN` でサイズを測る方法は [docs/ARDUINO.md](docs/ARDUINO.md) 第8節にある。
 
 ```sh
 arduino-cli lib install Servo          # 初回だけ
