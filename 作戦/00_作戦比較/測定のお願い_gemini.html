@@ -1,0 +1,2160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F3班 探索ロボット 測定ガイド（完全図解・時短版）</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --paper: #ffffff;
+    --ink: #1e293b;
+    --ink-soft: #475569;
+    --muted: #64748b;
+    --border: #dce3ec;
+    --border-strong: #94a3b8;
+
+    --c-ta: #be123c;      /* 0. TA質問 */
+    --c-ta-soft: #fff1f2;
+    --c-desk: #1d4ed8;    /* A. 机 */
+    --c-desk-soft: #eff6ff;
+    --c-field: #0f766e;   /* B. 会場 */
+    --c-field-soft: #f0fdfa;
+    --c-car: #b45309;     /* C. 車体 */
+    --c-car-soft: #fffbeb;
+    --c-test: #6d28d9;    /* D. 較正後 */
+    --c-test-soft: #f5f3ff;
+    --c-slate: #334155;
+
+    --red: #e11d48;
+    --green: #059669;
+    --blue: #2563eb;
+    --amber: #d97706;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    line-height: 1.72;
+    font-size: 15px;
+  }
+  .page {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 24px 18px 90px;
+  }
+
+  /* ===== Hero ===== */
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #1d4ed8 100%);
+    color: #fff;
+    border-radius: 18px;
+    padding: 26px 28px 22px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+    margin-bottom: 18px;
+  }
+  .hero-kicker {
+    display: inline-block;
+    font-size: 0.78em;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.28);
+    padding: 3px 11px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .hero h1 {
+    margin: 0 0 8px;
+    font-size: 1.75em;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+  }
+  .hero p {
+    margin: 0;
+    color: #e2e8f0;
+    font-size: 0.96em;
+  }
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .stat {
+    background: rgba(255,255,255,0.11);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+  .stat .label { font-size: 0.76em; color: #cbd5e1; }
+  .stat .val { font-size: 1.18em; font-weight: 800; color: #fff; }
+
+  /* ===== Toolbar & Progress ===== */
+  .toolbar {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 18px;
+  }
+  .toolbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .nav-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .nav-pills a {
+    text-decoration: none;
+    color: var(--ink);
+    background: #f1f5f9;
+    border: 1px solid var(--border);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.86em;
+    font-weight: 600;
+    transition: background 0.15s;
+  }
+  .nav-pills a:hover { background: #e2e8f0; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: #fff;
+    color: var(--ink);
+    padding: 6px 13px;
+    border-radius: 8px;
+    font-size: 0.86em;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn.primary {
+    background: #0f172a;
+    color: #fff;
+    border-color: #0f172a;
+  }
+  .btn:hover { opacity: 0.9; }
+
+  .progress-wrap {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.86em;
+    color: var(--ink-soft);
+  }
+  .progress-bar {
+    flex: 1;
+    height: 10px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #2563eb, #059669);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  /* ===== Meta & Generic Panels ===== */
+  .panel {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin: 14px 0;
+    box-shadow: var(--shadow);
+  }
+  .panel h3 { margin: 0 0 10px; font-size: 1.08em; }
+  .panel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 14px;
+    margin: 14px 0;
+  }
+
+  /* ===== Section Banner ===== */
+  .sec-banner {
+    margin: 34px 0 14px;
+    padding: 14px 20px;
+    border-radius: 14px;
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+  }
+  .sec-banner h2 { margin: 0; font-size: 1.24em; }
+  .sec-banner .sec-meta {
+    font-size: 0.86em;
+    background: rgba(255,255,255,0.18);
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .bg-slate { background: linear-gradient(135deg, #334155, #1e293b); }
+  .bg-ta    { background: linear-gradient(135deg, #be123c, #9f1239); }
+  .bg-desk  { background: linear-gradient(135deg, #2563eb, #1e40af); }
+  .bg-field { background: linear-gradient(135deg, #0d9488, #115e59); }
+  .bg-car   { background: linear-gradient(135deg, #d97706, #92400e); }
+  .bg-test  { background: linear-gradient(135deg, #7c3aed, #5b21b6); }
+
+  /* ===== Measurement Card ===== */
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin: 18px 0;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-head {
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-head.th-desk  { background: var(--c-desk-soft);  border-left: 7px solid var(--c-desk); }
+  .card-head.th-field { background: var(--c-field-soft); border-left: 7px solid var(--c-field); }
+  .card-head.th-car   { background: var(--c-car-soft);   border-left: 7px solid var(--c-car); }
+  .card-head.th-test  { background: var(--c-test-soft);  border-left: 7px solid var(--c-test); }
+
+  .card-num {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.15em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .th-desk .card-num  { background: var(--c-desk); }
+  .th-field .card-num { background: var(--c-field); }
+  .th-car .card-num   { background: var(--c-car); }
+  .th-test .card-num  { background: var(--c-test); }
+
+  .card-title-wrap { flex: 1; min-width: 220px; }
+  .card-title-wrap h3 { margin: 0; font-size: 1.12em; color: var(--ink); }
+  .card-done-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.86em;
+    font-weight: 700;
+    color: var(--ink-soft);
+    background: #fff;
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .card-done-label input { transform: scale(1.2); cursor: pointer; }
+  .card.is-done { opacity: 0.84; }
+  .card.is-done .card-done-label { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+
+  .card-inner { padding: 14px 18px 18px; }
+
+  /* Why box */
+  .why-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 5px solid #0284c7;
+    border-radius: 10px;
+    padding: 9px 14px;
+    margin: 0 0 12px;
+    font-size: 0.93em;
+    color: #0c4a6e;
+  }
+  .why-box b { color: #0369a1; }
+
+  /* Spec chips */
+  .spec-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 0 0 14px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.84em;
+    padding: 3px 10px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    color: var(--ink);
+  }
+  .chip.prio { background: #fef2f2; border-color: #fecaca; color: #991b1b; font-weight: 700; }
+  .chip.cond { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; font-weight: 700; }
+  .chip code { background: #e2e8f0; color: #0f172a; font-weight: 700; }
+
+  /* Figure + Steps layout */
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+    margin: 10px 0 12px;
+  }
+  .split.full { grid-template-columns: 1fr; }
+  @media (max-width: 780px) { .split { grid-template-columns: 1fr; } }
+
+  .fig-box {
+    margin: 0;
+    background: #fbfdff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+  }
+  .fig-box svg { width: 100%; height: auto; display: block; margin: 0 auto; }
+  .fig-cap {
+    margin-top: 6px;
+    font-size: 0.83em;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  /* Step list */
+  ol.steps {
+    list-style: none;
+    counter-reset: s;
+    margin: 0;
+    padding: 0;
+  }
+  ol.steps > li {
+    counter-increment: s;
+    position: relative;
+    padding: 9px 12px 9px 44px;
+    margin: 0 0 8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 0.94em;
+  }
+  ol.steps > li::before {
+    content: counter(s);
+    position: absolute;
+    left: 11px;
+    top: 9px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #1e293b;
+    color: #fff;
+    font-size: 0.84em;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Sub-sections inside cards */
+  .sub-title {
+    margin: 18px 0 8px;
+    padding: 6px 12px;
+    background: #f1f5f9;
+    border-left: 5px solid #475569;
+    border-radius: 0 8px 8px 0;
+    font-size: 1.0em;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  /* Callouts */
+  .callout {
+    border-radius: 10px;
+    padding: 9px 13px;
+    margin: 10px 0;
+    font-size: 0.91em;
+  }
+  .callout.warn {
+    background: #fef2f2;
+    border: 1.5px solid #fca5a5;
+    color: #7f1d1d;
+  }
+  .callout.retry {
+    background: #eff6ff;
+    border: 1.5px dashed #60a5fa;
+    color: #1e3a8a;
+  }
+  .callout.ok {
+    background: #ecfdf5;
+    border: 1.5px solid #6ee7b7;
+    color: #065f46;
+  }
+  .callout.send {
+    background: linear-gradient(135deg, #f5f3ff, #ede9fe);
+    border: 2.5px dashed #7c3aed;
+    color: #4c1d95;
+    text-align: center;
+    padding: 16px 20px;
+    font-size: 1.0em;
+    margin: 26px 0;
+  }
+
+  /* Inline code & keys */
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    background: #eef2f6;
+    color: #0f172a;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 0.91em;
+  }
+  .kbd {
+    display: inline-block;
+    font-family: Consolas, monospace;
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 1px 8px;
+    border-radius: 5px;
+    font-size: 0.88em;
+    font-weight: 700;
+  }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; margin-top: 10px; }
+  .tbl-cap {
+    font-size: 0.86em;
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin: 8px 0 4px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    font-size: 0.91em;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  th, td {
+    border: 1px solid var(--border-strong);
+    padding: 6px 8px;
+    text-align: center;
+    vertical-align: middle;
+  }
+  th {
+    background: #edf2f7;
+    color: var(--ink);
+    font-weight: 700;
+  }
+  th.l, td.l { text-align: left; }
+  td.w { height: 36px; min-width: 58px; background: #fff; }
+  td.wl { height: 42px; min-width: 120px; background: #fff; }
+  td.opt { color: #64748b; font-size: 0.86em; height: 34px; white-space: nowrap; }
+  .hint { color: #94a3b8; font-size: 0.83em; font-weight: normal; }
+
+  /* Details */
+  details {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin: 12px 0;
+    box-shadow: var(--shadow);
+  }
+  summary {
+    cursor: pointer;
+    padding: 11px 16px;
+    font-weight: 700;
+    color: var(--ink);
+    list-style: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▶ "; color: #2563eb; font-size: 0.85em; }
+  details[open] > summary::before { content: "▼ "; }
+  details[open] > summary { border-bottom: 1px solid var(--border); }
+  details .in { padding: 12px 18px 16px; }
+
+  ul.chk { list-style: none; padding: 0; margin: 6px 0; }
+  ul.chk li { margin: 6px 0; display: flex; align-items: flex-start; gap: 8px; }
+  ul.chk input { margin-top: 4px; transform: scale(1.15); }
+
+  .svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+  /* ===== Print ===== */
+  @media print {
+    body { background: #fff; font-size: 10.2pt; }
+    .page { max-width: none; padding: 0; }
+    .noprint { display: none !important; }
+    .hero, .sec-banner, .card-head, .card-num, .why-box, .chip, .callout, th, ol.steps > li::before {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .panel, .card, details { box-shadow: none; }
+    .sec-banner { break-before: page; margin-top: 0; }
+    .sec-banner.no-break { break-before: auto; }
+    .card, .fig-box, table, tr, .callout { break-inside: avoid; }
+    .split { grid-template-columns: 1.15fr 1fr; }
+    .card.is-done { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== 共通 SVG パーツ ==================== -->
+<svg class="svg-defs" aria-hidden="true">
+  <defs>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#e11d48"/>
+    </marker>
+    <marker id="arr-grn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#059669"/>
+    </marker>
+    <marker id="arr-blu" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-gry" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#475569"/>
+    </marker>
+
+    <!-- 上から見た車体（前＝上、原点＝車軸中点シール） -->
+    <g id="bot-top">
+      <rect x="-20" y="-48" width="40" height="96" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+      <!-- 左右タイヤ -->
+      <rect x="-32" y="-13" width="11" height="26" rx="3" fill="#1e293b"/>
+      <rect x="21" y="-13" width="11" height="26" rx="3" fill="#1e293b"/>
+      <!-- 前・後ろ距離センサ -->
+      <rect x="-14" y="-56" width="28" height="10" rx="2" fill="#fecdd3" stroke="#e11d48" stroke-width="1.6"/>
+      <rect x="-14" y="46" width="28" height="10" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="1.6"/>
+      <!-- 前向き矢印 -->
+      <path d="M0,-38 L-8,-26 L8,-26 Z" fill="#1d4ed8"/>
+      <!-- 車軸中点シール（緑＋） -->
+      <circle cx="0" cy="0" r="8" fill="#059669" stroke="#ffffff" stroke-width="1.5"/>
+      <path d="M-4.5,0 H4.5 M0,-4.5 V4.5" stroke="#ffffff" stroke-width="2"/>
+    </g>
+
+    <!-- 距離センサ単体（前面＝上） -->
+    <g id="hcsr04">
+      <rect x="-28" y="-11" width="56" height="22" rx="4" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="1.8"/>
+      <circle cx="-14" cy="0" r="7.5" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+      <circle cx="14" cy="0" r="7.5" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+      <line x1="-28" y1="-11" x2="28" y2="-11" stroke="#e11d48" stroke-width="3.5"/>
+    </g>
+
+    <!-- アルミ缶（上から） -->
+    <g id="can-top">
+      <circle cx="0" cy="0" r="14" fill="#fde68a" stroke="#b45309" stroke-width="2"/>
+      <circle cx="0" cy="0" r="5" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+    </g>
+  </defs>
+</svg>
+
+<div class="page">
+
+  <!-- ==================== HERO ==================== -->
+  <header class="hero">
+    <span class="hero-kicker">F3班 探索ロボット ／ 2026-12-15 完全図解・時短版</span>
+    <h1>はじめてでも迷わない 測定ガイド</h1>
+    <p>「なぜ測るのか」と「何をどう測ればいいのか」を、<b>全項目イラスト付き</b>で1ページにまとめました。<br>
+    <b>専用スケッチを用意したので面倒な定数探しはほぼゼロ</b>（変えるのはモータの逆転 <code>INVERT</code> だけ）。<b>作業時間は約半分の 2時間45分</b>、表を埋めて返してくれれば計算はこちらで全部やります！</p>
+    <div class="hero-stats">
+      <div class="stat"><div class="label">合計の所要時間</div><div class="val">約 2時間45分</div></div>
+      <div class="stat"><div class="label">手動の定数書き換え</div><div class="val">INVERT のみ！</div></div>
+      <div class="stat"><div class="label">測定カード</div><div class="val">TA質問 ＋ ①〜⑬</div></div>
+      <div class="stat"><div class="label">対象ロボット</div><div class="val">01案（前後サーボ）</div></div>
+    </div>
+  </header>
+
+  <!-- ==================== TOOLBAR ==================== -->
+  <div class="toolbar noprint">
+    <div class="toolbar-row">
+      <nav class="nav-pills" aria-label="セクション移動">
+        <a href="#why-all">30秒で理解</a>
+        <a href="#flow">全体の流れ</a>
+        <a href="#signs">符号ルール</a>
+        <a href="#sec0">0. TA質問</a>
+        <a href="#secA">A. 机①〜③</a>
+        <a href="#secB">B. 会場④</a>
+        <a href="#secC">C. 車体⑤〜⑪</a>
+        <a href="#secD">D. 較正後⑫⑬</a>
+        <a href="#secE">返し方</a>
+      </nav>
+      <div class="actions">
+        <button type="button" class="btn primary" onclick="window.print()">印刷 / PDF保存</button>
+        <button type="button" class="btn" onclick="toggleAllDetails(true)">ガイドを開く</button>
+        <button type="button" class="btn" onclick="toggleAllDetails(false)">閉じる</button>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <span id="prog-text"><b>進捗: 0 / 14 完了</b>（各カードの「完了」にチェックを入れると進みます）</span>
+      <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- ==================== 測定メタ表 ==================== -->
+  <div class="panel">
+    <div class="tbl-wrap" style="margin-top:0">
+      <table>
+        <tr>
+          <th style="width:12%">測定日</th><td class="w" style="width:21%"></td>
+          <th style="width:12%">測った人</th><td class="w" style="width:21%"></td>
+          <th style="width:14%">場所・床の種類</th><td class="w" style="width:20%"><span class="hint">会場ベニヤ / 実験室</span></td>
+        </tr>
+        <tr>
+          <th>開始時の電池</th><td class="w" style="text-align:right"><span class="hint">　　　</span> V</td>
+          <th>終了時の電池</th><td class="w" style="text-align:right"><span class="hint">　　　</span> V</td>
+          <th>代用品の有無</th><td class="opt">なし ・ あり（　　　　）</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- ==================== 30秒でわかる「なんで測るの？」 ==================== -->
+  <section id="why-all" class="panel">
+    <h3>💡 最初に30秒だけ：そもそも「なんで」こんなに測るの？</h3>
+    <div class="split">
+      <figure class="fig-box">
+        <svg viewBox="0 0 540 215" role="img" aria-label="エンコーダがないため実測が必要な理由">
+          <rect x="6" y="6" width="528" height="203" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+          <!-- 左：頭の中の計算 -->
+          <rect x="20" y="24" width="150" height="166" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+          <text x="95" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e40af">ロボットの頭の中</text>
+          <text x="95" y="72" text-anchor="middle" font-size="12" fill="#334155">タイヤの回転を数える</text>
+          <text x="95" y="90" text-anchor="middle" font-size="12" fill="#334155">センサが無い！</text>
+          <rect x="34" y="106" width="122" height="66" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+          <text x="95" y="128" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1d4ed8">「この強さ(PWM)なら</text>
+          <text x="95" y="146" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1d4ed8">32cm/sで進むはず」</text>
+          <text x="95" y="164" text-anchor="middle" font-size="11" fill="#64748b">と【仮】で予想中</text>
+          <!-- 矢印 -->
+          <line x1="176" y1="108" x2="210" y2="108" stroke="#475569" stroke-width="3" marker-end="url(#arr-gry)"/>
+          <!-- 中央：2%ズレると -->
+          <rect x="216" y="24" width="142" height="166" rx="10" fill="#fff1f2" stroke="#f43f5e" stroke-width="2"/>
+          <text x="287" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#be123c">2% ズレただけで…</text>
+          <circle cx="262" cy="110" r="14" fill="#fde68a" stroke="#b45309" stroke-width="2"/>
+          <text x="262" y="114" text-anchor="middle" font-size="11" font-weight="bold">缶</text>
+          <rect x="282" y="88" width="56" height="44" rx="5" fill="#dbeafe" stroke="#2563eb" stroke-width="2" transform="rotate(-14 310 110)"/>
+          <text x="287" y="156" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#be123c">すき間1cmを使い切り</text>
+          <text x="287" y="174" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#be123c">缶に衝突 ／ 場外！</text>
+          <!-- 矢印 -->
+          <line x1="364" y1="108" x2="398" y2="108" stroke="#059669" stroke-width="3" marker-end="url(#arr-grn)"/>
+          <!-- 右：今回の測定 -->
+          <rect x="404" y="24" width="116" height="166" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+          <text x="462" y="48" text-anchor="middle" font-size="13" font-weight="bold" fill="#065f46">今回の測定</text>
+          <text x="462" y="82" text-anchor="middle" font-size="12" fill="#064e3b">① 本物の速さ</text>
+          <text x="462" y="106" text-anchor="middle" font-size="12" fill="#064e3b">② センサのクセ</text>
+          <text x="462" y="130" text-anchor="middle" font-size="12" fill="#064e3b">③ 毎回のばらつき</text>
+          <text x="462" y="164" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#059669">→ 本番で確実に</text>
+          <text x="462" y="180" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#059669">高得点を取る！</text>
+        </svg>
+      </figure>
+      <div>
+        <p style="margin-top:0">このロボットには車輪の回転を数えるセンサ（エンコーダ）がありません。代わりに<b>「この強さで1秒回したから、今ここにあるはず」</b>と頭の中で計算して動いています。</p>
+        <p>今のプログラムとシミュレータには<b>まだ【仮】の数字</b>しか入っていないため、本物のロボットの<b>①速さ・曲がり方、②センサの見え方、③会場と車体の寸法</b>を測って差し替えます。</p>
+        <div class="callout ok" style="margin-bottom:0">
+          <b>超大事：</b>「平均値」だけでなく<b>「回ごとのばらつき」</b>が分かると、どの作戦が本番で一番安全に高得点を取れるか決められます。測った数字は全部そのまま書いてください！
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 全体の流れ ==================== -->
+  <div id="flow" class="sec-banner bg-slate no-break">
+    <h2>全体の流れ（上から順番にやるだけ）</h2>
+    <span class="sec-meta">合計 約2時間45分 ／ 専用スケッチを順に書き込むだけ</span>
+  </div>
+
+  <div class="panel">
+    <figure class="fig-box" style="border:none; padding:4px; background:transparent;">
+      <svg viewBox="0 0 980 232" role="img" aria-label="測定の全体フロー">
+        <!-- 0 -->
+        <rect x="6" y="14" width="126" height="186" rx="12" fill="#fff1f2" stroke="#be123c" stroke-width="2.2"/>
+        <rect x="6" y="14" width="126" height="36" rx="12" fill="#be123c"/>
+        <text x="69" y="37" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="bold">0. TA質問</text>
+        <text x="69" y="76" text-anchor="middle" font-size="13" fill="#1e293b">紙とペンだけ</text>
+        <text x="69" y="100" text-anchor="middle" font-size="13" fill="#1e293b">ルール11問</text>
+        <text x="69" y="128" text-anchor="middle" font-size="11.5" fill="#9f1239">作戦の前提が</text>
+        <text x="69" y="145" text-anchor="middle" font-size="11.5" fill="#9f1239">ここで決まる</text>
+        <text x="69" y="186" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#be123c">15分</text>
+
+        <!-- A -->
+        <rect x="156" y="14" width="154" height="186" rx="12" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.2"/>
+        <rect x="156" y="14" width="154" height="36" rx="12" fill="#1d4ed8"/>
+        <text x="233" y="37" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="bold">A. 机（部品だけ）</text>
+        <text x="168" y="76" font-size="12.5" fill="#1e293b">① 前 距離センサ</text>
+        <text x="168" y="100" font-size="12.5" fill="#1e293b">② 後 距離センサ</text>
+        <text x="168" y="124" font-size="12.5" fill="#1e293b">③ サーボ単体</text>
+        <text x="233" y="154" text-anchor="middle" font-size="11.5" fill="#1e40af">書込2回・車体不要</text>
+        <text x="233" y="186" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#1d4ed8">約23分</text>
+
+        <!-- B -->
+        <rect x="334" y="14" width="130" height="186" rx="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="2.2"/>
+        <rect x="334" y="14" width="130" height="36" rx="12" fill="#0f766e"/>
+        <text x="399" y="37" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="bold">B. 会場</text>
+        <text x="399" y="78" text-anchor="middle" font-size="12.5" fill="#1e293b">④ フィールド</text>
+        <text x="399" y="102" text-anchor="middle" font-size="12.5" fill="#1e293b">円12個の中心</text>
+        <text x="399" y="126" text-anchor="middle" font-size="12.5" fill="#1e293b">写真2枚</text>
+        <text x="399" y="154" text-anchor="middle" font-size="11.5" fill="#0f766e">巻尺・スマホのみ</text>
+        <text x="399" y="186" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0f766e">15分</text>
+
+        <!-- C -->
+        <rect x="488" y="14" width="218" height="186" rx="12" fill="#fffbeb" stroke="#b45309" stroke-width="2.2"/>
+        <rect x="488" y="14" width="218" height="36" rx="12" fill="#b45309"/>
+        <text x="597" y="37" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="bold">C. 車体ができたら</text>
+        <text x="500" y="72" font-size="12" fill="#1e293b">⑤ シール＆寸法写真</text>
+        <text x="500" y="92" font-size="12" fill="#1e293b">⑥ センサ調整・誤検出</text>
+        <text x="500" y="112" font-size="12" fill="#1e293b">⑦ サーボ正面・5V確認</text>
+        <text x="500" y="132" font-size="12" fill="#b45309" font-weight="bold">⑧ 走る・回る（test_pulse）</text>
+        <text x="500" y="152" font-size="12" fill="#1e293b">⑨ 後退 ⑩ 黒線停止 ⑪ ノイズ</text>
+        <text x="597" y="186" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#b45309">約95分（専用スケッチ）</text>
+
+        <!-- 送る -->
+        <rect x="728" y="54" width="84" height="106" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="6,4"/>
+        <text x="770" y="88" text-anchor="middle" font-size="13" font-weight="bold" fill="#6d28d9">データ</text>
+        <text x="770" y="108" text-anchor="middle" font-size="13" font-weight="bold" fill="#6d28d9">送信！</text>
+        <text x="770" y="132" text-anchor="middle" font-size="11" fill="#5b21b6">較正版コード</text>
+        <text x="770" y="148" text-anchor="middle" font-size="11" fill="#5b21b6">をお返し</text>
+
+        <!-- D -->
+        <rect x="834" y="14" width="140" height="186" rx="12" fill="#f5f3ff" stroke="#6d28d9" stroke-width="2.2"/>
+        <rect x="834" y="14" width="140" height="36" rx="12" fill="#6d28d9"/>
+        <text x="904" y="37" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="bold">D. 較正後</text>
+        <text x="846" y="78" font-size="12.5" fill="#1e293b">⑫ 1個目の缶</text>
+        <text x="846" y="102" font-size="12.5" fill="#1e293b">⑬ 3分間通し</text>
+        <text x="846" y="126" font-size="12.5" fill="#1e293b">　（真上動画＋</text>
+        <text x="846" y="146" font-size="12.5" fill="#1e293b">　　発熱確認）</text>
+        <text x="904" y="186" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#6d28d9">約25分</text>
+
+        <!-- 矢印 -->
+        <line x1="133" y1="107" x2="152" y2="107" stroke="#475569" stroke-width="3" marker-end="url(#arr-gry)"/>
+        <line x1="311" y1="107" x2="330" y2="107" stroke="#475569" stroke-width="3" marker-end="url(#arr-gry)"/>
+        <line x1="465" y1="107" x2="484" y2="107" stroke="#475569" stroke-width="3" marker-end="url(#arr-gry)"/>
+        <line x1="707" y1="107" x2="724" y2="107" stroke="#7c3aed" stroke-width="3" marker-end="url(#arr-gry)"/>
+        <line x1="813" y1="107" x2="830" y2="107" stroke="#7c3aed" stroke-width="3" marker-end="url(#arr-gry)"/>
+
+        <text x="490" y="222" text-anchor="middle" font-size="12.5" fill="#475569">※ A と B は順番を入れ替えてもOK（車体が完成する前に進められます）。C は ⑤→⑪ の順番厳守！</text>
+      </svg>
+    </figure>
+  </div>
+
+  <div class="panel-grid">
+    <div class="panel" style="margin:0">
+      <h3>🎒 用意するものチェック</h3>
+      <ul class="chk">
+        <li><input type="checkbox"><span><b>本番と同じアルミボトル缶 2個</b>（借りる／銘柄を聞いて用意）</span></li>
+        <li><input type="checkbox"><span><b>円形シート 1枚・黒テープ</b>（代用品なら表に「代用品」と記入）</span></li>
+        <li><input type="checkbox"><span><b>巻尺（1mm目盛り）</b>・30cm定規 2本・マスキングテープ</span></li>
+        <li><input type="checkbox"><span><b>印刷した大きい分度器</b>・ストロー 2本（角度の針にする）</span></li>
+        <li><input type="checkbox"><span><b>色シール</b>（緑の「＋」用＋前後を見分ける2色）</span></li>
+        <li><input type="checkbox"><span><b>タイヤを浮かせる箱</b>・精密ドライバー（半固定抵抗用）</span></li>
+        <li><input type="checkbox"><span><b>テスタ</b>（電池・3.3V/5V確認）・PC・USBケーブル・スマホ</span></li>
+      </ul>
+      <p class="hint" style="margin:8px 0 0">※キッチンスケール・オシロスコープ・ストップウォッチ・三脚は不要です！</p>
+    </div>
+
+    <div class="panel" style="margin:0">
+      <h3>📌 失敗しない 4つの鉄則</h3>
+      <ol class="steps">
+        <li><b>数字は全部そのまま書く</b>（平均を出さなくてOK。1回目・2回目の差＝ばらつきが超重要）。</li>
+        <li><b>USB ケーブルはたるませる</b>（引っ張ると車体が軽く数cm・十数°ズレます。手で持ってついていく）。</li>
+        <li><b>コマンドは 1行に1つ Enter</b>（例：<code>p150</code> で Enter → 次に <code>1000</code> で Enter。2秒後に動き出します）。</li>
+        <li><b>シリアルモニタは常に <code>115200</code> ＆ <code>LF</code></b>（改行のみ）。ログはメモ帳に保存。</li>
+      </ol>
+    </div>
+  </div>
+
+  <details>
+    <summary>はじめての人向け：Arduino IDE の書き込み・定数の変え方・ログ保存のやり方</summary>
+    <div class="in">
+      <ol class="steps">
+        <li>Arduino IDE で対象のスケッチを開く（例：<code>firmware/tests/test_sonar/test_sonar.ino</code>）。</li>
+        <li>定数を変える指示があるときは、<span class="kbd">Ctrl</span>+<span class="kbd">F</span> で定数名（例：<code>INVERT_L</code> や <code>CAL_PWM</code>）を検索して値を書き換える。</li>
+        <li>Arduino UNO を USB でつなぎ、左上の <b>「→」（書き込み）</b> を押す。</li>
+        <li>右上の虫眼鏡ボタン（<b>シリアルモニタ</b>）を開き、設定を <b><code>115200 baud</code></b>・<b><code>LF（改行のみ）</code></b> にする。</li>
+        <li>文字を入力して <span class="kbd">Enter</span>。表示された数字を全選択→コピー→メモ帳に貼り、<code>01_正面.txt</code> のようにカード番号を付けて保存する。</li>
+      </ol>
+    </div>
+  </details>
+
+  <!-- ==================== 符号のきまり ==================== -->
+  <div id="signs" class="sec-banner bg-slate">
+    <h2>全カード共通：測る基準と「＋ / −」のきまり</h2>
+    <span class="sec-meta">これだけ覚えれば迷わない</span>
+  </div>
+
+  <div class="panel">
+    <figure class="fig-box" style="border:none; padding:4px; background:transparent;">
+      <svg viewBox="0 0 980 248" role="img" aria-label="全カード共通の5つのルール">
+        <!-- 1 横ずれ -->
+        <rect x="4" y="4" width="186" height="240" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+        <text x="97" y="28" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0f172a">① 横ずれ</text>
+        <line x1="76" y1="48" x2="76" y2="200" stroke="#94a3b8" stroke-width="3" stroke-dasharray="7,5"/>
+        <use href="#bot-top" transform="translate(114,126) scale(0.76)"/>
+        <line x1="78" y1="126" x2="104" y2="126" stroke="#059669" stroke-width="3" marker-end="url(#arr-grn)"/>
+        <text x="97" y="226" text-anchor="middle" font-size="13" font-weight="bold" fill="#059669">進行方向の右 ＝ ＋</text>
+
+        <!-- 2 向き -->
+        <rect x="200" y="4" width="186" height="240" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+        <text x="293" y="28" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0f172a">② 向き・旋回</text>
+        <use href="#bot-top" transform="translate(293,128) scale(0.76)"/>
+        <path d="M293,56 A72,72 0 0,1 364,128" fill="none" stroke="#059669" stroke-width="3" marker-end="url(#arr-grn)"/>
+        <text x="293" y="212" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#059669">上から時計回り ＝ ＋</text>
+        <text x="293" y="230" text-anchor="middle" font-size="12" fill="#475569">行きすぎ ＝ ＋</text>
+
+        <!-- 3 黒線 -->
+        <rect x="396" y="4" width="186" height="240" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+        <text x="489" y="28" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0f172a">③ 黒線で止まる</text>
+        <rect x="414" y="62" width="150" height="44" rx="3" fill="#1e293b"/>
+        <text x="489" y="89" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="bold">黒テープ</text>
+        <line x1="406" y1="106" x2="572" y2="106" stroke="#e11d48" stroke-width="2" stroke-dasharray="4,3"/>
+        <text x="570" y="121" text-anchor="end" font-size="11" font-weight="bold" fill="#e11d48">手前の縁＝0</text>
+        <line x1="448" y1="106" x2="448" y2="74" stroke="#059669" stroke-width="3" marker-end="url(#arr-grn)"/>
+        <text x="448" y="54" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#059669">中 ＝ ＋</text>
+        <line x1="528" y1="106" x2="528" y2="146" stroke="#e11d48" stroke-width="3" marker-end="url(#arr-red)"/>
+        <text x="528" y="166" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#e11d48">手前 ＝ −</text>
+        <text x="489" y="226" text-anchor="middle" font-size="12" fill="#475569">前のフォトセンサで測る</text>
+
+        <!-- 4 原点 -->
+        <rect x="592" y="4" width="186" height="240" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+        <text x="685" y="28" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0f172a">④ フィールド座標</text>
+        <rect x="614" y="66" width="144" height="74" fill="#fefce8" stroke="#1e293b" stroke-width="5"/>
+        <circle cx="616" cy="68" r="6" fill="#e11d48"/>
+        <text x="624" y="56" font-size="12" font-weight="bold" fill="#e11d48">左上(0,0)</text>
+        <line x1="618" y1="158" x2="752" y2="158" stroke="#2563eb" stroke-width="2.8" marker-end="url(#arr-blu)"/>
+        <text x="685" y="176" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d4ed8">x 右へ 180cm</text>
+        <line x1="604" y1="74" x2="604" y2="196" stroke="#2563eb" stroke-width="2.8" marker-end="url(#arr-blu)"/>
+        <text x="614" y="200" font-size="12" font-weight="bold" fill="#1d4ed8">y 下へ 90cm</text>
+        <text x="685" y="228" text-anchor="middle" font-size="11.5" fill="#475569">テープの内側の縁が 0</text>
+
+        <!-- 5 基準点 -->
+        <rect x="788" y="4" width="188" height="240" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+        <text x="882" y="28" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0f172a">⑤ 測る基準は2つ</text>
+        <use href="#bot-top" transform="translate(836,128) scale(0.84)"/>
+        <line x1="850" y1="82" x2="888" y2="70" stroke="#e11d48" stroke-width="2"/>
+        <text x="892" y="68" font-size="12" font-weight="bold" fill="#e11d48">センサ前面</text>
+        <text x="892" y="84" font-size="11.5" fill="#be123c">→缶の表面</text>
+        <line x1="846" y1="128" x2="886" y2="144" stroke="#059669" stroke-width="2"/>
+        <text x="888" y="156" font-size="12" font-weight="bold" fill="#059669">緑＋シール</text>
+        <text x="888" y="172" font-size="11.5" fill="#047857">→車の位置</text>
+        <text x="882" y="226" text-anchor="middle" font-size="11.5" fill="#475569">赤＝センサ距離／緑＝車位置</text>
+      </svg>
+    </figure>
+  </div>
+
+  <!-- ==================== 0. TA に聞く ==================== -->
+  <div id="sec0" class="sec-banner bg-ta">
+    <h2>0. TA に聞くこと（測定ではなく確認）</h2>
+    <span class="sec-meta">今日すぐ ／ 15分 ／ 11問</span>
+  </div>
+
+  <section class="card" data-track="0">
+    <div class="card-head" style="background:var(--c-ta-soft); border-left:7px solid var(--c-ta);">
+      <span class="card-num" style="background:var(--c-ta)">0</span>
+      <div class="card-title-wrap"><h3>ルール・配点・会場の確認リスト（11問）</h3></div>
+      <label class="card-done-label noprint"><input type="checkbox" onchange="updateProgress()"> 完了</label>
+    </div>
+    <div class="card-inner">
+      <div class="why-box">
+        <b>💡 なんでやるの？</b>
+        「後ろ側で円に乗ってもOKか」「同じ2個の缶を交互に往復して毎回点になるか」で、<b>一番点が高い作戦がルール上アリかナシか丸ごと変わる</b>ため、最初にここを確定させます。
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr>
+            <th style="width:5%">#</th>
+            <th class="l" style="width:45%">TA にそのまま聞く質問</th>
+            <th class="l" style="width:23%">これで何が決まる？</th>
+            <th style="width:27%">TA の答え（記入）</th>
+          </tr>
+          <tr><td>1</td><td class="l">配点は「初めての缶 <b>10点</b>、2回目以降 <b>2点</b>、直前と同じ缶 <b>0点</b>」で合っていますか？</td><td class="l">2周目や往復作戦の価値</td><td class="wl"></td></tr>
+          <tr><td>2</td><td class="l">2個の缶 A・B を <b>A→B→A→B…</b> と交互に取り続けても、毎回点になりますか？</td><td class="l">最高点「ポケット往復」の可否</td><td class="wl"></td></tr>
+          <tr><td>3</td><td class="l">車体の<b>後ろ側（後退）</b>で円に乗っても完了ですか？「乗った」は上から重なればOKか、タイヤ必須か？</td><td class="l">後ろで取る作戦すべての前提</td><td class="wl"></td></tr>
+          <tr><td>4</td><td class="l">完了の <b>2秒停止中に、サーボ（首振り）を動かしてよい</b>ですか？</td><td class="l">OKなら1回 0.35秒短縮</td><td class="wl"></td></tr>
+          <tr><td>5</td><td class="l"><b>場外</b>の判定は「タイヤが出たら」「車体の一部が出たら」「テープを踏んだら」のどれですか？</td><td class="l">壁際で空けるべき安全すき間</td><td class="wl"></td></tr>
+          <tr><td>6</td><td class="l"><b>2秒</b>はいつから数えますか？（止まった瞬間／LED・ブザー開始）。2.0秒ちょうどで足りますか？</td><td class="l">待ち時間の無駄を削れるか</td><td class="wl"></td></tr>
+          <tr><td>7</td><td class="l"><b>スタート位置と向き</b>はいつ・どう指定されますか？合図は？（ボタン／手かざし等）</td><td class="l">起動方法と1個目の動き</td><td class="wl"></td></tr>
+          <tr><td>8</td><td class="l">缶の数（12個）と配置は図のとおりですか？<b>当日変わりますか？</b>2回の競技で同じですか？</td><td class="l">地図を使うか探すかが決まる</td><td class="wl"></td></tr>
+          <tr><td>9</td><td class="l">円形シートは床に固定で、<b>缶だけ毎回置き直し</b>ますか？（ずれの目安は？）</td><td class="l">④で円中心を測る前提の確認</td><td class="wl"></td></tr>
+          <tr><td>10</td><td class="l">缶に<b>軽く触れただけ</b>で「倒した（取り除き）」になりますか？倒れる／円から出るまでセーフ？</td><td class="l">缶との安全マージンの厳しさ</td><td class="wl"></td></tr>
+          <tr><td>11</td><td class="l">練習でフィールドを使える日はいつですか？<b>円形シート・黒テープ・本番の缶</b>を借りられますか？（無理なら銘柄）</td><td class="l">A・B で使う本物の準備</td><td class="wl"></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== A. 机でやる ==================== -->
+  <div id="secA" class="sec-banner bg-desk">
+    <h2>A. 机でやる（部品だけでOK・車体不要）</h2>
+    <span class="sec-meta">カード ①②③ ／ 約23分 ／ 書き込み 2回</span>
+  </div>
+
+  <!-- カード① -->
+  <section class="card" id="c1" data-track="1">
+    <div class="card-head th-desk">
+      <span class="card-num">1</span>
+      <div class="card-title-wrap"><h3>前の距離センサ：近くは正しく読める？ 横にどこまで見える？</h3></div>
+      <label class="card-done-label noprint"><input type="checkbox" onchange="updateProgress()"> 完了</label>
+    </div>
+    <div class="card-inner">
+      <div class="why-box">
+        <b>💡 なんでやるの？</b>
+        ① 缶の円に乗って止まったとき、センサから缶表面までは <b>約4cm</b> になります。近すぎて読めない（0になる）と止まれません。② 横の缶をどの角度まで拾えるか（ビーム幅）が、作戦が通るかどうかを一番左右します。
+      </div>
+      <div class="spec-bar">
+        <span class="chip prio">最優先</span>
+        <span class="chip">💾 スケッチ: <code>test_sonar</code></span>
+        <span class="chip">✏ 定数変更: なし</span>
+        <span class="chip">⏱ 約15分</span>
+        <span class="chip">🔁 正面8点 ＋ 横3本</span>
+      </div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 560 390" role="img" aria-label="前の距離センサ測定図">
+            <rect x="4" y="4" width="552" height="382" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+            <!-- 正面テープ -->
+            <line x1="196" y1="348" x2="196" y2="28" stroke="#94a3b8" stroke-width="4"/>
+            <g stroke="#334155" stroke-width="2">
+              <line x1="188" y1="334" x2="204" y2="334"/>
+              <line x1="188" y1="324" x2="204" y2="324"/>
+              <line x1="188" y1="314" x2="204" y2="314"/>
+              <line x1="188" y1="298" x2="204" y2="298"/>
+              <line x1="188" y1="286" x2="204" y2="286"/>
+              <line x1="188" y1="244" x2="204" y2="244"/>
+              <line x1="188" y1="146" x2="204" y2="146"/>
+              <line x1="188" y1="42"  x2="204" y2="42"/>
+            </g>
+            <g font-size="11.5" fill="#334155" text-anchor="end">
+              <text x="182" y="338">3</text>
+              <text x="182" y="328" fill="#e11d48" font-weight="bold">4</text>
+              <text x="182" y="317">5</text>
+              <text x="182" y="302">8</text>
+              <text x="182" y="289">10</text>
+              <text x="182" y="248">20</text>
+              <text x="182" y="150">40</text>
+              <text x="182" y="46">70cm</text>
+            </g>
+            <use href="#hcsr04" transform="translate(196,360)"/>
+
+            <!-- 30cm 横線 -->
+            <line x1="32" y1="196" x2="362" y2="196" stroke="#f59e0b" stroke-width="3.5"/>
+            <g stroke="#b45309" stroke-width="1.6">
+              <line x1="76" y1="190" x2="76" y2="202"/><line x1="96" y1="190" x2="96" y2="202"/>
+              <line x1="116" y1="190" x2="116" y2="202"/><line x1="136" y1="190" x2="136" y2="202"/>
+              <line x1="156" y1="190" x2="156" y2="202"/><line x1="176" y1="190" x2="176" y2="202"/>
+              <line x1="216" y1="190" x2="216" y2="202"/><line x1="236" y1="190" x2="236" y2="202"/>
+              <line x1="256" y1="190" x2="256" y2="202"/><line x1="276" y1="190" x2="276" y2="202"/>
+              <line x1="296" y1="190" x2="296" y2="202"/><line x1="316" y1="190" x2="316" y2="202"/>
+            </g>
+            <text x="370" y="194" font-size="12.5" font-weight="bold" fill="#b45309">30cm の横線</text>
+            <text x="370" y="210" font-size="11.5" fill="#92400e">左右とも 2cm ずつ</text>
+
+            <!-- 60cm 横線 -->
+            <line x1="196" y1="92" x2="362" y2="92" stroke="#f59e0b" stroke-width="3.5"/>
+            <text x="370" y="96" font-size="12.5" font-weight="bold" fill="#b45309">60cm（片側だけ）</text>
+
+            <!-- 動かす缶 -->
+            <use href="#can-top" transform="translate(152,182)"/>
+            <line x1="136" y1="164" x2="54" y2="164" stroke="#e11d48" stroke-width="2.6" marker-end="url(#arr-red)"/>
+            <text x="95" y="154" text-anchor="middle" font-size="12" font-weight="bold" fill="#be123c">真横に 2cm ずつ</text>
+            <text x="95" y="220" text-anchor="middle" font-size="11.5" fill="#be123c">10回全部 0.0 で終了</text>
+
+            <!-- 測る距離の定義 -->
+            <use href="#can-top" transform="translate(242,244)"/>
+            <line x1="242" y1="346" x2="242" y2="262" stroke="#e11d48" stroke-width="2.5" marker-start="url(#arr-red)" marker-end="url(#arr-red)"/>
+            <text x="252" y="308" font-size="12" font-weight="bold" fill="#be123c">センサ前面 → 缶の表面</text>
+
+            <!-- 高さメモ -->
+            <rect x="408" y="20" width="136" height="46" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+            <text x="476" y="40" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e40af">高さ 6〜7cm</text>
+            <text x="476" y="57" text-anchor="middle" font-size="11" fill="#334155">箱の上でテープ固定</text>
+
+            <!-- 配線ボックス -->
+            <rect x="408" y="246" width="136" height="124" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+            <text x="476" y="268" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">配線（UNO）</text>
+            <text x="422" y="292" font-size="12.5" fill="#1e293b">VCC → <tspan fill="#e11d48" font-weight="bold">5V</tspan></text>
+            <text x="422" y="314" font-size="12.5" fill="#1e293b">GND → <tspan font-weight="bold">GND</tspan></text>
+            <text x="422" y="336" font-size="12.5" fill="#1e293b">Trig → <tspan fill="#2563eb" font-weight="bold">D12</tspan></text>
+            <text x="422" y="358" font-size="12.5" fill="#1e293b">Echo → <tspan fill="#2563eb" font-weight="bold">D13</tspan></text>
+          </svg>
+          <div class="fig-cap">上から見た図。赤い線がセンサ前面の基準ライン。缶は黄色い線の上を真横に動かします。</div>
+        </figure>
+        <div>
+          <ol class="steps">
+            <li>距離センサを床から <b>6〜7cm</b>（缶の真ん中の高さ）に箱などで固定し、正面に目盛テープを貼る。</li>
+            <li><b>正面テスト</b>：缶の表面を <b>3・4・5・8・10・20・40・70cm</b> に置き、毎回 <span class="kbd">m</span> → <span class="kbd">Enter</span>（10個出る）。</li>
+            <li><b>横テスト</b>：<b>30cm の直角線</b>上で、正面から左へ <b>2cm ずつ</b>ずらして <span class="kbd">m</span>。10個全部 <code>0.0</code> で終了。右も同じ。最後に <b>60cm</b> で片側だけ実施。</li>
+          </ol>
+          <div class="callout warn">
+            <b>⚠️ つまずき注意：</b>缶は斜めではなく<b>必ず直角の線の上で真横に</b>動かしてください。ログは <code>01_正面.txt</code>・<code>01_30左.txt</code> のように保存します。
+          </div>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <div class="tbl-cap">表①a 正面の正確さ（10個の読みから記入）</div>
+        <table>
+          <tr><th>置いた距離</th><th>3cm</th><th>4cm</th><th>5cm</th><th>8cm</th><th>10cm</th><th>20cm</th><th>40cm</th><th>70cm</th></tr>
+          <tr><th class="l">だいたいの読み [cm]</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td></tr>
+          <tr><th class="l">0.0 の回数 / 10</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td></tr>
+        </table>
+        <div class="tbl-cap">表①b 横幅（10個の数字を見て当てはまる文字に ○：<b>全</b>＝全部見える ／ <b>一</b>＝一部 0.0 ／ <b>0</b>＝全部 0.0）</div>
+        <table>
+          <tr><th>横ずれ</th><th>0</th><th>2</th><th>4</th><th>6</th><th>8</th><th>10</th><th>12</th><th>14</th><th>16</th><th>18</th><th>20cm</th></tr>
+          <tr><th class="l">30cm 左</th><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td></tr>
+          <tr><th class="l">30cm 右</th><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td></tr>
+          <tr><th class="l">60cm（左・右）</th><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td><td class="opt">全 一 0</td></tr>
+        </table>
+        <div class="hint">※ 20cm でもまだ見えていたら、22, 24… と余白に書き足してください。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- カード② -->
+  <section class="card" id="c2" data-track="2">
+    <div class="card-head th-desk">
+      <span class="card-num">2</span>
+      <div class="card-title-wrap"><h3>後ろの距離センサ：外れ個体でないかチェック</h3></div>
+      <label class="card-done-label noprint"><input type="checkbox" onchange="updateProgress()"> 完了</label>
+    </div>
+    <div class="card-inner">
+      <div class="why-box">
+        <b>💡 なんでやるの？</b>
+        安い超音波センサは同じ型番でも個体差（不良や距離ズレ）が出ることがあります。車体に組み込んでから不良に気づくと分解が大変なので、今のうちに3分だけ確認します。
+      </div>
+      <div class="spec-bar">
+        <span class="chip">💾 スケッチ: <code>test_sonar</code>（①のまま書込不要！）</span>
+        <span class="chip">⏱ 約3分</span>
+        <span class="chip">🔁 2点だけ</span>
+      </div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 460 190" role="img" aria-label="後ろ距離センサの差し替えチェック">
+            <rect x="4" y="4" width="452" height="182" rx="8" fill="#fff" stroke="#e2e8f0"/>
+            <use href="#hcsr04" transform="translate(68,94) rotate(90)"/>
+            <text x="68" y="144" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e40af">後ろ用に差し替え</text>
+            <text x="68" y="162" text-anchor="middle" font-size="11" fill="#64748b">配線は①と同じ</text>
+            <line x1="80" y1="94" x2="430" y2="94" stroke="#94a3b8" stroke-width="4"/>
+            <!-- 5cm -->
+            <use href="#can-top" transform="translate(152,94)"/>
+            <line x1="82" y1="62" x2="136" y2="62" stroke="#e11d48" stroke-width="2.5" marker-start="url(#arr-red)" marker-end="url(#arr-red)"/>
+            <text x="110" y="52" text-anchor="middle" font-size="13" font-weight="bold" fill="#be123c">5cm</text>
+            <!-- 20cm -->
+            <use href="#can-top" transform="translate(342,94)" opacity="0.85"/>
+            <line x1="82" y1="132" x2="326" y2="132" stroke="#e11d48" stroke-width="2.5" marker-start="url(#arr-red)" marker-end="url(#arr-red)"/>
+            <text x="206" y="152" text-anchor="middle" font-size="13" font-weight="bold" fill="#be123c">20cm</text>
+          </svg>
+        </figure>
+        <ol class="steps">
+          <li>①のセンサを外し、後ろ用のセンサを<b>同じ配線（D12/D13）</b>に差し替える。</li>
+          <li>缶の表面を正面 <b>5cm</b> に置いて <span class="kbd">m</span> → <span class="kbd">Enter</span>。</li>
+          <li>正面 <b>20cm</b> に置いて <span class="kbd">m</span> → <span class="kbd">Enter</span>。</li>
+        </ol>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>置いた距離</th><th>だいたいの読み [cm]</th><th>最小 〜 最大 [cm]</th><th>0.0 の回数 / 10</th></tr>
+          <tr><th>5 cm</th><td class="w"></td><td class="w"></td><td class="w"></td></tr>
+          <tr><th>20 cm</th><td class="w"></td><td class="w"></td><td class="w"></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- カード③ -->
+  <section class="card" id="c3" data-track="3">
+    <div class="card-head th-desk">
+      <span class="card-num">3</span>
+      <div class="card-title-wrap"><h3>サーボ（1個）：指令した角度どおりに本当に回る？</h3></div>
+      <label class="card-done-label noprint"><input type="checkbox" onchange="updateProgress()"> 完了</label>
+    </div>
+    <div class="card-inner">
+      <div class="why-box">
+        <b>💡 なんでやるの？</b>
+        SG-90 サーボは「20°振れ」と命令しても、個体によって実際は <b>15° や 28° 動いてしまう</b>ことがあります。ズレたまま缶の方向を計算すると、缶の横を通り過ぎてしまいます。
+      </div>
+      <div class="spec-bar">
+        <span class="chip">💾 スケッチ: <code>test_servo</code></span>
+        <span class="chip">✏ 定数変更: なし</span>
+        <span class="chip">⏱ 約5分</span>
+        <span class="chip">🔁 5角度 × 1回</span>
+      </div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 530 288" role="img" aria-label="サーボ角度測定図">
+            <rect x="4" y="4" width="522" height="280" rx="8" fill="#fff" stroke="#e2e8f0"/>
+            <text x="195" y="26" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">110 を入れたら、どっちに動いた？</text>
+            <!-- 分度器 -->
+            <path d="M45,232 A150,150 0 0,1 345,232 Z" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+            <g stroke="#cbd5e1" stroke-width="1.4">
+              <line x1="195" y1="232" x2="45" y2="232"/>
+              <line x1="195" y1="232" x2="65" y2="157"/>
+              <line x1="195" y1="232" x2="120" y2="102"/>
+              <line x1="195" y1="232" x2="195" y2="82"/>
+              <line x1="195" y1="232" x2="270" y2="102"/>
+              <line x1="195" y1="232" x2="325" y2="157"/>
+              <line x1="195" y1="232" x2="345" y2="232"/>
+            </g>
+            <text x="36" y="252" font-size="12" fill="#475569">180°</text>
+            <text x="195" y="72" text-anchor="middle" font-size="12" font-weight="bold" fill="#475569">90°</text>
+            <text x="340" y="252" font-size="12" fill="#475569">0°</text>
+            <!-- サーボ本体 -->
+            <rect x="173" y="216" width="44" height="54" rx="5" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
+            <text x="195" y="260" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="bold">SG-90</text>
+            <circle cx="195" cy="232" r="7" fill="#fff" stroke="#1d4ed8" stroke-width="2"/>
+            <!-- ストロー -->
+            <line x1="195" y1="232" x2="195" y2="92" stroke="#ea580c" stroke-width="6" stroke-linecap="round"/>
+            <line x1="195" y1="232" x2="148" y2="102" stroke="#ea580c" stroke-width="3.5" stroke-dasharray="6,4"/>
+            <line x1="195" y1="232" x2="242" y2="102" stroke="#ea580c" stroke-width="3.5" stroke-dasharray="6,4"/>
+            <path d="M188,128 A104,104 0 0,0 158,136" fill="none" stroke="#2563eb" stroke-width="2.6" marker-end="url(#arr-blu)"/>
+            <path d="M202,128 A104,104 0 0,1 232,136" fill="none" stroke="#059669" stroke-width="2.6" marker-end="url(#arr-grn)"/>
+            <text x="116" y="148" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1d4ed8">反時計回り？</text>
+            <text x="276" y="148" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#059669">時計回り？</text>
+            <!-- 配線 -->
+            <rect x="376" y="146" width="138" height="114" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+            <text x="445" y="168" text-anchor="middle" font-size="13" font-weight="bold">配線（UNO）</text>
+            <rect x="390" y="182" width="13" height="13" rx="2" fill="#78350f"/><text x="410" y="193" font-size="12.5">茶 → GND</text>
+            <rect x="390" y="206" width="13" height="13" rx="2" fill="#dc2626"/><text x="410" y="217" font-size="12.5">赤 → 5V</text>
+            <rect x="390" y="230" width="13" height="13" rx="2" fill="#f97316"/><text x="410" y="241" font-size="12.5">橙 → <tspan fill="#2563eb" font-weight="bold">D10</tspan></text>
+          </svg>
+          <div class="fig-cap">羽根にストローを貼って針にします。正面の微調整は車体に組んだあと（⑦）で行います。</div>
+        </figure>
+        <div>
+          <ol class="steps">
+            <li>サーボの白い羽根にストロー（15cm）を貼り、<span class="kbd">90</span> → <span class="kbd">Enter</span>。ストローが<b>分度器の 90°</b>に重なるよう分度器を固定する。</li>
+            <li><span class="kbd">110</span> → <span class="kbd">Enter</span>。上から見て<b>時計回りか／反時計回りか</b>を丸で囲む。</li>
+            <li><span class="kbd">10</span>・<span class="kbd">70</span>・<span class="kbd">90</span>・<span class="kbd">110</span>・<span class="kbd">170</span> を順に入れ、ストローの角度を読む。</li>
+          </ol>
+          <div class="callout warn">
+            <b>⚠️ つまずき注意：</b>サーボの羽根は<b>手で回さない</b>でください（中のギアが壊れます）。10 や 170 で「ジー」と鳴り続けたらメモ！
+          </div>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>入れた数字</th><th>10</th><th>70</th><th>90</th><th>110</th><th>170</th><th>110 で動いた向き</th><th>端で「ジー」と鳴った？</th></tr>
+          <tr><th class="l">分度器の読み [°]</th><td class="w"></td><td class="w"></td><td class="w">90（基準）</td><td class="w"></td><td class="w"></td><td class="opt">時計 ・ 反時計</td><td class="opt">なし ・ あり</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== B. 会場でやる ==================== -->
+  <div id="secB" class="sec-banner bg-field">
+    <h2>B. 会場でやる（フィールドを巻尺で測る）</h2>
+    <span class="sec-meta">カード ④ ／ 15分 ／ 書き込みなし</span>
+  </div>
+
+  <!-- カード④ -->
+  <section class="card" id="c4" data-track="4">
+    <div class="card-head th-field">
+      <span class="card-num">4</span>
+      <div class="card-title-wrap"><h3>フィールド：円形シート12個の中心はどこ？</h3></div>
+      <label class="card-done-label noprint"><input type="checkbox" onchange="updateProgress()"> 完了</label>
+    </div>
+    <div class="card-inner">
+      <div class="why-box">
+        <b>💡 なんでやるの？</b>
+        いま地図に入っている缶の位置は、配布資料のイラストから推測した【仮】の座標です。本物と数cm 違うだけで、<b>ロボットが缶にぶつかったり、円に乗れず 0点</b>になってしまいます。
+      </div>
+      <div class="spec-bar">
+        <span class="chip prio">最優先</span>
+        <span class="chip">🧰 巻尺・定規・スマホ</span>
+        <span class="chip">⏱ 約15分</span>
+        <span class="chip">🔁 12円 × 2か所 ＋ 写真2枚</span>
+      </div>
+      <div class="split full">
+        <figure class="fig-box">
+          <svg viewBox="0 0 800 425" role="img" aria-label="フィールド12個の円形シートの番号と測り方">
+            <!-- 黒テープ枠 -->
+            <rect x="34" y="34" width="732" height="356" fill="#1e293b" rx="4"/>
+            <!-- 白ベニヤ 180x90 (720x344) -->
+            <rect x="40" y="40" width="720" height="344" fill="#fefce8"/>
+            <!-- 原点と軸 -->
+            <circle cx="40" cy="40" r="7" fill="#e11d48"/>
+            <text x="52" y="25" font-size="13.5" font-weight="bold" fill="#be123c">原点 (0, 0) ＝ 左上のテープ内側の縁</text>
+            <line x1="450" y1="21" x2="588" y2="21" stroke="#2563eb" stroke-width="3" marker-end="url(#arr-blu)"/>
+            <text x="596" y="26" font-size="13" font-weight="bold" fill="#1d4ed8">x（右へ 0〜180cm）</text>
+            <line x1="16" y1="54" x2="16" y2="188" stroke="#2563eb" stroke-width="3" marker-end="url(#arr-blu)"/>
+            <text x="16" y="208" text-anchor="middle" font-size="13" font-weight="bold" fill="#1d4ed8">y</text>
+
+            <!-- 円形シート12個 -->
+            <g fill="#e2e8f0" stroke="#1e293b" stroke-width="2">
+              <circle cx="728" cy="212" r="26"/>
+              <circle cx="720" cy="348" r="26"/><circle cx="560" cy="348" r="26"/><circle cx="400" cy="348" r="26"/><circle cx="240" cy="348" r="26"/><circle cx="80" cy="348" r="26"/>
+              <circle cx="72" cy="212" r="26"/>
+              <circle cx="80" cy="76" r="26"/><circle cx="240" cy="76" r="26"/><circle cx="400" cy="76" r="26"/><circle cx="560" cy="76" r="26"/><circle cx="720" cy="76" r="26"/>
+            </g>
+            <g font-size="16" font-weight="bold" text-anchor="middle" fill="#0f172a">
+              <text x="728" y="218">1</text><text x="720" y="354">2</text><text x="560" y="354">3</text>
+              <text x="400" y="354">4</text><text x="240" y="354">5</text><text x="80" y="354">6</text>
+              <text x="72" y="218">7</text><text x="80" y="82">8</text><text x="240" y="82">9</text>
+              <text x="400" y="82">10</text><text x="560" y="82">11</text><text x="720" y="82">12</text>
+            </g>
+
+            <!-- スタート -->
+            <use href="#bot-top" transform="translate(400,212) rotate(90) scale(0.75)"/>
+            <text x="400" y="264" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1e40af">START (90,45) 右向き</text>
+
+            <!-- 番号の回り方 -->
+            <path d="M664,174 A36,36 0 0,1 672,248" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arr-gry)"/>
+            <text x="652" y="205" text-anchor="end" font-size="12" fill="#475569">1番は右の中央、</text>
+            <text x="652" y="222" text-anchor="end" font-size="12" fill="#475569">そこから時計回り</text>
+
+            <!-- 測り方例 2番 -->
+            <line x1="720" y1="348" x2="758" y2="348" stroke="#e11d48" stroke-width="2.6" marker-start="url(#arr-red)" marker-end="url(#arr-red)"/>
+            <line x1="720" y1="348" x2="720" y2="382" stroke="#e11d48" stroke-width="2.6" marker-start="url(#arr-red)" marker-end="url(#arr-red)"/>
+            <rect x="530" y="276" width="166" height="44" rx="6" fill="#fff1f2" stroke="#fda4af"/>
+            <text x="613" y="294" text-anchor="middle" font-size="12" font-weight="bold" fill="#be123c">例：2番の測り方</text>
+            <text x="613" y="311" text-anchor="middle" font-size="11.5" fill="#9f1239">右縁から□cm・下縁から□cm</text>
+
+            <!-- 測り方例 9番 -->
+            <line x1="240" y1="76" x2="240" y2="42" stroke="#e11d48" stroke-width="2.6" marker-start="url(#arr-red)" marker-end="url(#arr-red)"/>
+            <line x1="240" y1="76" x2="42" y2="76" stroke="#e11d48" stroke-width="2" stroke-dasharray="6,4" marker-start="url(#arr-red)" marker-end="url(#arr-red)"/>
+            <rect x="190" y="116" width="246" height="44" rx="6" fill="#fff1f2" stroke="#fda4af"/>
+            <text x="313" y="134" text-anchor="middle" font-size="12" font-weight="bold" fill="#be123c">例：9番＝上縁から□cm・左縁から□cm</text>
+            <text x="313" y="151" text-anchor="middle" font-size="11.5" fill="#9f1239">一番近い縁から測ると斜めにならず正確！</text>
+
+            <text x="400" y="414" text-anchor="middle" font-size="12.5" fill="#475569">※缶は置き直されることがあるので、床に固定された<b>円形シートの中心</b>を測ります。</text>
+          </svg>
+        </figure>
+      </div>
+      <div class="split">
+        <ol class="steps">
+          <li>12個の円形シートの中心を、<b>一番近い左右の縁</b>と<b>一番近い上下の縁</b>（黒テープの内側）から巻尺で測る。</li>
+          <li>右の小表（内寸・テープ幅・円直径・缶直径/高さ・床の段差）を測る。</li>
+          <li>スマホで<b>フィールド真上の全体写真1枚</b>と、<b>円形シートのツヤ・テープ外側が分かる写真1枚</b>を撮る。</li>
+        </ol>
+        <div class="tbl-wrap" style="margin-top:0">
+          <table>
+            <tr><th class="l">フィールド全体の寸法</th><th>仮の値</th><th>実測値</th></tr>
+            <tr><th class="l">内寸（横 × 縦）</th><td>180 × 90</td><td class="w"></td></tr>
+            <tr><th class="l">境界テープの幅</th><td>？</td><td class="w"></td></tr>
+            <tr><th class="l">円形シート直径 / ツヤ</th><td>14 cm</td><td class="opt">　　cm / ツヤ あり・なし</td></tr>
+            <tr><th class="l">缶の直径 ／ 高さ</th><td>6.5 / 13.5</td><td class="w">　　 / 　　 cm</td></tr>
+            <tr><th class="l">床の段差・テープ外側</th><td>なし</td><td class="w"></td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <div class="tbl-cap">表④ 円形シート12個の中心位置（測った方の縁「左・右」「上・下」に ○ を付けて数字を書く）</div>
+        <table>
+          <tr><th>番</th><th>仮 (x, y)</th><th>左右の縁から [cm]</th><th>上下の縁から [cm]</th><th style="border-left:3px solid #475569">番</th><th>仮 (x, y)</th><th>左右の縁から [cm]</th><th>上下の縁から [cm]</th></tr>
+          <tr><th>1</th><td>(172, 45)</td><td class="opt">左・右　　　　</td><td class="opt">上・下　　　　</td><th style="border-left:3px solid #475569">7</th><td>(8, 45)</td><td class="opt">左・右　　　　</td><td class="opt">上・下　　　　</td></tr>
+          <tr><th>2</th><td>(170, 81)</td><td class="opt">左・右　　　　</td><td class="opt">上・下　　　　</td><th style="border-left:3px solid #475569">8</th><td>(10, 9)</td><td class="opt">左・右　　　　</td><td class="opt">上・下　　　　</td></tr>
+          <tr><th>3</th><td>(130, 81)</td><td class="opt">左・右　　　　</td><td class="opt">上・下　　　　</td><th style="border-left:3px solid #475569">9</th><td>(50, 9)</td><td class="opt">左・右　　　　</td><td class="opt">上・下　　　　</td></tr>
+          <tr><th>4</th><td>(90, 81)</td><td class="opt">左・右　　　　</td><td class="opt">上・下　　　　</td><th style="border-left:3px solid #475569">10</th><td>(90, 9)</td><td class="opt">左・右　　　　</td><td class="opt">上・下　　　　</td></tr>
+          <tr><th>5</th><td>(50, 81)</td><td class="opt">左・右　　　　</td><td class="opt">上・下　　　　</td><th style="border-left:3px solid #475569">11</th><td>(130, 9)</td><td class="opt">左・右　　　　</td><td class="opt">上・下　　　　</td></tr>
+          <tr><th>6</th><td>(10, 81)</td><td class="opt">左・右　　　　</td><td class="opt">上・下　　　　</td><th style="border-left:3px solid #475569">12</th><td>(170, 9)</td><td class="opt">左・右　　　　</td><td class="opt">上・下　　　　</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== C. 車体ができたら ==================== -->
+  <div id="secC" class="sec-banner bg-car">
+    <h2>C. 車体ができたらやる（⑤ → ⑪ の順番厳守！）</h2>
+    <span class="sec-meta">約95分 ／ 専用スケッチを順に書き込むだけ</span>
+  </div>
+
+  <!-- カード⑤ -->
+  <section class="card" id="c5" data-track="5">
+    <div class="card-head th-car">
+      <span class="card-num">5</span>
+      <div class="card-title-wrap"><h3>基準シールを貼って、車体の寸法を写真＋8数字で残す</h3></div>
+      <label class="card-done-label noprint"><input type="checkbox" onchange="updateProgress()"> 完了</label>
+    </div>
+    <div class="card-inner">
+      <div class="why-box">
+        <b>💡 なんでやるの？</b>
+        ① <b>「車軸の中点（回転の中心）」</b>に緑の＋シールを貼っておくと、この先の測定すべてで基準がブレません。② フォトセンサの高さは <b>5〜10mm</b> を超えると急に黒が読めなくなるので、最初に高さを確かめます。
+      </div>
+      <div class="spec-bar">
+        <span class="chip prio">最優先</span>
+        <span class="chip">🧰 定規2本・スマホ・色シール</span>
+        <span class="chip">⏱ 約7分</span>
+        <span class="chip">🔁 写真2枚 ＋ 数字8個</span>
+      </div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 580 315" role="img" aria-label="車体の寸法と写真撮影のやり方">
+            <rect x="4" y="4" width="572" height="307" rx="8" fill="#fff" stroke="#e2e8f0"/>
+            <!-- 左：真上 -->
+            <text x="158" y="24" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0f172a">真上から（定規2本を置く）</text>
+            <rect x="52" y="274" width="208" height="16" fill="#fef9c3" stroke="#ca8a04"/>
+            <rect x="262" y="64" width="16" height="210" fill="#fef9c3" stroke="#ca8a04"/>
+            <use href="#bot-top" transform="translate(158,166) scale(1.75)"/>
+            <!-- フォト4隅 -->
+            <g fill="#0f172a"><rect x="130" y="98" width="9" height="7"/><rect x="177" y="98" width="9" height="7"/><rect x="130" y="227" width="9" height="7"/><rect x="177" y="227" width="9" height="7"/></g>
+            <!-- 寸法矢印 -->
+            <line x1="66" y1="166" x2="66" y2="70" stroke="#e11d48" stroke-width="2.4" marker-start="url(#arr-red)" marker-end="url(#arr-red)"/>
+            <text x="58" y="114" text-anchor="end" font-size="11.5" font-weight="bold" fill="#be123c">中心→</text>
+            <text x="58" y="130" text-anchor="end" font-size="11.5" font-weight="bold" fill="#be123c">前端</text>
+            <line x1="66" y1="166" x2="66" y2="262" stroke="#e11d48" stroke-width="2.4" marker-start="url(#arr-red)" marker-end="url(#arr-red)"/>
+            <text x="58" y="210" text-anchor="end" font-size="11.5" font-weight="bold" fill="#be123c">中心→</text>
+            <text x="58" y="226" text-anchor="end" font-size="11.5" font-weight="bold" fill="#be123c">後端</text>
+            <line x1="66" y1="166" x2="144" y2="166" stroke="#059669" stroke-width="1.6" stroke-dasharray="4,3"/>
+            <line x1="102" y1="48" x2="214" y2="48" stroke="#e11d48" stroke-width="2.4" marker-start="url(#arr-red)" marker-end="url(#arr-red)"/>
+            <text x="158" y="41" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#be123c">全幅（タイヤ込み）</text>
+            <text x="158" y="304" text-anchor="middle" font-size="11.5" fill="#92400e">定規が写るように真上から1枚撮る</text>
+
+            <!-- 右：真横 -->
+            <line x1="306" y1="24" x2="306" y2="296" stroke="#e2e8f0" stroke-width="1.5"/>
+            <text x="442" y="24" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#0f172a">真横から（高さを測る）</text>
+            <line x1="326" y1="248" x2="560" y2="248" stroke="#475569" stroke-width="3.5"/>
+            <rect x="348" y="188" width="180" height="20" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+            <circle cx="438" cy="224" r="22" fill="#1e293b"/>
+            <rect x="514" y="156" width="20" height="34" rx="2" fill="#fecdd3" stroke="#e11d48" stroke-width="1.6"/>
+            <text x="524" y="146" text-anchor="middle" font-size="11" font-weight="bold" fill="#be123c">距離センサ</text>
+            <rect x="358" y="208" width="12" height="18" fill="#0f172a"/>
+            <rect x="502" y="208" width="12" height="18" fill="#0f172a"/>
+            <!-- フォト高さ -->
+            <line x1="508" y1="227" x2="508" y2="246" stroke="#e11d48" stroke-width="2.4" marker-start="url(#arr-red)" marker-end="url(#arr-red)"/>
+            <line x1="502" y1="238" x2="452" y2="274" stroke="#e11d48" stroke-width="1.4"/>
+            <text x="330" y="286" font-size="12" font-weight="bold" fill="#be123c">フォトの高さ（目標 5〜10mm）</text>
+            <!-- 距離センサ高さ -->
+            <line x1="546" y1="173" x2="546" y2="246" stroke="#e11d48" stroke-width="2.4" marker-start="url(#arr-red)" marker-end="url(#arr-red)"/>
+            <text x="556" y="212" font-size="11.5" font-weight="bold" fill="#be123c">高</text>
+          </svg>
+        </figure>
+        <ol class="steps">
+          <li>左右タイヤの<b>軸の真ん中</b>の上面に <b>緑の「＋」シール</b>を貼る。動画で前後が分かるよう、前と後ろにも違う色のシールを貼る。</li>
+          <li>定規を縦・横に添えて、<b>真上から1枚</b>・<b>真横から1枚</b>スマホで撮る（細かい座標は写真からこちらで読み取ります！）。</li>
+          <li>下の表の 8数字だけ定規で測って記入する。</li>
+        </ol>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>中心→前端</th><th>中心→後端</th><th>全幅（タイヤ込）</th><th>フォトPF1</th><th>PF2</th><th>PB1</th><th>PB2</th><th>距離センサ高さ 前/後</th></tr>
+          <tr><td class="w"><span class="hint">　　cm</span></td><td class="w"><span class="hint">　　cm</span></td><td class="w"><span class="hint">　　cm</span></td><td class="w"><span class="hint">　mm</span></td><td class="w"><span class="hint">　mm</span></td><td class="w"><span class="hint">　mm</span></td><td class="w"><span class="hint">　mm</span></td><td class="w"><span class="hint">　 / 　 cm</span></td></tr>
+        </table>
+        <div class="hint">写真チェック：□ 真上　□ 真横 ／ 前シールの色（　　　） 後ろシールの色（　　　）</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- カード⑥ -->
+  <section class="card" id="c6" data-track="6">
+    <div class="card-head th-car">
+      <span class="card-num">6</span>
+      <div class="card-title-wrap"><h3>センサ一括確認（対応・白黒調整・光沢・誤検出）</h3></div>
+      <label class="card-done-label noprint"><input type="checkbox" onchange="updateProgress()"> 完了</label>
+    </div>
+    <div class="card-inner">
+      <div class="why-box">
+        <b>💡 なんでやるの？</b>
+        このモードは<b>モータもサーボも動かない安全モード</b>です。①配線取り違えの発見、②白と黒を見分ける半固定抵抗の調整、③ツヤのある黒い円を「白」と見誤らないかの確認、④何もないのに缶と勘違いしないかの4つを、<b>書き込み1回で一気に</b>片付けます。
+      </div>
+      <div class="spec-bar">
+        <span class="chip prio">最優先</span>
+        <span class="chip">💾 スケッチ: <code>robot_main</code></span>
+        <span class="chip">✏ 定数: <code>MODE = MODE_SENSOR</code>（初期値のまま）</span>
+        <span class="chip">⏱ 約15分</span>
+        <span class="chip">🔁 確認 6a・6b・6c（＋条件付き6d）</span>
+      </div>
+
+      <!-- 6a -->
+      <div class="sub-title">6a. どのフォトセンサがどの角？ ＆ 後ろ距離センサは動く？</div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 520 220" role="img" aria-label="フォトセンサを手で覆って対応確認">
+            <rect x="4" y="4" width="512" height="212" rx="8" fill="#fff" stroke="#e2e8f0"/>
+            <use href="#bot-top" transform="translate(118,112) scale(1.65)"/>
+            <g fill="#fff" stroke="#0f172a" stroke-width="2">
+              <circle cx="92" cy="48" r="9"/><circle cx="144" cy="48" r="9"/>
+              <circle cx="92" cy="176" r="9"/><circle cx="144" cy="176" r="9"/>
+            </g>
+            <text x="64" y="52" text-anchor="end" font-size="12" font-weight="bold">前左</text>
+            <text x="176" y="52" font-size="12" font-weight="bold">前右</text>
+            <text x="64" y="180" text-anchor="end" font-size="12" font-weight="bold">後左</text>
+            <text x="176" y="180" font-size="12" font-weight="bold">後右</text>
+            <!-- 指 -->
+            <ellipse cx="148" cy="40" rx="12" ry="20" fill="#fcd34d" stroke="#b45309" stroke-width="2" transform="rotate(-28 148 40)"/>
+            <text x="178" y="28" font-size="12" font-weight="bold" fill="#b45309">1個ずつ指で覆う</text>
+            <!-- シリアル -->
+            <rect x="242" y="44" width="260" height="106" rx="10" fill="#0f172a"/>
+            <text x="256" y="72" fill="#94a3b8" font-size="11.5">シリアルモニタの表示</text>
+            <text x="256" y="98" fill="#e2e8f0" font-family="Consolas,monospace" font-size="13">PF1:0 <tspan fill="#fbbf24" font-weight="bold">PF2:1</tspan> PB1:0 PB2:0</text>
+            <text x="256" y="120" fill="#e2e8f0" font-family="Consolas,monospace" font-size="13">dF:23.4 <tspan fill="#38bdf8" font-weight="bold">dB:12.0</tspan></text>
+            <text x="256" y="140" fill="#a7f3d0" font-size="11.5">→ 反応した角の名前を下に○</text>
+            <text x="244" y="176" font-size="12" fill="#334155">後ろ距離センサの前に手をかざし、</text>
+            <text x="244" y="194" font-size="12" fill="#334155"><b>dB の数字が変われば OK！</b></text>
+          </svg>
+        </figure>
+        <ol class="steps">
+          <li>フォトセンサを<b>1個ずつ指で覆い</b>、シリアルで <code>0→1</code>（または逆）に変わった名前と実際の角を対応づける。</li>
+          <li>後ろの距離センサの前に手をかざして、<code>dB:</code> の数字が変化することを確認する。</li>
+        </ol>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>シリアル表示</th><th>PF1</th><th>PF2</th><th>PB1</th><th>PB2</th><th>後ろ距離 <code>dB</code> 反応</th></tr>
+          <tr><th class="l">実際の角（○）</th><td class="opt">前左・前右・後左・後右</td><td class="opt">前左・前右・後左・後右</td><td class="opt">前左・前右・後左・後右</td><td class="opt">前左・前右・後左・後右</td><td class="opt">OK ・ だめ</td></tr>
+        </table>
+      </div>
+
+      <!-- 6b -->
+      <div class="sub-title">6b. 白＝0、黒＝1 に半固定抵抗を調整 ＆ 円形シートのツヤ確認</div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 520 215" role="img" aria-label="半固定抵抗の調整と光沢の白抜け確認">
+            <rect x="4" y="4" width="512" height="207" rx="8" fill="#fff" stroke="#e2e8f0"/>
+            <!-- 半固定抵抗 -->
+            <rect x="194" y="22" width="136" height="48" rx="8" fill="#f1f5f9" stroke="#64748b"/>
+            <circle cx="222" cy="46" r="12" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>
+            <line x1="214" y1="46" x2="230" y2="46" stroke="#fff" stroke-width="3"/>
+            <text x="242" y="42" font-size="11.5" font-weight="bold" fill="#0f172a">半固定抵抗4個</text>
+            <text x="242" y="58" font-size="11" fill="#475569">ドライバーで調整</text>
+            <!-- 3面 -->
+            <rect x="22" y="148" width="132" height="26" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="190" y="148" width="132" height="26" rx="3" fill="#0f172a"/>
+            <ellipse cx="426" cy="161" rx="76" ry="15" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+            <text x="88" y="196" text-anchor="middle" font-size="12.5" font-weight="bold">白い板</text>
+            <text x="256" y="196" text-anchor="middle" font-size="12.5" font-weight="bold">黒テープ</text>
+            <text x="426" y="196" text-anchor="middle" font-size="12.5" font-weight="bold">円形シート</text>
+            <text x="88" y="136" text-anchor="middle" font-size="22" font-weight="bold" fill="#059669">0</text>
+            <text x="256" y="136" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">1</text>
+            <text x="426" y="136" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">1</text>
+            <!-- なぞる -->
+            <path d="M366,144 Q426,112 486,144" fill="none" stroke="#2563eb" stroke-width="2.6" marker-end="url(#arr-blu)"/>
+            <text x="426" y="96" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1d4ed8">端から端までなぞる</text>
+            <text x="426" y="112" text-anchor="middle" font-size="11.5" fill="#1d4ed8">途中で 0 にならない？</text>
+            <text x="88" y="96" text-anchor="middle" font-size="11.5" fill="#475569">本番高さ 5〜10mm</text>
+          </svg>
+        </figure>
+        <div>
+          <ol class="steps">
+            <li>白い板と黒テープを交互に下に置き、<b>白＝0・黒＝1</b>で安定して切り替わる位置に4個の半固定抵抗を合わせる。</li>
+            <li>白い板・黒テープ・円形シートそれぞれで4個の表示を表に書く。</li>
+            <li>円形シートの上を<b>端から端までゆっくりなぞり</b>、ツヤの反射で一瞬でも 0 に戻らないか確認する。</li>
+          </ol>
+          <div class="callout warn">
+            <b>⚠️ 重要：</b>どうしても<b>白＝1・黒＝0（逆）</b>になるときは、表に「逆」と書いて <b>⑩（黒線停止）は中止して連絡</b>してください（⑩のスケッチが即停止して測れないため）。
+          </div>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>下に置いた物</th><th>PF1</th><th>PF2</th><th>PB1</th><th>PB2</th><th>メモ（照明・反応する縁の目安）</th></tr>
+          <tr><th class="l">白い板（できれば会場）</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+          <tr><th class="l">黒テープ</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+          <tr><th class="l">円形シート</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+          <tr><th class="l">なぞって 0 に戻った？</th><td colspan="4" class="opt">戻らなかった ・ 戻った（場所：　　　　　）</td><td class="opt">極性： 黒＝1 ・ 逆</td></tr>
+        </table>
+      </div>
+
+      <!-- 6c -->
+      <div class="sub-title">6c. 缶が無いのに「缶がある」と誤検出しないか</div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 520 220" role="img" aria-label="缶なしの誤検出チェック">
+            <rect x="14" y="16" width="492" height="188" fill="#1e293b" rx="4"/>
+            <rect x="20" y="22" width="480" height="176" fill="#fefce8"/>
+            <g stroke="#2563eb" stroke-width="2" marker-end="url(#arr-blu)">
+              <line x1="250" y1="110" x2="250" y2="58"/><line x1="250" y1="110" x2="286" y2="74"/>
+              <line x1="250" y1="110" x2="302" y2="110"/><line x1="250" y1="110" x2="286" y2="146"/>
+              <line x1="250" y1="110" x2="250" y2="162"/><line x1="250" y1="110" x2="214" y2="146"/>
+              <line x1="250" y1="110" x2="198" y2="110"/><line x1="250" y1="110" x2="214" y2="74"/>
+            </g>
+            <use href="#bot-top" transform="translate(250,110) scale(0.45)"/>
+            <text x="250" y="186" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d4ed8">中央：45°ずつ8向き</text>
+            <!-- 角 -->
+            <use href="#bot-top" transform="translate(460,56) rotate(45) scale(0.45)"/>
+            <g stroke="#e11d48" stroke-width="2" marker-end="url(#arr-red)">
+              <line x1="460" y1="56" x2="486" y2="30"/><line x1="460" y1="56" x2="490" y2="62"/><line x1="460" y1="56" x2="452" y2="26"/>
+            </g>
+            <text x="436" y="102" text-anchor="middle" font-size="12" font-weight="bold" fill="#be123c">角：外向き3向き</text>
+            <text x="108" y="54" text-anchor="middle" font-size="12" fill="#475569">缶は全部どける</text>
+            <path d="M84,126 A26,26 0 1,1 112,154" fill="none" stroke="#059669" stroke-width="2.5" marker-end="url(#arr-grn)"/>
+            <text x="98" y="180" text-anchor="middle" font-size="12" font-weight="bold" fill="#059669">車体ごと回す</text>
+          </svg>
+        </figure>
+        <div>
+          <ol class="steps">
+            <li>缶を全部どけて車体を<b>中央</b>に置き、<b>車体ごと</b>45°ずつ8向き回して <code>dF</code>・<code>dB</code> を見る。</li>
+            <li><b>角</b>に置いて外向き3向きも見る。<b>0.0 以外</b>が出たときだけ表に書く。</li>
+          </ol>
+          <div class="callout warn"><b>⚠️ 注意：</b>首を手で回すとサーボが壊れます。必ず<b>車体ごと</b>回してください。</div>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>場所</th><th>向き</th><th>dF</th><th>dB</th><th>何を読んだと思う？（枠・床・タイヤなど）</th></tr>
+          <tr><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+          <tr><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+          <tr><td colspan="5" class="opt l">□ 全部 0.0 だった（誤検出なし！）</td></tr>
+        </table>
+      </div>
+
+      <!-- 6d 条件付き -->
+      <div class="sub-title" style="border-left-color:#2563eb; background:#eff6ff;">6d. 【TA #2 が「交互往復OK」のときだけ】 2缶の間で前後が見えるか</div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 520 165" role="img" aria-label="2缶の間に入ったときの前後の距離測定">
+            <rect x="4" y="4" width="512" height="157" rx="8" fill="#fff" stroke="#e2e8f0"/>
+            <circle cx="64" cy="74" r="28" fill="#e2e8f0" stroke="#1e293b" stroke-width="2"/>
+            <use href="#can-top" transform="translate(64,74)"/>
+            <circle cx="456" cy="74" r="28" fill="#e2e8f0" stroke="#1e293b" stroke-width="2"/>
+            <use href="#can-top" transform="translate(456,74)"/>
+            <line x1="64" y1="132" x2="456" y2="132" stroke="#475569" stroke-width="2" marker-start="url(#arr-gry)" marker-end="url(#arr-gry)"/>
+            <text x="260" y="150" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#334155">缶の中心どうし 40cm</text>
+            <use href="#bot-top" transform="translate(260,74) rotate(90) scale(0.8)"/>
+            <text x="336" y="40" font-size="12.5" font-weight="bold" fill="#be123c">前 dF</text>
+            <text x="164" y="40" font-size="12.5" font-weight="bold" fill="#475569">後 dB</text>
+            <path d="M294,74 L388,74" stroke="#e11d48" stroke-width="2.2" stroke-dasharray="5,4" marker-end="url(#arr-red)"/>
+            <text x="342" y="108" text-anchor="middle" font-size="11.5" fill="#475569">② 前の円に乗るまで手で押す</text>
+          </svg>
+        </figure>
+        <ol class="steps">
+          <li>円形シートと缶を2組、中心間 <b>40cm</b> で置く。真ん中に車体を置いて <code>dF</code>・<code>dB</code> を2回読む。</li>
+          <li>前の円に乗るまで手で押し、その位置でも <code>dF</code>・<code>dB</code> を2回読む（ポケット往復が成り立つかの決め手！）。</li>
+        </ol>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>位置</th><th>dF 1回目</th><th>dF 2回目</th><th>dB 1回目</th><th>dB 2回目</th></tr>
+          <tr><th class="l">真ん中</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td></tr>
+          <tr><th class="l">前の円に乗った</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- カード⑦ -->
+  <section class="card" id="c7" data-track="7">
+    <div class="card-head th-car">
+      <span class="card-num">7</span>
+      <div class="card-title-wrap"><h3>首の「真正面」合わせ ＆ 電池駆動で電源が落ちないか</h3></div>
+      <label class="card-done-label noprint"><input type="checkbox" onchange="updateProgress()"> 完了</label>
+    </div>
+    <div class="card-inner">
+      <div class="why-box">
+        <b>💡 なんでやるの？</b>
+        ① サーボの羽根は組み付けるとギザ1山ぶん（十数°）ズレるため、<b>車体に載せた状態で真正面（<code>SERVO_CENTER</code>）</b>を決めます。② サーボを急に大きく振ると5V電源が瞬間的に下がり Arduino が再起動することがあるので、ここで必ず確かめます。
+      </div>
+      <div class="spec-bar">
+        <span class="chip prio">最優先</span>
+        <span class="chip">💾 前: <code>test_servo</code> ／ 後: <code>test_servo_rear</code></span>
+        <span class="chip">✏ 定数変更: <b>なし！（開いて書き込むだけ）</b></span>
+        <span class="chip">⏱ 約8分</span>
+        <span class="chip">🔁 前・後ろ 各1回</span>
+      </div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 540 306" role="img" aria-label="車体上のサーボ正面合わせと後ろ専用スケッチ">
+            <rect x="4" y="4" width="532" height="298" rx="8" fill="#fff" stroke="#e2e8f0"/>
+            <!-- 中心線テープ -->
+            <line x1="138" y1="292" x2="138" y2="18" stroke="#94a3b8" stroke-width="6"/>
+            <text x="148" y="286" font-size="11.5" fill="#475569">床の中心線テープ</text>
+            <use href="#bot-top" transform="translate(138,214) scale(1.3)"/>
+            <!-- ストロー OK/NG -->
+            <line x1="138" y1="142" x2="138" y2="46" stroke="#ea580c" stroke-width="5.5" stroke-linecap="round"/>
+            <text x="150" y="62" font-size="12.5" font-weight="bold" fill="#059669">◯ テープと平行</text>
+            <line x1="138" y1="142" x2="96" y2="56" stroke="#ea580c" stroke-width="3" stroke-dasharray="5,4"/>
+            <text x="54" y="54" font-size="12.5" font-weight="bold" fill="#e11d48">✕ 斜め</text>
+            <text x="150" y="114" font-size="11.5" fill="#c2410c">センサ前面にストロー</text>
+
+            <!-- シリアル手順 -->
+            <rect x="268" y="18" width="254" height="114" rx="10" fill="#0f172a"/>
+            <text x="282" y="42" fill="#94a3b8" font-size="11.5">シリアルに 2°ずつ入れる</text>
+            <text x="282" y="66" fill="#e2e8f0" font-family="Consolas,monospace" font-size="13">90 → 88 → 92 → 86 …</text>
+            <text x="282" y="92" fill="#fbbf24" font-family="Consolas,monospace" font-size="12.5">平行になった数字 ＝ 正面値</text>
+            <text x="282" y="116" fill="#38bdf8" font-family="Consolas,monospace" font-size="12.5">正面値+20 → 時計回りか確認</text>
+
+            <!-- 後ろ専用スケッチ案内 -->
+            <rect x="268" y="150" width="254" height="116" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+            <text x="282" y="176" font-size="12.5" font-weight="bold" fill="#065f46">書き換え不要！専用スケッチあり</text>
+            <text x="282" y="202" font-size="12" fill="#1e293b">前サーボ(D10)：<tspan font-family="Consolas,monospace" font-weight="bold" fill="#1d4ed8">test_servo</tspan></text>
+            <text x="282" y="228" font-size="12" fill="#1e293b">後サーボ(D9) ：<tspan font-family="Consolas,monospace" font-weight="bold" fill="#059669">test_servo_rear</tspan></text>
+            <text x="282" y="252" font-size="11.5" fill="#047857">→ 開いてそのまま書き込むだけ！</text>
+            <text x="268" y="286" font-size="11.5" fill="#64748b">※後ろは車体の後ろ側へテープを伸ばす</text>
+          </svg>
+        </figure>
+        <ol class="steps">
+          <li>床に中心線テープを貼り、車体をまっすぐ乗せ、前の距離センサの前面にストローを貼る。<code>test_servo</code> を書き込み、<span class="kbd">90</span> から <b>2°ずつ</b>入れてテープと平行になる数字（＝正面値）を探す。</li>
+          <li><b>正面値＋20</b> を入れ、上から見て時計回りか反時計回りかを記録する。</li>
+          <li><b>電池をつないだまま</b> <span class="kbd">10</span> と <span class="kbd">170</span> を交互に3回。起動メッセージが<b>再表示されたら電源が落ちた印</b>。後ろは専用スケッチ <code>test_servo_rear</code> を開いて書き込むだけで同じように実施！</li>
+        </ol>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>サーボ</th><th>正面値（平行になった数字）</th><th>正面値＋20 で動いた向き</th><th>電池で 10↔170 × 3回</th></tr>
+          <tr><th>前（D10）</th><td class="w"></td><td class="opt">時計回り ・ 反時計回り</td><td class="opt">落ちない ・ 落ちた</td></tr>
+          <tr><th>後ろ（D9）</th><td class="w"></td><td class="opt">時計回り ・ 反時計回り</td><td class="opt">落ちない ・ 落ちた</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- カード⑧ -->
+  <section class="card" id="c8" data-track="8">
+    <div class="card-head th-car">
+      <span class="card-num">8</span>
+      <div class="card-title-wrap"><h3>走る・回るの核心：<code>test_pulse</code> 1本で全部まとめて測る</h3></div>
+      <label class="card-done-label noprint"><input type="checkbox" onchange="updateProgress()"> 完了</label>
+    </div>
+    <div class="card-inner">
+      <div class="why-box">
+        <b>💡 なんでやるの？</b>
+        この測定が<b>一番大事</b>です！①左右モータの逆配線（<code>INVERT</code>）を直します。②<b>「1秒走った距離」と「2.5秒走った距離」の差</b>を取るだけで、手動ストップウォッチ（誤差5〜10%）を使わずに <b>0.3% 精度の本物の速さ</b>が求まります！③今の作戦は3分間に約7〜8回転もその場旋回するので、左右の回転精度もここで一緒に取ります。
+      </div>
+      <div class="spec-bar">
+        <span class="chip prio">最重要</span>
+        <span class="chip">💾 スケッチ: <code>test_pulse</code></span>
+        <span class="chip">✏ 8aで決めた <code>INVERT_L / R</code></span>
+        <span class="chip">⏱ 約30分</span>
+        <span class="chip">🔁 直進12走 ＋ 旋回6回</span>
+      </div>
+
+      <!-- 8a -->
+      <div class="sub-title">8a. タイヤの回る向き（INVERT決定）と動き出す最小の強さ</div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 540 268" role="img" aria-label="箱に載せてINVERTを確認し3ファイルに反映する図">
+            <rect x="4" y="4" width="532" height="260" rx="8" fill="#fff" stroke="#e2e8f0"/>
+            <!-- 箱の上の車 -->
+            <rect x="40" y="138" width="136" height="82" rx="4" fill="#fde68a" stroke="#b45309" stroke-width="2"/>
+            <text x="108" y="184" text-anchor="middle" font-size="14" font-weight="bold" fill="#92400e">箱</text>
+            <rect x="30" y="106" width="156" height="22" rx="5" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+            <circle cx="108" cy="130" r="20" fill="#1e293b"/>
+            <path d="M90,114 A22,22 0 0,1 126,114" fill="none" stroke="#059669" stroke-width="3" marker-end="url(#arr-grn)"/>
+            <text x="188" y="122" font-size="12.5" font-weight="bold" fill="#059669">前へ回る？</text>
+            <text x="108" y="96" text-anchor="middle" font-size="11.5" fill="#1d4ed8" font-weight="bold">前 →</text>
+            <text x="108" y="244" text-anchor="middle" font-size="11.5" fill="#475569">p150 → 500 で確認</text>
+
+            <!-- 3ファイル反映図 -->
+            <rect x="292" y="18" width="230" height="48" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+            <text x="407" y="38" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#92400e">決めた INVERT_L / R を</text>
+            <text x="407" y="56" text-anchor="middle" font-size="11.5" fill="#b45309">次の3ファイル全部に同じ値で入れる！</text>
+            <line x1="334" y1="68" x2="334" y2="96" stroke="#d97706" stroke-width="2" marker-end="url(#arr-gry)"/>
+            <line x1="407" y1="68" x2="407" y2="144" stroke="#d97706" stroke-width="2" marker-end="url(#arr-gry)"/>
+            <line x1="480" y1="68" x2="480" y2="192" stroke="#d97706" stroke-width="2" marker-end="url(#arr-gry)"/>
+            <rect x="282" y="100" width="114" height="32" rx="6" fill="#fff" stroke="#d97706" stroke-width="1.5"/>
+            <text x="339" y="120" text-anchor="middle" font-size="12" font-weight="bold">⑧ test_pulse</text>
+            <rect x="336" y="148" width="146" height="32" rx="6" fill="#fff" stroke="#d97706" stroke-width="1.5"/>
+            <text x="409" y="168" text-anchor="middle" font-size="12" font-weight="bold">⑨ test_cal_back40</text>
+            <rect x="402" y="196" width="124" height="32" rx="6" fill="#fff" stroke="#d97706" stroke-width="1.5"/>
+            <text x="464" y="216" text-anchor="middle" font-size="12" font-weight="bold">⑩ test_line_stop</text>
+            <text x="330" y="248" text-anchor="middle" font-size="11" fill="#64748b">※⑪ test_motor_noise は変えなくてOK</text>
+          </svg>
+        </figure>
+        <ol class="steps">
+          <li>車体を<b>箱に載せてタイヤを浮かせ</b>、<span class="kbd">p150</span> → <span class="kbd">500</span>。<b>後ろに回った側のタイヤ</b>の <code>INVERT_L</code>（左）か <code>INVERT_R</code>（右）を <code>true</code> にして書き込み直す。</li>
+          <li>床に置いて <span class="kbd">p100</span> → <span class="kbd">1000</span>。動かなければ <code>p110</code>、<code>p120</code>…と10ずつ上げて、動き出した数字を書く。</li>
+        </ol>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>左タイヤ（初期設定で）</th><th>右タイヤ（初期設定で）</th><th>床でまっすぐ動いた最小の p</th></tr>
+          <tr><td class="opt">前 ・ 後ろ（→ INVERT_L = true）</td><td class="opt">前 ・ 後ろ（→ INVERT_R = true）</td><td class="w"></td></tr>
+        </table>
+      </div>
+
+      <!-- 8b -->
+      <div class="sub-title">8b. まっすぐ走る（1秒と 2.5秒 の差分法：計12走）</div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 560 242" role="img" aria-label="直進1秒と2.5秒の距離と横ずれの測り方">
+            <rect x="4" y="4" width="552" height="234" rx="8" fill="#fff" stroke="#e2e8f0"/>
+            <!-- テープ -->
+            <line x1="20" y1="120" x2="544" y2="120" stroke="#94a3b8" stroke-width="5"/>
+            <text x="540" y="106" text-anchor="end" font-size="11.5" fill="#475569">床に 1.5m のまっすぐなテープ</text>
+            <!-- スタート線 -->
+            <line x1="82" y1="56" x2="82" y2="184" stroke="#0f172a" stroke-width="3"/>
+            <text x="82" y="202" text-anchor="middle" font-size="12" font-weight="bold">スタート線</text>
+            <text x="82" y="218" text-anchor="middle" font-size="11" fill="#059669">緑シールを合わせる</text>
+            <use href="#bot-top" transform="translate(82,120) rotate(90) scale(0.72)" opacity="0.35"/>
+            <!-- 停止位置 -->
+            <use href="#bot-top" transform="translate(396,134) rotate(97) scale(0.72)"/>
+            <rect x="392" y="152" width="10" height="30" fill="#fde047" stroke="#ca8a04"/>
+            <text x="397" y="198" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#a16207">マステで印</text>
+            <!-- 距離矢印 -->
+            <line x1="84" y1="42" x2="394" y2="42" stroke="#e11d48" stroke-width="2.6" marker-start="url(#arr-red)" marker-end="url(#arr-red)"/>
+            <text x="240" y="32" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#be123c">進んだ距離（緑シール → 緑シール）</text>
+            <!-- 横ずれ・向き -->
+            <line x1="464" y1="120" x2="464" y2="134" stroke="#059669" stroke-width="3"/>
+            <line x1="396" y1="134" x2="472" y2="134" stroke="#059669" stroke-width="1.2" stroke-dasharray="3,3"/>
+            <text x="456" y="168" font-size="11.5" font-weight="bold" fill="#059669">横ずれ(右＋)</text>
+            <text x="456" y="186" font-size="11.5" font-weight="bold" fill="#059669">向き(時計＋)</text>
+            <text x="280" y="232" text-anchor="middle" font-size="11.5" fill="#64748b">※横ずれと向き（分度器）は 2500（2.5秒）の回だけでOK！</text>
+          </svg>
+        </figure>
+        <div>
+          <ol class="steps">
+            <li>緑シールをスタート線に合わせ、<span class="kbd">p100</span> → <span class="kbd">1000</span> を2回、<span class="kbd">2500</span> を2回。</li>
+            <li>止まるたびに緑シールの横にマステで印を付け、<code>2500</code> の回だけ横ずれと向き（分度器）も測る。</li>
+            <li><span class="kbd">p150</span>・<span class="kbd">p200</span> でも同じ（最後にまとめて巻尺で測ると速い！）。</li>
+          </ol>
+          <div class="callout retry">
+            <b>🔁 3回目ルール：</b>2回の距離の差が <b>1000 は 1cm 以上</b>、<b>2500 は 2cm 以上</b>開いたときだけ 3回目をやる（揃っていれば2回で終わり！）。
+          </div>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th rowspan="2">PWM</th><th colspan="3">1000（1秒）距離 [cm]</th><th colspan="3">2500（2.5秒）距離 [cm]</th><th colspan="2">2500 横ずれ[cm]</th><th colspan="2">2500 向き[°]</th></tr>
+          <tr><th>1回</th><th>2回</th><th>(3回)</th><th>1回</th><th>2回</th><th>(3回)</th><th>1回</th><th>2回</th><th>1回</th><th>2回</th></tr>
+          <tr><th>p100</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td></tr>
+          <tr><th>p150</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td></tr>
+          <tr><th>p200</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td></tr>
+        </table>
+      </div>
+
+      <!-- 8c -->
+      <div class="sub-title">8c. その場旋回（左右を逆回転でくるっと回る：計6回）</div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 530 255" role="img" aria-label="十字テープ上でのその場旋回の測り方">
+            <rect x="4" y="4" width="522" height="247" rx="8" fill="#fff" stroke="#e2e8f0"/>
+            <line x1="146" y1="20" x2="146" y2="232" stroke="#94a3b8" stroke-width="6"/>
+            <line x1="34" y1="126" x2="258" y2="126" stroke="#94a3b8" stroke-width="6"/>
+            <use href="#bot-top" transform="translate(146,126) rotate(32) scale(1.05)"/>
+            <line x1="146" y1="126" x2="196" y2="46" stroke="#ea580c" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M146,42 A84,84 0 0,1 190,54" fill="none" stroke="#059669" stroke-width="3" marker-end="url(#arr-grn)"/>
+            <text x="196" y="40" font-size="12" font-weight="bold" fill="#059669">行きすぎ ＝ ＋</text>
+            <path d="M62,126 A84,84 0 0,1 146,42" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arr-blu)"/>
+            <text x="34" y="64" font-size="11.5" font-weight="bold" fill="#1d4ed8">r＝時計回り</text>
+            <text x="34" y="80" font-size="11.5" fill="#475569">l＝反時計回り</text>
+            <text x="146" y="246" text-anchor="middle" font-size="11.5" fill="#475569">十字の交点に緑シールを合わせて置く</text>
+
+            <!-- 読み方 -->
+            <rect x="292" y="34" width="220" height="170" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+            <text x="402" y="60" text-anchor="middle" font-size="13.5" font-weight="bold">角度の読み方</text>
+            <text x="308" y="88" font-size="12.5">① 目で何周したか数える</text>
+            <text x="308" y="114" font-size="12.5">② 残りの角度を分度器で読む</text>
+            <rect x="308" y="130" width="188" height="32" rx="6" fill="#fff1f2" stroke="#fda4af"/>
+            <text x="402" y="151" text-anchor="middle" font-family="Consolas,monospace" font-size="13" font-weight="bold" fill="#be123c">例：1周 ＋ 90°</text>
+            <text x="308" y="186" font-size="11.5" fill="#64748b">※緑シールが交点から動いた</text>
+            <text x="308" y="200" font-size="11.5" fill="#64748b">　距離 [cm] も一緒にメモ！</text>
+          </svg>
+        </figure>
+        <div>
+          <ol class="steps">
+            <li>床に<b>十字テープ</b>を貼り、緑シールを交点に、前を十字の線に合わせる（前にストローを貼ると角度が読みやすい）。</li>
+            <li>下の表の上から順にコマンドを入れ（毎回交点に置き直す）、<b>何周＋何度</b>と<b>中心のずれ [cm]</b> を書く。</li>
+          </ol>
+          <div class="callout warn"><b>⚠️ つまずき注意：</b>旋回中に USB ケーブルが巻き付くと角度が大きくズレます。たるませて上から持ってついていき、巻き付いたらその回だけやり直し！</div>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th class="l">入れるコマンド（上から順）</th><th>周</th><th>＋度 [°]</th><th>中心ずれ [cm]</th><th>(おかしい時の2回目)</th><th>メモ</th></tr>
+          <tr><th class="l"><code>p150</code> → <code>r1000</code>（右 1秒）</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+          <tr><th class="l"><code>r2000</code>（右 2秒）</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+          <tr><th class="l"><code>l1000</code>（左 1秒）</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+          <tr><th class="l"><code>l2000</code>（左 2秒）</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+          <tr><th class="l"><code>p110</code> → <code>r2000</code>（減速右）</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="wl"><span class="hint">動かなければ「不動」</span></td></tr>
+          <tr><th class="l"><code>l2000</code>（減速左）</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="wl"><span class="hint">動かなければ「不動」</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- カード⑨ -->
+  <section class="card" id="c9" data-track="9">
+    <div class="card-head th-car">
+      <span class="card-num">9</span>
+      <div class="card-title-wrap"><h3>後ろに下がる：40cm 行って戻るテスト（3回）</h3></div>
+      <label class="card-done-label noprint"><input type="checkbox" onchange="updateProgress()"> 完了</label>
+    </div>
+    <div class="card-inner">
+      <div class="why-box">
+        <b>💡 なんでやるの？</b>
+        <code>test_pulse</code> には後退コマンドがありません。本番のロボットは缶を取ったあとに必ず後ろへ下がる（BACKOFF）ため、<b>前進と後退で速さや曲がり方にクセの違いがないか</b>を測ります。本番 <code>robot_main</code> と同じ動きの<b>専用スケッチ（<code>test_cal_back40</code>）を用意済み</b>なので、本番コードの書き換えは不要です！
+      </div>
+      <div class="spec-bar">
+        <span class="chip prio">最優先</span>
+        <span class="chip">💾 専用スケッチ: <code>test_cal_back40</code></span>
+        <span class="chip">✏ 変更: <b>先頭の <code>INVERT_L / R</code> だけ</b>（40cm・PWM150は設定済み！）</span>
+        <span class="chip">⏱ 約10分</span>
+        <span class="chip">🔁 3回往復（<code>g</code> を押すだけ）</span>
+      </div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 560 278" role="img" aria-label="専用スケッチtest_cal_back40で前進後退を測る図">
+            <rect x="4" y="4" width="552" height="270" rx="8" fill="#fff" stroke="#e2e8f0"/>
+            <!-- 専用スケッチ案内ボックス -->
+            <rect x="14" y="14" width="248" height="128" rx="10" fill="#0f172a"/>
+            <text x="26" y="36" fill="#34d399" font-size="11.5" font-weight="bold">★ 40cm・PWM150 は最初から設定済み</text>
+            <text x="26" y="58" fill="#94a3b8" font-size="11">一番上の2行だけ ⑧ の値に合わせる：</text>
+            <g font-family="Consolas,monospace" font-size="12.5" fill="#e2e8f0">
+              <text x="26" y="82">INVERT_L = <tspan fill="#38bdf8" font-weight="bold">⑧の値</tspan>;</text>
+              <text x="26" y="102">INVERT_R = <tspan fill="#38bdf8" font-weight="bold">⑧の値</tspan>;</text>
+            </g>
+            <text x="26" y="128" fill="#fbbf24" font-family="Consolas,monospace" font-size="12">実行：g → Enter（何回でもOK）</text>
+            <!-- 時系列 -->
+            <g font-size="11.5" font-weight="bold">
+              <rect x="278" y="24" width="58" height="30" rx="6" fill="#e2e8f0"/><text x="307" y="43" text-anchor="middle">2秒待つ</text>
+              <rect x="342" y="24" width="56" height="30" rx="6" fill="#bfdbfe"/><text x="370" y="43" text-anchor="middle" fill="#1e40af">前進</text>
+              <rect x="404" y="24" width="74" height="30" rx="6" fill="#fde047"/><text x="441" y="43" text-anchor="middle" fill="#854d0e">3秒止まる</text>
+              <rect x="484" y="24" width="60" height="30" rx="6" fill="#fecdd3"/><text x="514" y="43" text-anchor="middle" fill="#9f1239">後退</text>
+              <text x="441" y="72" text-anchor="middle" fill="#b45309">↑この間に印！</text>
+            </g>
+            <!-- 走路 -->
+            <line x1="22" y1="208" x2="544" y2="208" stroke="#94a3b8" stroke-width="5"/>
+            <line x1="88" y1="158" x2="88" y2="254" stroke="#0f172a" stroke-width="3"/>
+            <text x="88" y="268" text-anchor="middle" font-size="11.5" font-weight="bold">スタート線</text>
+            <use href="#bot-top" transform="translate(104,210) rotate(90) scale(0.58)"/>
+            <use href="#bot-top" transform="translate(414,208) rotate(90) scale(0.58)" opacity="0.4"/>
+            <rect x="410" y="224" width="9" height="24" fill="#fde047" stroke="#ca8a04"/>
+            <line x1="90" y1="170" x2="412" y2="170" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arr-blu)"/>
+            <text x="250" y="162" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d4ed8">① 前進した距離</text>
+            <line x1="412" y1="244" x2="106" y2="244" stroke="#e11d48" stroke-width="2.5" marker-end="url(#arr-red)"/>
+            <text x="258" y="262" text-anchor="middle" font-size="12" font-weight="bold" fill="#be123c">② 後退した距離</text>
+            <text x="150" y="194" font-size="11.5" font-weight="bold" fill="#059669">③ 戻った位置の差</text>
+          </svg>
+        </figure>
+        <ol class="steps">
+          <li><code>firmware/tests/test_cal_back40/test_cal_back40.ino</code> を開き、先頭の <code>INVERT_L / R</code> だけ⑧の値に合わせて書き込む（他は全部設定済み！）。</li>
+          <li>緑シールをスタート線に合わせ、シリアルで <span class="kbd">g</span> → <span class="kbd">Enter</span>。<b>3秒止まっている間</b>に緑シールの位置にマステで印、後退して止まった所にも印。</li>
+          <li>①前進距離 ②後退距離 ③スタート線との差（前＋）・横ずれ（右＋）と、シリアルの <code>odo dist=</code>（2行）を写す。2〜3回目も置き直して <span class="kbd">g</span> → <span class="kbd">Enter</span> するだけ！</li>
+        </ol>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>回</th><th>① 前進 [cm]</th><th>② 後退 [cm]</th><th>③ スタート線との差[cm]（前＋）</th><th>戻った横ずれ[cm]（右＋）</th><th>odo dist（1行目）</th><th>odo dist（2行目）</th></tr>
+          <tr><th>1</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td></tr>
+          <tr><th>2</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td></tr>
+          <tr><th>3</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td><td class="w"></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- カード⑩ -->
+  <section class="card" id="c10" data-track="10">
+    <div class="card-head th-car">
+      <span class="card-num">10</span>
+      <div class="card-title-wrap"><h3>黒い線を見てから、どこで止まる？（ブレーキ滑りの確定）</h3></div>
+      <label class="card-done-label noprint"><input type="checkbox" onchange="updateProgress()"> 完了</label>
+    </div>
+    <div class="card-inner">
+      <div class="why-box">
+        <b>💡 なんでやるの？</b>
+        ロボットは黒テープ（境界や円）を踏んでからブレーキをかけますが、勢いで数cm 滑ります。<b>「何cm 滑るか」がそのまま場外ギリギリの安全設計と、缶にぶつからず止まる距離</b>に直結します。
+      </div>
+      <div class="spec-bar">
+        <span class="chip prio">最優先</span>
+        <span class="chip">💾 スケッチ: <code>test_line_stop</code></span>
+        <span class="chip">✏ <code>INVERT_L / R</code>（⑧の値）</span>
+        <span class="chip">⏱ 約10分</span>
+        <span class="chip">🔁 PWM 130・200 × 各3回</span>
+      </div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 560 236" role="img" aria-label="黒線停止位置の測り方">
+            <rect x="4" y="4" width="552" height="228" rx="8" fill="#fff" stroke="#e2e8f0"/>
+            <rect x="20" y="34" width="520" height="150" fill="#f8fafc" stroke="#cbd5e1"/>
+            <text x="32" y="56" font-size="12" fill="#64748b">白い板</text>
+            <rect x="392" y="34" width="44" height="150" fill="#0f172a"/>
+            <text x="414" y="25" text-anchor="middle" font-size="12.5" font-weight="bold">黒テープ</text>
+            <line x1="392" y1="28" x2="392" y2="196" stroke="#e11d48" stroke-width="2" stroke-dasharray="4,3"/>
+            <text x="392" y="212" text-anchor="middle" font-size="12" font-weight="bold" fill="#be123c">手前の縁 ＝ 0</text>
+            <!-- スタート -->
+            <use href="#bot-top" transform="translate(88,109) rotate(90) scale(0.68)" opacity="0.35"/>
+            <line x1="126" y1="158" x2="388" y2="158" stroke="#475569" stroke-width="1.8" marker-start="url(#arr-gry)" marker-end="url(#arr-gry)"/>
+            <text x="256" y="174" text-anchor="middle" font-size="11.5" fill="#334155">約30cm 手前からまっすぐ</text>
+            <!-- 停止 -->
+            <use href="#bot-top" transform="translate(334,109) rotate(90) scale(0.68)"/>
+            <rect x="392" y="90" width="9" height="10" fill="#fbbf24" stroke="#b45309"/>
+            <rect x="392" y="118" width="9" height="10" fill="#fbbf24" stroke="#b45309"/>
+            <line x1="392" y1="74" x2="404" y2="74" stroke="#059669" stroke-width="3.5"/>
+            <text x="444" y="76" font-size="12" font-weight="bold" fill="#059669">前のフォトセンサが</text>
+            <text x="444" y="94" font-size="12" font-weight="bold" fill="#059669">縁から何cm先か</text>
+            <text x="444" y="112" font-size="11.5" fill="#047857">（中＝＋ / 手前＝−）</text>
+          </svg>
+        </figure>
+        <div>
+          <ol class="steps">
+            <li><code>INVERT_L/R</code> を⑧の値にして書き込み、車体を黒テープの <b>30cm 手前</b>にまっすぐ置く。</li>
+            <li><span class="kbd">130</span> → <span class="kbd">g</span>（2秒後に走り黒で停止）。<b>前のフォトセンサ</b>が黒テープ手前の縁から何cm 先にあるかを測る。3回。</li>
+            <li><span class="kbd">200</span> に変えて同じく 3回。</li>
+          </ol>
+          <div class="callout warn"><b>⚠️ 中止条件：</b>⑥b で極性が「逆（白＝1）」だった場合は<b>やらずに連絡</b>してください。USB はたるませてついていく！</div>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>PWM</th><th>1回目 [cm]</th><th>2回目 [cm]</th><th>3回目 [cm]</th><th>シリアル「黒で停止 ○○ms」</th></tr>
+          <tr><th>130</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+          <tr><th>200</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- カード⑪ -->
+  <section class="card" id="c11" data-track="11">
+    <div class="card-head th-car">
+      <span class="card-num">11</span>
+      <div class="card-title-wrap"><h3>モータを回すと、距離センサの読みが乱れる？</h3></div>
+      <label class="card-done-label noprint"><input type="checkbox" onchange="updateProgress()"> 完了</label>
+    </div>
+    <div class="card-inner">
+      <div class="why-box">
+        <b>💡 なんでやるの？</b>
+        DC モータが回ると電気的なノイズが出て、距離センサが<b>実際は 30cm 先なのに「3cm！」と誤認して途中で止まってしまう</b>ことがあります。先にこの症状が出るか 5分で確認しておきます。
+      </div>
+      <div class="spec-bar">
+        <span class="chip">💾 スケッチ: <code>test_motor_noise</code></span>
+        <span class="chip">✏ 定数変更: なし</span>
+        <span class="chip">⏱ 約5分</span>
+        <span class="chip">🔁 3条件 × 1回</span>
+      </div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 520 198" role="img" aria-label="タイヤを浮かせてモータノイズを測る図">
+            <rect x="4" y="4" width="512" height="190" rx="8" fill="#fff" stroke="#e2e8f0"/>
+            <rect x="36" y="108" width="136" height="72" rx="4" fill="#fde68a" stroke="#b45309" stroke-width="2"/>
+            <text x="104" y="150" text-anchor="middle" font-size="14" font-weight="bold" fill="#92400e">箱</text>
+            <rect x="28" y="76" width="152" height="22" rx="5" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+            <circle cx="104" cy="100" r="19" fill="#1e293b"/>
+            <path d="M86,86 A20,20 0 0,1 122,86" fill="none" stroke="#059669" stroke-width="3" marker-end="url(#arr-grn)"/>
+            <rect x="180" y="58" width="14" height="28" rx="2" fill="#fecdd3" stroke="#e11d48" stroke-width="1.6"/>
+            <line x1="196" y1="72" x2="416" y2="72" stroke="#e11d48" stroke-width="2.5" marker-start="url(#arr-red)" marker-end="url(#arr-red)"/>
+            <text x="306" y="62" text-anchor="middle" font-size="13" font-weight="bold" fill="#be123c">正面 30cm</text>
+            <rect x="420" y="28" width="38" height="84" rx="7" fill="#fde68a" stroke="#b45309" stroke-width="2"/>
+            <text x="439" y="76" text-anchor="middle" font-size="13" font-weight="bold" fill="#92400e">缶</text>
+            <rect x="218" y="106" width="166" height="74" rx="8" fill="#0f172a"/>
+            <g font-family="Consolas,monospace" font-size="12.5" fill="#e2e8f0">
+              <text x="234" y="128">0 → m</text>
+              <text x="234" y="148">150 → m</text>
+              <text x="234" y="168">230 → m → <tspan fill="#fbbf24">0(停止)</tspan></text>
+            </g>
+          </svg>
+        </figure>
+        <ol class="steps">
+          <li>車体を<b>箱に載せてタイヤを浮かせ</b>、前の距離センサの正面 30cm に缶を置く（できれば電池で）。</li>
+          <li><span class="kbd">0</span> → <span class="kbd">m</span>、<span class="kbd">150</span> → <span class="kbd">m</span>、<span class="kbd">230</span> → <span class="kbd">m</span> を順に入れる（最後に <span class="kbd">0</span> で停止）。</li>
+          <li>それぞれ 10個の数字の「最小〜最大」を書き、急に近い値が出なかったかチェックする。</li>
+        </ol>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>PWM</th><th>0（停止中）</th><th>150</th><th>230</th><th>急に近い誤読（数cm）が出た？</th></tr>
+          <tr><th class="l">最小 〜 最大 [cm]</th><td class="w"></td><td class="w"></td><td class="w"></td><td class="opt">なし ・ あり</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 中間送信バナー ==================== -->
+  <div class="callout send">
+    <b>🚀 ここでいったんデータを送ってください！（0・①〜⑪）</b><br>
+    いただいた実測値でシミュレータを作り直し、<b>あなたの機体にピッタリ合わせた較正済み <code>robot_main.ino</code></b> をお返しします。<br>
+    この先の D（⑫⑬）は、その較正済みプログラムを書き込んでから行います！
+  </div>
+
+  <!-- ==================== D. 較正後 ==================== -->
+  <div id="secD" class="sec-banner bg-test">
+    <h2>D. 較正済みを入れて会場で答え合わせ</h2>
+    <span class="sec-meta">カード ⑫⑬ ／ 約25分 ／ 本番直前チェック</span>
+  </div>
+
+  <!-- カード⑫ -->
+  <section class="card" id="c12" data-track="12">
+    <div class="card-head th-test">
+      <span class="card-num">12</span>
+      <div class="card-title-wrap"><h3>1個目の缶にちゃんと寄って止まる？（5回）</h3></div>
+      <label class="card-done-label noprint"><input type="checkbox" onchange="updateProgress()"> 完了</label>
+    </div>
+    <div class="card-inner">
+      <div class="why-box">
+        <b>💡 なんでやるの？</b>
+        いきなり缶12個を並べる前に、1個だけで<b>「見つける → 向く → 寄る → 円の上でピタッと止まって鳴らす」</b>が何回中何回成功するかを確かめます。ズレがあれば本番3分の前にすぐ直せます！
+      </div>
+      <div class="spec-bar">
+        <span class="chip prio">最優先</span>
+        <span class="chip">💾 スケッチ: <code>較正済み robot_main</code>（<code>MODE_RUN</code>）</span>
+        <span class="chip">⏱ 約15分</span>
+        <span class="chip">🔁 5回</span>
+      </div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 560 230" role="img" aria-label="1個目の缶に寄って止まる位置の測定図">
+            <rect x="14" y="14" width="532" height="202" fill="#1e293b" rx="4"/>
+            <rect x="20" y="20" width="520" height="190" fill="#fefce8"/>
+            <use href="#bot-top" transform="translate(176,115) rotate(90) scale(0.75)" opacity="0.35"/>
+            <text x="176" y="176" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e40af">START (90,45) 右向き</text>
+            <circle cx="468" cy="115" r="38" fill="#e2e8f0" stroke="#1e293b" stroke-width="2"/>
+            <use href="#can-top" transform="translate(468,115) scale(1.2)"/>
+            <text x="468" y="176" text-anchor="middle" font-size="13" font-weight="bold">1番の缶</text>
+            <use href="#bot-top" transform="translate(366,118) rotate(90) scale(0.75)"/>
+            <line x1="216" y1="115" x2="318" y2="115" stroke="#2563eb" stroke-width="2.4" stroke-dasharray="6,4" marker-end="url(#arr-blu)"/>
+            <line x1="366" y1="62" x2="468" y2="62" stroke="#e11d48" stroke-width="2.6" marker-start="url(#arr-red)" marker-end="url(#arr-red)"/>
+            <line x1="366" y1="56" x2="366" y2="108" stroke="#e11d48" stroke-width="1.2" stroke-dasharray="3,3"/>
+            <line x1="468" y1="56" x2="468" y2="96" stroke="#e11d48" stroke-width="1.2" stroke-dasharray="3,3"/>
+            <text x="417" y="50" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#be123c">緑シール 〜 缶の中心</text>
+            <rect x="34" y="34" width="144" height="44" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+            <text x="106" y="53" text-anchor="middle" font-size="12" font-weight="bold" fill="#065f46">ブザーが鳴ったら</text>
+            <text x="106" y="70" text-anchor="middle" font-size="12" font-weight="bold" fill="#065f46">すぐ電源 OFF！</text>
+          </svg>
+        </figure>
+        <div>
+          <ol class="steps">
+            <li>1番の位置だけに円形シートと缶を置き、車体を中央 (90,45) に右向きで置いて電源 ON。</li>
+            <li>止まって<b>ブザーが鳴ったらすぐ電源を切る</b>（次の缶へ行かせないため）。</li>
+            <li>円に乗ったか・缶に触れたか・<b>緑シール〜缶の中心 [cm]</b>・横ずれ（右＋）を測る。5回。</li>
+          </ol>
+          <div class="callout warn"><b>⚠️ 気づきメモ：</b>円に乗っているのにブザーが鳴らない場合は、円形シートのツヤ反射が原因の可能性大。そのままメモに書いてください。</div>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>回</th><th>円に乗った</th><th>缶に触れた</th><th>緑シール〜缶中心 [cm]</th><th>横ずれ [cm]（右＋）</th><th>メモ</th></tr>
+          <tr><th>1</th><td class="opt">○ ・ ×</td><td class="opt">○ ・ ×</td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+          <tr><th>2</th><td class="opt">○ ・ ×</td><td class="opt">○ ・ ×</td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+          <tr><th>3</th><td class="opt">○ ・ ×</td><td class="opt">○ ・ ×</td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+          <tr><th>4</th><td class="opt">○ ・ ×</td><td class="opt">○ ・ ×</td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+          <tr><th>5</th><td class="opt">○ ・ ×</td><td class="opt">○ ・ ×</td><td class="w"></td><td class="w"></td><td class="wl"></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- カード⑬ -->
+  <section class="card" id="c13" data-track="13">
+    <div class="card-head th-test">
+      <span class="card-num">13</span>
+      <div class="card-title-wrap"><h3>本番と同じ3分間通し走行（真上スマホ動画＋電源・発熱チェック）</h3></div>
+      <label class="card-done-label noprint"><input type="checkbox" onchange="updateProgress()"> 完了</label>
+    </div>
+    <div class="card-inner">
+      <div class="why-box">
+        <b>💡 なんでやるの？</b>
+        ① 3分走行中は USB ログが取れないため、<b>真上からのスマホ動画がシミュレータの軌跡と答え合わせできる唯一の証拠</b>になります。② 3分走り続けた直後にレギュレータが熱くなりすぎていないか・3.3V/5V が落ちていないかを確かめ、本番の途中停止を防ぎます。
+      </div>
+      <div class="spec-bar">
+        <span class="chip prio">最優先</span>
+        <span class="chip">💾 スケッチ: <code>較正済み robot_main</code></span>
+        <span class="chip cond">TA #3 OK なら、お返しする「後ろあり版」でもう1回（書き換え不要）</span>
+        <span class="chip">⏱ 約10分</span>
+        <span class="chip">🔁 1回（＋1回）</span>
+      </div>
+      <div class="split">
+        <figure class="fig-box">
+          <svg viewBox="0 0 560 264" role="img" aria-label="フィールド四隅を入れて真上からスマホ動画を撮る図">
+            <rect x="4" y="4" width="552" height="256" rx="8" fill="#fff" stroke="#e2e8f0"/>
+            <!-- スマホ -->
+            <rect x="246" y="12" width="68" height="34" rx="7" fill="#0f172a"/>
+            <circle cx="280" cy="29" r="7" fill="#38bdf8"/>
+            <text x="326" y="34" font-size="12.5" font-weight="bold" fill="#0f172a">スマホ（真上・高い位置から）</text>
+            <path d="M254,46 L38,104 M306,46 L522,104" stroke="#60a5fa" stroke-width="1.6" stroke-dasharray="6,4"/>
+            <!-- フィールド -->
+            <rect x="34" y="98" width="492" height="140" fill="#1e293b" rx="4"/>
+            <rect x="40" y="104" width="480" height="128" fill="#fefce8"/>
+            <g fill="#fde68a" stroke="#b45309" stroke-width="1.5">
+              <circle cx="502" cy="168" r="8"/><circle cx="496" cy="218" r="8"/><circle cx="412" cy="218" r="8"/>
+              <circle cx="328" cy="218" r="8"/><circle cx="244" cy="218" r="8"/><circle cx="64" cy="218" r="8"/>
+              <circle cx="58" cy="168" r="8"/><circle cx="64" cy="118" r="8"/><circle cx="148" cy="118" r="8"/>
+              <circle cx="232" cy="118" r="8"/><circle cx="328" cy="118" r="8"/><circle cx="496" cy="118" r="8"/>
+            </g>
+            <use href="#bot-top" transform="translate(280,168) rotate(90) scale(0.48)"/>
+            <!-- 四隅 -->
+            <g fill="#e11d48"><circle cx="40" cy="104" r="6"/><circle cx="520" cy="104" r="6"/><circle cx="40" cy="232" r="6"/><circle cx="520" cy="232" r="6"/></g>
+            <text x="280" y="254" text-anchor="middle" font-size="12" font-weight="bold" fill="#be123c">フィールドの四隅（赤点）が全部画面に入るように撮る！</text>
+          </svg>
+        </figure>
+        <div>
+          <ol class="steps">
+            <li>缶12個と円形シートを本番どおりに置き、車体を中央 (90,45) に右向きで置く。</li>
+            <li><b>スマホ録画 ON → 車体の電源 ON</b>。3分で終了（場外に出たら即止める）。動画があるので現場の細かい時刻メモは不要！</li>
+            <li><b>終了直後</b>にテスタで<b>電池・3.3V・5V</b>を測り、レギュレータのヒートシンクが熱すぎないか軽く確認して書く。</li>
+          </ol>
+          <div class="callout ok"><b>✨ 省力ポイント：</b>何秒に何番の缶を取ったかは、送ってもらった動画からこちらで全部読み取ります！</div>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th>回</th><th>設定</th><th>終わり方</th><th>倒した缶数</th><th>電池 前→後 [V]</th><th>終了後 3.3V / 5V ＆ ヒートシンク温度</th><th>動画ファイル名</th></tr>
+          <tr><th>1</th><td><code>false</code>（前だけ）</td><td class="opt">3分・場外・停止</td><td class="w"></td><td class="w"><span class="hint">　　→　　</span></td><td class="wl"><span class="hint">3.3V:　 5V:　 温/アツ</span></td><td class="wl"></td></tr>
+          <tr><th>(2)</th><td><code>true</code>（後ろあり）</td><td class="opt">3分・場外・停止</td><td class="w"></td><td class="w"><span class="hint">　　→　　</span></td><td class="wl"><span class="hint">3.3V:　 5V:　 温/アツ</span></td><td class="wl"></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 返し方 ==================== -->
+  <div id="secE" class="sec-banner bg-slate">
+    <h2>データの返し方 ＆ 提出前チェック</h2>
+    <span class="sec-meta">LINE または GitHub で送るだけ</span>
+  </div>
+
+  <div class="panel-grid">
+    <div class="panel" style="margin:0">
+      <h3>📤 返し方のルール</h3>
+      <ul>
+        <li><b>記入した表</b>：印刷して手書きした写真、またはこの表の内容をスプレッドシート等で LINE / GitHub へ送ってください。</li>
+        <li><b>GitHub に置く場所</b>：<br><code>作戦/00_作戦比較/実測/YYYY-MM-DD/</code></li>
+        <li><b>ファイル名</b>：先頭にカード番号を付けてください。<br>例：<code>01_正面.txt</code>、<code>04_フィールド.jpg</code>、<code>05_真上.jpg</code>、<code>13_run1.mp4</code></li>
+        <li>測れなかった欄は<b>空欄のままでOK</b>。「代用品」「会場と違う床」だけメモしてください。</li>
+      </ul>
+    </div>
+    <div class="panel" style="margin:0">
+      <h3>✅ 提出前の最終チェック</h3>
+      <ul class="chk">
+        <li><input type="checkbox"><span>一番上の <b>日付・測った人・床の種類・電池電圧</b> を書いた</span></li>
+        <li><input type="checkbox"><span><b>0. TA質問（11問）</b> の答えを書いた</span></li>
+        <li><input type="checkbox"><span><b>A. 机（①②③）</b> の表と <code>01_*.txt</code> ログを揃えた</span></li>
+        <li><input type="checkbox"><span><b>B. 会場（④）</b> の表と写真2枚を揃えた</span></li>
+        <li><input type="checkbox"><span><b>C. 車体（⑤〜⑪）</b> の寸法写真2枚と全表を揃えた</span></li>
+        <li><input type="checkbox"><span><b>D. 較正後（⑫⑬）</b> の表と <b>3分間の真上動画</b> を揃えた</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <details>
+    <summary>付録オプション：02案（前の距離センサ2個固定）も候補に残す場合だけ確認する2項目</summary>
+    <div class="in">
+      <p style="margin-top:0; color:var(--ink-soft)">01案（前後サーボ各1個）で進める場合はスキップしてください。02案を試す場合だけ、机の段階（A）で次の2点を確認します。</p>
+      <div class="tbl-wrap">
+        <table>
+          <tr><th class="l" style="width:24%">確認項目</th><th class="l" style="width:48%">やり方</th><th style="width:28%">結果</th></tr>
+          <tr><td class="l"><b>D10 1本ピン動作</b></td><td class="l">Trig と Echo を 1kΩ 抵抗でつなぎ、D10 の1本モードで 1000回測定（空の方向も含む）。誤読や発熱がないか確認。</td><td class="wl"></td></tr>
+          <tr><td class="l"><b>2個の 33ms 交互混信</b></td><td class="l">HC-SR04 を 8cm 間隔・内向き 5° で並べ、33ms ごとに交互に鳴らす。片方の前だけ缶を置いたとき、もう片方が乱れないか確認。</td><td class="wl"></td></tr>
+        </table>
+      </div>
+    </div>
+  </details>
+
+</div><!-- /.page -->
+
+<script>
+  function toggleAllDetails(open) {
+    document.querySelectorAll('details').forEach(function (el) { el.open = open; });
+  }
+  function updateProgress() {
+    var cards = document.querySelectorAll('.card[data-track]');
+    var total = cards.length;
+    var done = 0;
+    cards.forEach(function (card) {
+      var cb = card.querySelector('.card-done-label input[type="checkbox"]');
+      if (cb && cb.checked) {
+        done++;
+        card.classList.add('is-done');
+      } else {
+        card.classList.remove('is-done');
+      }
+    });
+    var pct = total ? Math.round((done / total) * 100) : 0;
+    document.getElementById('prog-fill').style.width = pct + '%';
+    document.getElementById('prog-text').innerHTML =
+      '<b>進捗: ' + done + ' / ' + total + ' 完了（' + pct + '%）</b>（各カードの「完了」にチェックを入れると進みます）';
+  }
+</script>
+</body>
+</html>
