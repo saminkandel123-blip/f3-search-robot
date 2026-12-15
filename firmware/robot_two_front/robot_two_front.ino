@@ -26,6 +26,8 @@
 //   ・寄りながら左右の距離の差で向きを直す（差分ステアリング、KP_STEER・STEER_MAX）
 //   ・35cmより遠い缶を25cmで止まって測り直す動き（apFar）はやめた
 //   ・完了した道（photo+apClose / photo+near / guard / creep）をシリアルに出す
+//  2026.12.15  Rev.1.1  robot_main Rev.0.3 に合わせ、モータドライバの JP1 短絡（STBY は Vcc 直結で常に High）に
+//               対応して STBY を D3 で操作する3行を止めた（下の【Rev.1.1】の箇所）。D3 は空きピン
 //
 //  もとにした資料
 //   ・班共有資料(F3班・最新版): ピン割り当て、缶と経由点の座標、作戦5の動き、
@@ -71,7 +73,7 @@ const bool ENABLE_REAR_GRAB = false;
 #define M2_PWM      5   // 左モータ 速度
 #define M2_IN1     14   // 左モータ 方向（A0）
 #define M2_IN2     15   // 左モータ 方向（A1）
-#define STBY        3   // モータドライバ STBY（JP1 は短絡しない）
+// #define STBY     3   // 【Rev.1.1】JP1 短絡で STBY は常に High。Arduino にはつながない（D3 は空き）
 #define SERVO_B_pin  9  // 後ろのサーボ【12/10 A5→D9に変更】
 #define Trig_F     12   // 前の距離センサ FL（今までの前の距離センサ）
 #define Echo_F     13
@@ -1231,8 +1233,9 @@ void runCalTurn(unsigned long now) {
 void setup() {
   Serial.begin(115200);
 
-  pinMode(STBY, OUTPUT);
-  digitalWrite(STBY, LOW);       // 初期設定が終わるまでモータを止めておく（sketch5 と同じ）
+  // 【Rev.1.1】JP1 短絡のため STBY は操作しない。D3 を LOW にすると Vcc とぶつかる
+  // pinMode(STBY, OUTPUT);
+  // digitalWrite(STBY, LOW);
   pinMode(M1_PWM, OUTPUT); pinMode(M1_IN1, OUTPUT); pinMode(M1_IN2, OUTPUT);
   pinMode(M2_PWM, OUTPUT); pinMode(M2_IN1, OUTPUT); pinMode(M2_IN2, OUTPUT);
   writeMotors();                 // ブレーキ
@@ -1253,7 +1256,7 @@ void setup() {
   Serial.print(F("robot_two_front start MODE="));
   Serial.println(MODE);
 
-  if (MODE != MODE_SENSOR) digitalWrite(STBY, HIGH);   // setup() の最後に High（班共有資料）
+  // if (MODE != MODE_SENSOR) digitalWrite(STBY, HIGH);   // 【Rev.1.1】JP1 短絡のため不要
 
   unsigned long now = millis();
   lastOdoMs = lastMotorMs = lastLoopMs = calT = now;

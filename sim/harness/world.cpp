@@ -343,11 +343,6 @@ double World::speed_of(int pwm) const {
 
 void World::motor_target(int pwm_pin, int in1, int in2, bool reversed, double ratio,
                          double& tgt, double& tau) {
-  if (sim_pin_read_raw(3) == LOW) {  // STBY Low → 空転
-    tgt = 0;
-    tau = tau_coast_;
-    return;
-  }
   int a = sim_pin_read_raw(in1);
   int b = sim_pin_read_raw(in2);
   if (a == HIGH && b == HIGH) {  // ブレーキ

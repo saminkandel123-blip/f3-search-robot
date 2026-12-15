@@ -13,7 +13,6 @@
 
 const uint8_t M1_PWM = 6, M1_IN1 = 16, M1_IN2 = 17;  // 右
 const uint8_t M2_PWM = 5, M2_IN1 = 14, M2_IN2 = 15;  // 左
-const uint8_t STBY = 3;
 const bool INVERT_L = false;
 const bool INVERT_R = false;
 
@@ -52,12 +51,10 @@ void run(unsigned long ms, int signL, int signR) {
 
 void setup() {
   Serial.begin(115200);
-  pinMode(STBY, OUTPUT); digitalWrite(STBY, LOW);
   pinMode(M1_PWM, OUTPUT); pinMode(M1_IN1, OUTPUT); pinMode(M1_IN2, OUTPUT);
   pinMode(M2_PWM, OUTPUT); pinMode(M2_IN1, OUTPUT); pinMode(M2_IN2, OUTPUT);
   writeOne(M2_PWM, M2_IN1, M2_IN2, INVERT_L, 0);
   writeOne(M1_PWM, M1_IN1, M1_IN2, INVERT_R, 0);
-  digitalWrite(STBY, HIGH);
   Serial.println(F("500 で前へ / r500 で右回り / l500 で左回り / p130 で PWM を変える"));
 }
 

@@ -9,7 +9,6 @@
 
 const uint8_t M1_PWM = 6, M1_IN1 = 16, M1_IN2 = 17;  // 右
 const uint8_t M2_PWM = 5, M2_IN1 = 14, M2_IN2 = 15;  // 左
-const uint8_t STBY = 3;
 const uint8_t TRIG = 12, ECHO = 13;
 const bool INVERT_L = false;
 const bool INVERT_R = false;
@@ -51,13 +50,11 @@ float ping() {
 
 void setup() {
   Serial.begin(115200);
-  pinMode(STBY, OUTPUT); digitalWrite(STBY, LOW);
   pinMode(M1_PWM, OUTPUT); pinMode(M1_IN1, OUTPUT); pinMode(M1_IN2, OUTPUT);
   pinMode(M2_PWM, OUTPUT); pinMode(M2_IN1, OUTPUT); pinMode(M2_IN2, OUTPUT);
   setBoth(0);
   pinMode(TRIG, OUTPUT); digitalWrite(TRIG, LOW);
   pinMode(ECHO, INPUT);
-  digitalWrite(STBY, HIGH);
   Serial.println(F("PWM を入れて Enter / m で10回測る"));
 }
 

@@ -53,7 +53,7 @@ physics:
   speed_ratio_L: 1.0     # 【仮】左モータの個体差
   speed_ratio_R: 1.0     # 【仮】右モータの個体差
   motor_tau_ms: 40       # 【仮】車輪の速さの 1 次遅れ
-  coast_tau_ms: 400      # 【仮】STBY Low（空転）で減速する速さ
+  coast_tau_ms: 400      # 【仮】IN1・IN2 とも Low（空転）で減速する速さ
   brake_tau_ms: 60       # 【仮】ブレーキ（IN1=IN2=High）で減速する速さ
   track_cm: 12.0         # 【仮】実効トレッド（ファームウェアの TRACK_CM と同じ）
   wired_reversed_L: false  # 【仮】配線の向きの反転

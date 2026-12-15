@@ -26,7 +26,6 @@ int main(int argc, char** argv) {
   sim_params().load(argv[2]);
   g_world = &g_world_obj;
   g_world_obj.init();
-  sim_pin_write_raw(3, HIGH);   // STBY
 
   if (test == "straight") {
     double x0 = g_world_obj.x, y0 = g_world_obj.y;

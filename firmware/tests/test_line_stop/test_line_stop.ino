@@ -10,7 +10,6 @@
 
 const uint8_t M1_PWM = 6, M1_IN1 = 16, M1_IN2 = 17;  // 右
 const uint8_t M2_PWM = 5, M2_IN1 = 14, M2_IN2 = 15;  // 左
-const uint8_t STBY = 3;
 const uint8_t PF1 = 2, PF2 = 4;
 const bool INVERT_L = false;
 const bool INVERT_R = false;
@@ -66,12 +65,10 @@ void run() {
 
 void setup() {
   Serial.begin(115200);
-  pinMode(STBY, OUTPUT); digitalWrite(STBY, LOW);
   pinMode(M1_PWM, OUTPUT); pinMode(M1_IN1, OUTPUT); pinMode(M1_IN2, OUTPUT);
   pinMode(M2_PWM, OUTPUT); pinMode(M2_IN1, OUTPUT); pinMode(M2_IN2, OUTPUT);
   setBoth(0);
   pinMode(PF1, INPUT); pinMode(PF2, INPUT);
-  digitalWrite(STBY, HIGH);
   Serial.println(F("PWM を入れて Enter / g で走る"));
 }
 
