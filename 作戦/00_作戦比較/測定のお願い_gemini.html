@@ -775,6 +775,7 @@
         <li><b>コマンドは 1行に1つ Enter</b>（例：<code>p150</code> で Enter → 次に <code>1000</code> で Enter。2秒後に動き出します）。</li>
         <li><b>シリアルモニタは常に <code>115200</code> ＆ <code>LF</code></b>（改行のみ）。ログはメモ帳に保存。</li>
       </ol>
+      <div class="callout warn"><b>⚠️ 電池と USB を同時につなぐ前に：</b>電源基板の <b>J1</b>（Arduino へ 5V を送るケーブル）を挿したまま USB をつなぐと、パソコンの 5V と電源基板の 5V が直接つながります（<a href="../../docs/power/電源配線ガイド.html">電源配線ガイド</a> 第6節）。電池と USB を両方つないで測るとき（車体を走らせながらシリアルモニタを見る測定や、⑦の電源落ちチェック）は、<b>先に実験スタッフにつなぎ方を確認</b>してから行ってください。</div>
     </div>
   </div>
 
@@ -1587,12 +1588,12 @@
         <ol class="steps">
           <li>床に中心線テープを貼り、車体をまっすぐ乗せ、前の距離センサの前面にストローを貼る。<code>test_servo</code> を書き込み、<span class="kbd">90</span> から <b>2°ずつ</b>入れてテープと平行になる数字（＝正面値）を探す。</li>
           <li><b>正面値＋20</b> を入れ、上から見て時計回りか反時計回りかを記録する。</li>
-          <li><b>電池をつないだまま</b> <span class="kbd">10</span> と <span class="kbd">170</span> を交互に3回。起動メッセージが<b>再表示されたら電源が落ちた印</b>。後ろは専用スケッチ <code>test_servo_rear</code> を開いて書き込むだけで同じように実施！</li>
+          <li><b>電池をつないだまま</b> <span class="kbd">30</span> と <span class="kbd">150</span> を交互に3回（30 より小さい・150 より大きい角度は基板にぶつかるので入れない。電池と USB を両方つなぐので、<b>先に実験スタッフに確認</b>する）。起動メッセージが<b>再表示されたら電源が落ちた印</b>。後ろは専用スケッチ <code>test_servo_rear</code> を開いて書き込むだけで同じように実施！</li>
         </ol>
       </div>
       <div class="tbl-wrap">
         <table>
-          <tr><th>サーボ</th><th>正面値（平行になった数字）</th><th>正面値＋20 で動いた向き</th><th>電池で 10↔170 × 3回</th></tr>
+          <tr><th>サーボ</th><th>正面値（平行になった数字）</th><th>正面値＋20 で動いた向き</th><th>電池で 30↔150 × 3回</th></tr>
           <tr><th>前（D10）</th><td class="w"></td><td class="opt">時計回り ・ 反時計回り</td><td class="opt">落ちない ・ 落ちた</td></tr>
           <tr><th>後ろ（D9）</th><td class="w"></td><td class="opt">時計回り ・ 反時計回り</td><td class="opt">落ちない ・ 落ちた</td></tr>
         </table>
