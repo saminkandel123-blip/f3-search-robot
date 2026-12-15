@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>電源基板 製作ガイド（班の決定設計版）</title>
+<style>
+:root{
+  --bg:#f6f7f9;--card:#fff;--fg:#1f2328;--muted:#5c6570;--line:#d8dde3;
+  --v72:#e8590c;--bat:#9c36b5;--gnd:#212529;--v5:#e03131;--v33:#1c7ed6;--led:#2b8a3e;
+  --warn:#fff4e6;--warnb:#f08c00;--danger:#fff5f5;--dangerb:#e03131;--ok:#ebfbee;--okb:#2f9e44;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif;line-height:1.75;font-size:15.5px}
+header{background:linear-gradient(135deg,#1f2937,#374151);color:#fff;padding:34px 24px 28px}
+header .in{max-width:1180px;margin:auto}
+header h1{margin:0 0 6px;font-size:28px;letter-spacing:.04em}
+header p{margin:0;color:#d1d5db}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{padding:3px 12px;border-radius:999px;font-size:13px;font-weight:600;background:#ffffff1f;border:1px solid #ffffff33}
+nav{position:sticky;top:0;z-index:10;background:#fffffff0;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav .in{max-width:1180px;margin:auto;display:flex;gap:4px;overflow-x:auto;padding:6px 16px}
+nav a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:13.5px;padding:5px 10px;border-radius:6px}
+nav a:hover{background:#eef1f4;color:var(--fg)}
+main{max-width:1180px;margin:auto;padding:20px 16px 80px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 26px;margin:18px 0;scroll-margin-top:56px}
+h2{margin:0 0 14px;font-size:21px;display:flex;align-items:center;gap:10px}
+h2 .no{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#1f2937;color:#fff;font-size:15px}
+h3{font-size:16.5px;margin:20px 0 8px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#f1f3f5;font-weight:600}
+td.c{text-align:center}
+.box{border-left:5px solid;border-radius:8px;padding:10px 14px;margin:12px 0}
+.warn{background:var(--warn);border-color:var(--warnb)}
+.danger{background:var(--danger);border-color:var(--dangerb)}
+.ok{background:var(--ok);border-color:var(--okb)}
+.info{background:#e7f5ff;border-color:#1c7ed6}
+.box b:first-child{display:block;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fcfcfd}
+.card h4{margin:0 0 6px;font-size:15px}
+.card svg{width:100%;height:auto;display:block}
+.net{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;font-size:14px}
+.btn.on{background:#1f2937;color:#fff;border-color:#1f2937}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.legend button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 11px;cursor:pointer;font:inherit;font-size:13px}
+.legend button.sel{outline:2px solid #1f2937}
+#layoutWrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fbfaf6}
+#layout{display:block;min-width:900px;width:100%;height:auto}
+#layout .dim{opacity:.1}
+#layout text{paint-order:stroke;stroke:#fbf6e8;stroke-width:3px;stroke-linejoin:round}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+ol.steps>li{counter-increment:s;position:relative;padding:12px 14px 12px 58px;border:1px solid var(--line);border-radius:10px;margin:10px 0;background:#fff}
+ol.steps>li::before{content:counter(s);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;background:#1f2937;color:#fff;display:grid;place-items:center;font-weight:700}
+ol.steps>li.done{background:#f4fbf5;border-color:#b2f2bb}
+ol.steps>li.done::before{background:var(--okb);content:"✓"}
+.steps h4{margin:2px 0 4px;font-size:15.5px;display:flex;justify-content:space-between;gap:10px}
+.steps label.chk{font-size:13px;color:var(--muted);font-weight:400;white-space:nowrap;cursor:pointer}
+.steps ul{margin:4px 0 0;padding-left:20px}
+.checklist{list-style:none;padding:0;margin:0}
+.checklist li{padding:7px 10px;border-bottom:1px dashed var(--line)}
+.checklist label{cursor:pointer;display:flex;gap:10px}
+.checklist input{margin-top:6px;transform:scale(1.25)}
+.checklist li.hand{background:#fff9db;border-left:5px solid #f59f00;font-weight:600}
+.star{color:#f08c00;font-weight:700;margin-right:4px}
+.pn{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:2px solid #e03131;color:#e03131;background:#fff;font-size:11px;font-weight:700;line-height:1;vertical-align:1px;margin:0 3px 0 1px}
+.xy{font-family:Consolas,monospace;font-size:12.5px;color:var(--muted);font-weight:400}
+.small{font-size:13px;color:var(--muted)}
+.mono{font-family:Consolas,monospace}
+footer{text-align:center;color:var(--muted);font-size:12.5px;padding:20px}
+@media print{nav,.toolbar,.legend{display:none}section{break-inside:avoid;border:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>電源基板 製作ガイド（班の決定設計版）</h1>
+  <p>探索ロボット用の電源基板（電源回路のみ。警報は別の基板）。7.2V 電池から、システム系 5V（TA4805S）とモータ系 3.3V（BA33DD0T）の2系統を作る。手引き p.41〜46 の回路と「探索ロボット 班共有資料（F3班・最新版）」の決定にもとづく。</p>
+  <div class="chips">
+    <span class="chip">入力 7.2V（タミヤコネクタ）</span>
+    <span class="chip">5V → Arduino / ドライバVCC / サーボ×2 / 距離センサ×2 / フォトセンサ回路 / 警報</span>
+    <span class="chip">3.3V → ドライバVM</span>
+    <span class="chip">基板 AE-B2-CEM3（95×72mm）</span>
+  </div>
+</div></header>
+<nav><div class="in">
+  <a href="#overview">1. 全体像</a><a href="#parts">2. 部品表</a><a href="#orient">3. 部品の向き</a>
+  <a href="#layout-sec">4. 配置図</a><a href="#nets">5. 配線表</a><a href="#steps">6. 製作手順</a>
+  <a href="#check">7. 通電前チェック</a><a href="#heat">8. 発熱</a><a href="#trouble">9. 困ったとき</a><a href="電源配線ガイド.html"><b>→ 配線ガイド（各部品へのつなぎ方）</b></a>
+</div></nav>
+<main>
+
+<!-- 1 -->
+<section id="overview">
+  <h2><span class="no">1</span>回路の全体像</h2>
+  <svg viewBox="0 0 960 380" role="img" aria-label="電源の流れ">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#495057"/></marker></defs>
+    <style>.bx{fill:#fff;stroke:#495057;stroke-width:1.5;rx:8}.t{font-size:14px;fill:#1f2328;text-anchor:middle;dominant-baseline:middle}.s{font-size:11.5px;fill:#5c6570;text-anchor:middle;dominant-baseline:middle}</style>
+    <rect class="bx" x="10" y="150" width="130" height="60"/><text class="t" x="75" y="172">Ni-Cd 電池 7.2V</text><text class="s" x="75" y="194">タミヤコネクタ</text>
+    <line x1="140" y1="180" x2="195" y2="180" stroke="var(--bat)" stroke-width="4" marker-end="url(#ar)"/>
+    <rect class="bx" x="198" y="150" width="120" height="60"/><text class="t" x="258" y="172">SW（MS-611A）</text><text class="s" x="258" y="194">基板に直付け</text>
+    <line x1="318" y1="180" x2="365" y2="180" stroke="var(--v72)" stroke-width="4"/>
+    <line x1="365" y1="70" x2="365" y2="300" stroke="var(--v72)" stroke-width="4"/>
+    <line x1="365" y1="70" x2="415" y2="70" stroke="var(--v72)" stroke-width="4" marker-end="url(#ar)"/>
+    <line x1="365" y1="180" x2="415" y2="180" stroke="var(--v72)" stroke-width="4" marker-end="url(#ar)"/>
+    <line x1="365" y1="300" x2="415" y2="300" stroke="var(--v72)" stroke-width="4" marker-end="url(#ar)"/>
+    <rect class="bx" x="418" y="40" width="150" height="60"/><text class="t" x="493" y="62">TA4805S（5V 1A）</text><text class="s" x="493" y="84">システム系</text>
+    <rect class="bx" x="418" y="150" width="150" height="60"/><text class="t" x="493" y="172">180Ω + LED</text><text class="s" x="493" y="194">電源表示（SW ON で点灯）</text>
+    <rect class="bx" x="418" y="270" width="150" height="60"/><text class="t" x="493" y="292">BA33DD0T（3.3V 2A）</text><text class="s" x="493" y="314">モータ系</text>
+    <line x1="568" y1="70" x2="640" y2="70" stroke="var(--v5)" stroke-width="4" marker-end="url(#ar)"/><text x="604" y="58" class="s" style="fill:var(--v5);font-weight:700">5V</text>
+    <line x1="568" y1="300" x2="640" y2="300" stroke="var(--v33)" stroke-width="4" marker-end="url(#ar)"/><text x="604" y="288" class="s" style="fill:var(--v33);font-weight:700">3.3V</text>
+    <rect class="bx" x="643" y="8" width="310" height="196"/>
+    <g class="t" style="font-size:13px">
+      <text class="t" x="798" y="30">J1 Arduino（5V 端子へ）</text><text class="t" x="798" y="53">J2 モータドライバ VCC</text>
+      <text class="t" x="798" y="76">J3 サーボ F（前）／ J4 サーボ B（後ろ）</text><text class="t" x="798" y="99">J5 距離センサ F ／ J6 距離センサ B</text>
+      <text class="t" x="798" y="122">J7 フォトセンサ回路基板</text><text class="t" x="798" y="145">J8 警報基板（別基板・上段の前の端）</text>
+      <text class="s" x="798" y="176">5V 系は 8 個（J9 と合わせて計 9 個、すべて 3P）</text>
+    </g>
+    <rect class="bx" x="643" y="260" width="310" height="80"/>
+    <text class="t" x="798" y="285">J9 モータドライバ VM（TB6612）</text><text class="s" x="798" y="312">3.3V はこの1か所だけ</text>
+    <text class="s" x="200" y="360" style="font-size:13px;text-anchor:start">GND はすべて電源基板で共通。GND の線は太線（スズメッキ線 0.5mm 以上）</text>
+  </svg>
+  <div class="box info"><b>班の決定（共有資料より）</b>電源を2系統に分けて、モータの電流変動やノイズが Arduino に影響しないようにする。サーボ（SG-90）は 5V から取る（手引きの回路図ではサーボ用 Vcc が 3.3V 側にあるが、班の設計では 5V）。TB6612 の VM は 3.3V。Arduino へは電源基板の 5V を Arduino の 5V 端子に入れる。この配線はつなぐ前にスタッフに確認する。</div>
+  <div class="box info"><b>基板の載せ方（最新版の3段構成）</b>電池は下段、ドライバと Arduino は中段、この電源基板はフォトセンサ回路基板・警報基板と一緒に上段に載る。警報（2SK4150・ブザー・赤 LED）は電源基板の上には作らず、上段の前の端の別基板にする。電源基板からは J8 で 5V を送るだけ。電池ケーブルは下段から上段まで、5V・3.3V のケーブルは上段から中段や下段の各部品まで段をまたぐので、長さに余裕を持たせ、圧着をしっかりする。</div>
+</section>
+
+<!-- 2 -->
+<section id="parts">
+  <h2><span class="no">2</span>部品表</h2>
+  <table>
+    <tr><th>記号</th><th>部品</th><th>値・型番</th><th class="c">数</th><th>注意</th></tr>
+    <tr><td>—</td><td>ユニバーサル基板</td><td>AE-B2-CEM3（95×72mm）</td><td class="c">1</td><td>電源基板（電源回路のみ）。穴は 35×25</td></tr>
+    <tr><td>U1</td><td>3端子レギュレータ（5V 1A）</td><td>TA4805S</td><td class="c">1</td><td>ピン番号は 入力① / GND③ / 出力②</td></tr>
+    <tr><td>U2</td><td>3端子レギュレータ（3.3V 2A）</td><td>BA33DD0T（TO-220FP-3）</td><td class="c">1</td><td>ピン番号は 入力① / GND② / 出力③。<b>TO252-3 版（表面実装）は②が未接続なので使えない</b></td></tr>
+    <tr><td>C1, C2</td><td>積層セラミックコンデンサ</td><td>0.33µF（334）</td><td class="c">2</td><td>入力側。極性なし</td></tr>
+    <tr><td>C3, C4</td><td>積層セラミックコンデンサ</td><td>0.1µF（104）</td><td class="c">2</td><td>出力側。極性なし</td></tr>
+    <tr><td>C5, C6</td><td>電解コンデンサ</td><td>33µF 50V</td><td class="c">2</td><td><b>極性あり</b>。帯の側が −。「A2310」はロット番号で、値ではない</td></tr>
+    <tr><td>R1</td><td>抵抗</td><td>180Ω（茶 灰 茶）</td><td class="c">1</td><td>電源表示 LED 用</td></tr>
+    <tr><td>D1</td><td>LED</td><td>青いレンズの LED（配布品）</td><td class="c">1</td><td>電源表示。使ってよいと許可済み。長い足が＋</td></tr>
+    <tr><td>SW</td><td>基板用トグルスイッチ</td><td>MS-611A</td><td class="c">1</td><td>基板に直接はんだ付けする（先輩の基板と同じ）</td></tr>
+    <tr><td>CN1</td><td>電池用 3P コネクタ</td><td>赤① / 黒③</td><td class="c">1</td><td>中央の②は使わない。電池のタミヤコネクタ（LL4000-2P）とはケーブルでつなぐ</td></tr>
+    <tr><td>J1〜J8</td><td>電源用 3P コネクタ（5V）</td><td>配布セット</td><td class="c">8</td><td>①＝＋5V、②＝空き、③＝GND</td></tr>
+    <tr><td>J9</td><td>電源用 3P コネクタ（3.3V）</td><td>配布セット</td><td class="c">1</td><td>①＝＋3.3V、②＝空き、③＝GND。ドライバの VM 用</td></tr>
+    <tr><td>—</td><td>ヒートシンク</td><td>TO-220 用放熱器（クリップ止め）</td><td class="c">2</td><td>両方のレギュレータに付ける（班の決定）。1個で基板の約14×14穴を占める</td></tr>
+    <tr><td>—</td><td>スズメッキ線</td><td>φ0.5mm 以上</td><td class="c">—</td><td>GND の太線に使う</td></tr>
+  </table>
+  <p class="small">電源用 3P コネクタは、班全体で約9組（基板側とケーブル側のペア）を使う予定で、配布は10セット。この基板だけで基板側のポストを10個（CN1＋J1〜J9）使うので、予備はない。ほかの基板の分と合わせて数が足りるかを確認する。</p>
+  <h3>もらった部品の見分け方</h3>
+  <div class="grid">
+    <img src="部品番号_写真1.jpg" alt="基板に付ける部品（番号付き）" style="width:100%;border-radius:8px;border:1px solid var(--line)">
+    <img src="部品番号_写真2.jpg" alt="3P コネクタの袋（番号付き）" style="width:100%;border-radius:8px;border:1px solid var(--line)">
+  </div>
+  <table style="margin-top:10px">
+    <tr><th>番号</th><th>部品</th><th>記号・使い道</th></tr>
+    <tr><td>1, 2</td><td>タミヤコネクタのハウジングと端子 2本</td><td>電池ケーブル（電池側）。基板には付けない</td></tr>
+    <tr><td>3</td><td>レギュレータ（肩に段がある形）</td><td>U1 TA4805S（推定）。<b>表の型番で必ず確かめる</b></td></tr>
+    <tr><td>4</td><td>レギュレータ（四角い形）</td><td>U2 BA33DD0T（推定）。<b>表の型番で必ず確かめる</b></td></tr>
+    <tr><td>5</td><td>トグルスイッチ</td><td>SW MS-611A</td></tr>
+    <tr><td>6, 7</td><td>電解コンデンサ 33µF</td><td>C5、C6</td></tr>
+    <tr><td>8</td><td>LED</td><td>D1 電源表示</td></tr>
+    <tr><td>9, 10</td><td>セラミック 104（0.1µF）</td><td>C3、C4</td></tr>
+    <tr><td>11, 12</td><td>セラミック 334（0.33µF）</td><td>C1、C2</td></tr>
+    <tr><td>13</td><td>抵抗 180Ω（茶 灰 茶）</td><td>R1</td></tr>
+    <tr><td>14</td><td>3P ポスト（基板側）</td><td>CN1、J1〜J9 の 10 個</td></tr>
+    <tr><td>15</td><td>3P ハウジング（ケーブル側）</td><td>各ケーブルの先。電池ケーブルの基板側にも1個</td></tr>
+    <tr><td>16</td><td>圧着コンタクト</td><td>ケーブルの端子。①と③の2本だけ入れる</td></tr>
+    <tr><td>17, 18</td><td>青と白のシート</td><td>不明（放熱絶縁シートの可能性）。スタッフに確認</td></tr>
+  </table>
+</section>
+
+<!-- 3 -->
+<section id="orient">
+  <h2><span class="no">3</span>部品の向き（いちばん大事）</h2>
+  <div class="box danger"><b>レギュレータは、型番の読める面から見て「左＝入力、中央＝GND、右＝出力」。2つとも同じ並び。</b>ピン番号の振り方だけがメーカーごとに違う（TA4805S は ①③②、BA33DD0T は ①②③）。番号ではなく、物理的な位置で覚えると間違えない。</div>
+  <div class="grid">
+    <div class="card"><h4>TA4805S / BA33DD0T（正面＝印字面）</h4>
+      <svg viewBox="0 0 260 250">
+        <rect x="70" y="10" width="120" height="44" rx="4" fill="#adb5bd"/><circle cx="130" cy="32" r="10" fill="#fff"/>
+        <rect x="62" y="50" width="136" height="100" rx="6" fill="#343a40"/>
+        <text x="130" y="95" fill="#fff" font-size="16" text-anchor="middle" font-weight="700">TA4805S</text>
+        <text x="130" y="118" fill="#ced4da" font-size="12" text-anchor="middle">← 型番が見える面</text>
+        <g stroke="#868e96" stroke-width="7"><line x1="95" y1="150" x2="95" y2="200"/><line x1="130" y1="150" x2="130" y2="200"/><line x1="165" y1="150" x2="165" y2="200"/></g>
+        <g font-size="13" text-anchor="middle" font-weight="700">
+          <text x="95" y="218" fill="var(--v72)">入力</text><text x="130" y="218" fill="var(--gnd)">GND</text><text x="165" y="218" fill="var(--v5)">出力</text>
+        </g>
+        <g font-size="11.5" text-anchor="middle" fill="#5c6570">
+          <text x="95" y="236">TA①/BA①</text><text x="130" y="236">TA③/BA②</text><text x="165" y="236">TA②/BA③</text>
+        </g>
+      </svg>
+      <p class="small">先輩の基板ではレギュレータを寝かせて付けているが、このガイドでは立てて付ける。配布のヒートシンクは IC を立てたまま溝にはめてクリップで押さえる形なので、立てる向きしか使えない。</p></div>
+    <div class="card"><h4>トグルスイッチ MS-611A</h4>
+      <svg viewBox="0 0 260 250">
+        <rect x="70" y="90" width="120" height="70" rx="8" fill="#dee2e6" stroke="#495057"/>
+        <line x1="130" y1="90" x2="165" y2="20" stroke="#495057" stroke-width="8" stroke-linecap="round"/>
+        <g><circle cx="95" cy="185" r="12" fill="#fff" stroke="#495057" stroke-width="2"/><circle cx="130" cy="185" r="12" fill="#f3d9fa" stroke="var(--bat)" stroke-width="3"/><circle cx="165" cy="185" r="12" fill="#fff" stroke="#495057" stroke-width="2"/></g>
+        <g font-size="14" text-anchor="middle" font-weight="700"><text x="95" y="190">❶</text><text x="130" y="190">❷</text><text x="165" y="190">❸</text></g>
+        <text x="130" y="220" font-size="12.5" text-anchor="middle">❷が共通端子</text>
+        <text x="130" y="240" font-size="12.5" text-anchor="middle" fill="var(--dangerb)">使うのは ❶❷ か ❷❸ の2本だけ</text>
+      </svg>
+      <p class="small">このガイドでは ❷ に電池＋、❶ に 7.2V の線をつなぎ、❸ は空けておく。どちらに倒すと ON かをテスタで確かめ、基板に「ON／OFF」とマジックで書く（先輩の基板にも書いてある）。</p></div>
+    <div class="card"><h4>電源用 3P コネクタ</h4>
+      <svg viewBox="0 0 260 250">
+        <rect x="45" y="40" width="170" height="110" rx="6" fill="#f8f9fa" stroke="#495057" stroke-width="2"/>
+        <rect x="55" y="50" width="150" height="70" rx="3" fill="#fff" stroke="#adb5bd"/>
+        <g stroke="#868e96" stroke-width="6"><line x1="85" y1="70" x2="85" y2="200"/><line x1="130" y1="70" x2="130" y2="200"/><line x1="175" y1="70" x2="175" y2="200"/></g>
+        <circle cx="85" cy="135" r="7" fill="#212529"/><circle cx="175" cy="135" r="7" fill="#e03131"/>
+        <g font-size="13" text-anchor="middle" font-weight="700"><text x="85" y="222" fill="var(--gnd)">③ GND</text><text x="130" y="222" fill="#868e96">②空き</text><text x="175" y="222" fill="var(--v5)">① ＋</text></g>
+        <text x="130" y="244" font-size="12" text-anchor="middle">印：① の根元に赤、③ の根元に黒</text>
+      </svg>
+      <p class="small">先輩の基板と同じく、端の①が＋、反対の端の③が GND、真ん中の②は使わない。ケーブル側も同じ並びで作る。逆に挿すと＋と GND が入れ替わるので、全部のコネクタに印を付ける。</p>
+      <p class="small"><b>向きは2通り</b>：横向きに付けるコネクタ（CN1・J1・J2）は部品面から見て①が左、縦向きに付けるコネクタ（J3〜J9）は①が上。どれも①の根元に赤、③の根元に黒を必ず塗り、電池ケーブルを挿す前に赤い印に＋が来るかを確かめる。</p>
+      <p class="small">手引きの回路図の Vcc コネクタは 2P（①＋、②GND）だが、この基板は 3P（③が GND）。手引きどおりに作った 2P 用のケーブルは流用しない。</p></div>
+    <div class="card"><h4>LED と電解コンデンサ</h4>
+      <svg viewBox="0 0 260 250">
+        <path d="M30,40 a25,25 0 0 1 50,0 v55 h-50z" fill="#d3f9d8" stroke="var(--led)" stroke-width="2"/>
+        <line x1="80" y1="40" x2="80" y2="95" stroke="#212529" stroke-width="3"/>
+        <line x1="45" y1="95" x2="45" y2="185" stroke="#868e96" stroke-width="5"/><line x1="68" y1="95" x2="68" y2="165" stroke="#868e96" stroke-width="5"/>
+        <text x="55" y="205" font-size="12" text-anchor="middle">長い足＝＋</text><text x="55" y="222" font-size="12" text-anchor="middle">平らな面＝−</text>
+        <rect x="145" y="20" width="80" height="120" rx="12" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+        <rect x="203" y="20" width="22" height="120" fill="#1864ab"/>
+        <g fill="#fff" font-size="16" font-weight="700" text-anchor="middle"><text x="214" y="55">−</text><text x="214" y="90">−</text><text x="214" y="125">−</text></g>
+        <line x1="165" y1="140" x2="165" y2="190" stroke="#868e96" stroke-width="5"/><line x1="208" y1="140" x2="208" y2="172" stroke="#868e96" stroke-width="5"/>
+        <text x="185" y="210" font-size="12" text-anchor="middle">長い足＝＋ → 出力</text><text x="185" y="228" font-size="12" text-anchor="middle">帯の側＝− → GND</text>
+      </svg>
+      <p class="small">電解コンデンサを逆に付けると、発熱したり破裂したりする。セラミック（0.1µ、0.33µ）には向きがない。</p></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="layout-sec">
+  <h2><span class="no">4</span>部品配置図（AE-B2-CEM3・35×25 穴）</h2>
+  <p>ヒートシンク（1個で約14×14穴）を2個、<b>上半分に左右に並べる</b>（左が 3.3V の U2、右が 5V の U1）。その下の段に、左から<b>スイッチ・電池コネクタ・電源表示 LED・3.3V のコンデンサと J9</b>、右に<b>5V のコネクタ6個</b>を置き、右端の縦の列に<b>J1・J2 と 5V のコンデンサ</b>を置いた。</p>
+  <div class="toolbar">
+    <button class="btn on" id="bComp">部品面から見る</button>
+    <button class="btn" id="bSold">はんだ面から見る（左右反転）</button>
+    <span class="small">はんだ面で配線するときは「はんだ面」表示にすると、そのまま見比べられる。凡例をクリックすると、その配線だけが強調表示される。<b style="color:#e03131">赤い丸の数字</b>は「もらった部品の見分け方」の写真の番号（14 は 3P ポスト）。</span>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div id="layoutWrap" style="margin-top:10px"><svg id="layout"></svg></div>
+  <div class="grid" style="margin-top:12px">
+    <div class="box info"><b>レギュレータとヒートシンクの向き</b>写真のように、ヒートシンクのフィンを図の上側、クリップの開いた側を図の下側にする。IC は印字面をクリップ側（図の下側）に向けて立てる。こう置くと、部品面から見て左から 入力・GND・出力 の順に並ぶ。ヒートシンクの範囲（灰色の斜線）には、部品面には何も置かない。はんだ面の配線は下を通してよい。</div>
+    <div class="box warn"><b>GND は太い線で</b>GND の太線は、上端の横線（1行目）、右端の縦線（35列目）、中央の縦線（16列目）、左下の横線（21行目）、右下の横線（19行目と25行目）。どれも φ0.5mm 以上のスズメッキ線で作る。</div>
+    <div class="box info"><b>座標の読み方</b>図の数字は、部品面から見たときの「列（左から）・行（上から）」で、どちらも 1 から数える。下の座標表と対応している。基板に印刷された目盛りとは数える向きが違うことがあるので、図と実物を見比べて位置を合わせる。</div>
+  </div>
+  <h3>コネクタの名札（テープに書く文字）</h3>
+  <p>配置図の色付きの札は、基板のコネクタの横に貼る名札（マスキングテープなど）。<b>札の文字をそのまま書く</b>。色は一例で、ケーブルの反対側（行き先の部品）にも同じ文字の札を貼ると挿し間違えない。</p>
+  <table>
+    <tr><th>コネクタ</th><th>札に書く文字</th><th>行き先</th><th>電圧</th></tr>
+    <tr><td>CN1</td><td class="mono">BAT 7.2V</td><td>電池（タミヤコネクタのケーブル）</td><td>7.2V</td></tr>
+    <tr><td>J1</td><td class="mono">5V ARD</td><td>Arduino の 5V 端子</td><td>5V</td></tr>
+    <tr><td>J2</td><td class="mono">VCC</td><td>モータドライバ TB6612 の VCC（ロジック電源）</td><td>5V</td></tr>
+    <tr><td>J3</td><td class="mono">SERVO F</td><td>サーボ（前）</td><td>5V</td></tr>
+    <tr><td>J4</td><td class="mono">SERVO B</td><td>サーボ（後ろ）</td><td>5V</td></tr>
+    <tr><td>J5</td><td class="mono">SONAR F</td><td>距離センサ HC-SR04（前）</td><td>5V</td></tr>
+    <tr><td>J6</td><td class="mono">SONAR B</td><td>距離センサ HC-SR04（後ろ）</td><td>5V</td></tr>
+    <tr><td>J7</td><td class="mono">PHOTO</td><td>フォトセンサ回路基板</td><td>5V</td></tr>
+    <tr><td>J8</td><td class="mono">ALARM</td><td>警報基板</td><td>5V</td></tr>
+    <tr><td>J9</td><td class="mono">VM 3.3V</td><td>モータドライバ TB6612 の VM（モータ電源）</td><td>3.3V</td></tr>
+  </table>
+  <p class="small">STBY・PWM・IN1・IN2 はモータドライバ（TB6612）の信号の名前で、この電源基板には来ない。ドライバ基板の信号用コネクタに付ける札で、班共有資料のピン割り当てでは STBY は Arduino につながない（JP1 を短絡して常に High。12/15 変更）、右モータ PWM／IN1／IN2＝D6／A2／A3、左モータ PWM／IN1／IN2＝D5／A0／A1。</p>
+  <h3>部品の座標表（部品面基準）</h3>
+  <div id="coordTable"></div>
+</section>
+
+<!-- 5 -->
+<section id="nets">
+  <h2><span class="no">5</span>配線表（つながる先の一覧）</h2>
+  <table>
+    <tr><th style="width:190px">配線の種類</th><th>つなぐ点</th></tr>
+    <tr><td><span class="net" style="background:var(--bat)"></span>電池＋ Vbat（SW の前）</td><td>CN1 赤①（5列20行） → 上へ → SW ❷（4列17行）</td></tr>
+    <tr><td><span class="net" style="background:var(--v72)"></span>7.2V（SW の後）</td><td>SW ❶ → 左端の縦の線（2列目） → 9行目を右へ U2 入力（BA①）／下端の横線（25行目） → 23列目を上へ U1 入力（TA①）。途中で C2、R1、C1 につなぐ</td></tr>
+    <tr><td><span class="net" style="background:var(--v5)"></span>5V</td><td>U1 出力（TA②） → 9行目を右へ 32列目 → J1・J2 の①、C3、C5＋ ／ U1 出力から 25列目を下へ → 15行目と21行目の横線 → J3〜J8 の①</td></tr>
+    <tr><td><span class="net" style="background:var(--v33)"></span>3.3V</td><td>U2 出力（BA③） → 9列目を下へ → 18行目の横線 → C4、C6＋、J9 の①</td></tr>
+    <tr><td><span class="net" style="background:var(--gnd)"></span>GND（太線）</td><td>CN1 黒③、U1 GND（TA③）、U2 GND（BA②）、C1〜C4、C5−、C6−、LED−、J1〜J9 の③</td></tr>
+    <tr><td><span class="net" style="background:var(--led)"></span>LED 回路</td><td>7.2V → R1 180Ω → LED＋ → LED− → GND</td></tr>
+  </table>
+  <div class="box danger"><b>やってはいけないこと</b>
+    ・モーターを電源コネクタに直接つながない。必ずモータドライバ（TB6612）を通す<br>
+    ・5V、3.3V、7.2V の線どうしを触れさせない。隣の穴とはんだがつながる「はんだブリッジ」に注意する<br>
+    ・スイッチの3本すべてに配線しない<br>
+    ・J9（3.3V）に 5V 用のケーブルを挿さない。J9 には「VM 3.3V」と書いておく<br>
+    ・コネクタの①は、横向き（CN1・J1・J2）は左、縦向き（J3〜J9）は上。電池ケーブルを挿す前に、赤い印に＋が来るかを確かめる</div>
+</section>
+
+<!-- 6 -->
+<section id="steps">
+  <h2><span class="no">6</span>製作手順</h2>
+  <p class="small">チェックボックスの状態はこのブラウザに保存される。完了した手順にチェックを入れていくとよい。班の予定では、第1週木曜に電源基板を作り、通電前チェックまで通す（警報・モータドライバ・前のフォトセンサ回路の基板も同じ日に作る）。</p>
+  <ol class="steps" id="stepList">
+    <li><h4>部品をそろえて確認する<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>部品表と照らし合わせる。セラミックコンデンサの表示は <span class="mono">104</span>＝0.1µF、<span class="mono">334</span>＝0.33µF。</li>
+      <li>テスタで 180Ω を測っておく。LED は配布の青いレンズのもの（写真の 8）を使う。</li>
+      <li>レギュレータの型番を読んで、TA4805S（5V）と BA33DD0T（3.3V）を取り違えないようにする。</li></ul></li>
+    <li><h4>仮置きして位置を決める<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>配置図のとおり、はんだ付けせずに差し込んでみる。</li>
+      <li><b>ヒートシンクに IC をはめた状態で</b>基板に当て、灰色の範囲に収まることと、スイッチ・コネクタ・コンデンサに当たらないことを確認する。</li>
+      <li>2つのヒートシンクの下の真ん中（17〜22列・18〜24行あたり）は空きのままでよい（警報は別の基板に作る）。</li>
+      <li>コネクタはケーブルを挿す向き（基板の外側）を考えて置く。</li></ul></li>
+    <li><h4>背の低い部品を付ける：R1、C1〜C4<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>部品面から差し込み、はんだ面で足を少し開いて仮止めし、はんだ付けする。</li>
+      <li>足はまだ切らない。あとで配線に使う。</li></ul></li>
+    <li><h4>レギュレータ U1・U2 を付ける<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>U2（BA33DD0T）が左、U1（TA4805S）が右。<b>印字面を基板の手前（下）側</b>に向け、まっすぐ立てる。</li>
+      <li>足の位置は U2 が 7〜9列・9行目、U1 が 23〜25列・9行目。ヒートシンクの溝にはまる高さ・位置になるよう、仮置きで決めた位置に合わせる。</li>
+      <li>まず1本だけはんだ付けし、傾きを直してから残りの2本を付ける。</li>
+      <li>ヒートシンクはまだ付けない（手順 13 で付ける）。</li></ul></li>
+    <li><h4>電解コンデンサ C5・C6 を付ける<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>＋（長い足）を出力側、帯（−）を GND 側に向ける。配置図の「＋」の位置に合わせる。</li></ul></li>
+    <li><h4>スイッチ・電池コネクタ・LED を付ける<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>MS-611A は基板の左端に、レバーが基板の外を向くように付ける。足の間隔が穴の間隔と合わないときは、足を少し曲げて1穴おき（2・4・6列目）に入れる。</li>
+      <li>CN1 は ① が左、③ が右。LED は長い足（＋）を R1 側に向ける。</li></ul></li>
+    <li><h4>コネクタ J1〜J9 を付ける<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>横向きの J1・J2 は<b>①が左</b>、縦向きの J3〜J9 は<b>①が上</b>（部品面から見て）。配置図の①②③の位置に合わせる。</li>
+      <li>付けたらすぐに、①の根元に赤、③の根元に黒の印を付け、コネクタの横に名札（配置図の色付きの札、「コネクタの名札」の表の文字）を貼る（先輩の基板もそうしている）。</li></ul></li>
+    <li><h4>はんだ面の配線①：GND の太線<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>表示を「はんだ面」に切り替え、φ0.5mm 以上のスズメッキ線で次を作る。
+        <ul><li>上端の GND 横線（1行目）：U2 の GND（8列目）から右端（35列目）まで。U2 の GND の足（8列9行）からここまでは 8列目を縦に、U1 の GND の足（24列9行）からは 24列目を縦に上げる</li>
+        <li>右端の GND 縦線（35列目）：1行目から 25行目まで。J1・J2・C3・C5 の③側と、右下の GND 横線（19行目と25行目）をつなぐ</li>
+        <li>中央の GND 縦線（16列目）：1行目から 21行目まで。2つのヒートシンクの間を通る</li>
+        <li>左下の GND 横線（21行目）：3列目から 16列目まで。C2、CN1 ③、LED−、C4、C6、J9 ③ をつなぐ</li>
+        <li>C1 用の GND（17行目）：16列目から 21列目まで</li></ul></li>
+      <li>線は数穴おきに基板の穴へはんだで留める。浮いていると、ほかの線に触れてショートする。</li>
+      <li>コンデンサとコネクタの ③ を、それぞれの足で GND の線までつなぐ。</li></ul></li>
+    <li><h4>はんだ面の配線②：電池＋と 7.2V<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>CN1 ①（5列20行）から 5列18行、4列18行を通って SW ❷（4列17行）へつなぐ。</li>
+      <li>SW ❶ がある左端の縦の線（2列目）を 9行目から 25行目まで作り、9行目を右へ U2 入力（7列9行）、25行目を右へ 23列目、23列目を上へ U1 入力（23列9行）へつなぐ。C2・R1・C1 もこの線から取る。</li>
+      <li>7.2V の線にも、5V と 3.3V を合わせた電流が流れる。できれば GND と同じく太めの線にする。</li>
+      <li><b>⚠ 特に危ない2か所（配置図の赤い点線枠）</b>：U2 の足（7〜9列・9行目）と U1 の足（23〜25列・9行目）は、<b>7.2V・GND・出力（3.3V／5V）が1穴ずつ並んでいる</b>。ここがはんだでつながると、7.2V が出力側に入って IC や Arduino・モータドライバを壊したり、電池が GND に直接つながったりする。ルーペで1穴ずつ確認する。</li></ul></li>
+    <li><h4>はんだ面の配線③：5V と 3.3V<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>5V：U1 出力（25列9行） → 9行目を右へ 32列目 → 32列目を 4〜13行目まで（J1・J2 の①、C3、C5＋） ／ U1 出力から 25列目を 21行目まで下へ → 15行目と21行目の横線（25〜33列） → J3〜J8 の①</li>
+      <li>3.3V：U2 出力（9列9行） → 9列目を 18行目まで下へ → 18行目の横線（9〜14列） → C4、C6＋、J9 の①</li>
+      <li>7.2V の縦線（23列目）と 5V の縦線（25列目）の間は1列しか空いていない。ここもブリッジに注意する。</li></ul></li>
+    <li><h4>ON／OFF の確認と書き込み<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>テスタの導通モードで、レバーをどちらに倒すと CN1 ① と 7.2V の線（2列目）がつながるかを調べ、基板に「ON」「OFF」と書く。</li></ul></li>
+    <li><h4>目で見て確認する<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>はんだブリッジ、イモはんだ（丸く盛り上がって穴になじんでいない状態）、切り残した足がほかの線に触れていないかを、ルーペなどで見る。</li>
+      <li>余った足はニッパで切る。</li></ul></li>
+    <li><h4>ヒートシンクを取り付ける<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>IC の放熱面に、シリコングリスを薄く塗る（写真の 17・18 のシートが放熱シートなら、グリスの代わりに挟む。スタッフに確認）。</li>
+      <li>ヒートシンクを上から下ろして IC を溝にはめ、クリップで押さえる。IC の足を曲げないように、まっすぐ下ろす。</li>
+      <li>2個のヒートシンクどうしは触れさせない（間は 16列目の1列分）。</li></ul></li>
+    <li><h4>通電前チェック → スタッフ確認<label class="chk"><input type="checkbox"> 完了</label></h4>
+      <ul><li>下の「7. 通電前チェック」をすべて行う。</li>
+      <li>問題がなければ、<b>実験スタッフに通電確認をしてもらう</b>。スタッフの確認まで電池をつながない。</li></ul></li>
+  </ol>
+</section>
+
+<!-- 7 -->
+<section id="check">
+  <h2><span class="no">7</span>通電前チェック（手引き p.43 ＋ 班共有資料）</h2>
+  <div class="box warn"><b>テスタの導通モードで調べる。必ず電池を外してから行う。</b>班の予定では、この基板単体（第1週木曜）と、車体に結合した後（第2週木曜）の2回通す。</div>
+  <p class="small"><span class="star">★</span>と黄色の行は<b>手引き p.43 のセルフチェック</b>（スタッフ確認の前に必ず行う項目）。<span class="pn">3</span>のような赤丸の数字は配置図と同じ「もらった部品の見分け方」の写真番号、U1・J1 などは配置図の記号、<span class="xy">(列, 行)</span> は配置図の座標（部品面基準）。</p>
+  <ul class="checklist" id="checkList">
+    <li class="hand"><label><input type="checkbox"><span><span class="star">★</span>電池を外した（テスタを壊さないため）</span></label></li>
+    <li class="hand"><label><input type="checkbox"><span><span class="star">★</span>レギュレータの入力 ↔ 電池コネクタ ① が、SW ON で導通し、OFF で導通しなくなる<br>
+      ・<span class="pn">3</span>U1 TA4805S 入① <span class="xy">(23, 9)</span> ↔ <span class="pn">14</span>CN1 赤① <span class="xy">(5, 20)</span><br>
+      ・<span class="pn">4</span>U2 BA33DD0T 入① <span class="xy">(7, 9)</span> ↔ <span class="pn">14</span>CN1 赤① <span class="xy">(5, 20)</span><br>
+      <span class="small">あわせて <span class="pn">5</span>SW のどちらが ON かを基板に書く</span></span></label></li>
+    <li class="hand"><label><input type="checkbox"><span><span class="star">★</span>5V：<span class="pn">3</span>U1 TA4805S 出② <span class="xy">(25, 9)</span> ↔ <span class="pn">14</span>J1〜J8 の ① すべて（8か所とも当てる）<br>
+      <span class="small">J1 <span class="xy">(32, 4)</span>、J2 <span class="xy">(32, 7)</span>、J3 <span class="xy">(27, 16)</span>、J4 <span class="xy">(30, 16)</span>、J5 <span class="xy">(33, 16)</span>、J6 <span class="xy">(27, 22)</span>、J7 <span class="xy">(30, 22)</span>、J8 <span class="xy">(33, 22)</span></span></span></label></li>
+    <li class="hand"><label><input type="checkbox"><span><span class="star">★</span>3.3V・VM：<span class="pn">4</span>U2 BA33DD0T 出③ <span class="xy">(9, 9)</span> ↔ <span class="pn">14</span>J9（VM）① <span class="xy">(14, 18)</span></span></label></li>
+    <li class="hand"><label><input type="checkbox"><span><span class="star">★</span>GND：<span class="pn">14</span>CN1 黒③ <span class="xy">(7, 20)</span> ↔ 次のすべて<br>
+      ・<span class="pn">3</span>U1 TA4805S G③ <span class="xy">(24, 9)</span>　・<span class="pn">4</span>U2 BA33DD0T G② <span class="xy">(8, 9)</span><br>
+      ・<span class="pn">14</span>J1〜J9 の ③（9か所とも当てる。手引きの「Vcc コネクタの②」は 2P の場合で、この基板の 3P では③）<br>
+      <span class="small">J1 <span class="xy">(34, 4)</span>、J2 <span class="xy">(34, 7)</span>、J3 <span class="xy">(27, 18)</span>、J4 <span class="xy">(30, 18)</span>、J5 <span class="xy">(33, 18)</span>、J6 <span class="xy">(27, 24)</span>、J7 <span class="xy">(30, 24)</span>、J8 <span class="xy">(33, 24)</span>、J9 <span class="xy">(14, 20)</span></span></span></label></li>
+    <li class="hand"><label><input type="checkbox"><span><span class="star">★</span><span class="pn">5</span>SW MS-611A に線がつながっているのは ❶ <span class="xy">(2, 17)</span> と ❷ <span class="xy">(4, 17)</span> だけで、❸ <span class="xy">(6, 17)</span> は空き（手引きでは ❶❷ か ❷❸ の2本だけ）</span></label></li>
+    <li><label><input type="checkbox"><span>短絡なし（各線と GND の間が導通していない。測り始めにコンデンサの充電で一瞬だけ鳴るのは問題ない）<br>
+      ・7.2V：SW を ON にして <span class="pn">14</span>CN1 赤① <span class="xy">(5, 20)</span> ↔ <span class="pn">14</span>CN1 黒③ <span class="xy">(7, 20)</span><br>
+      ・5V：<span class="pn">3</span>U1 出② <span class="xy">(25, 9)</span> ↔ <span class="pn">3</span>U1 G③ <span class="xy">(24, 9)</span><br>
+      ・3.3V：<span class="pn">4</span>U2 出③ <span class="xy">(9, 9)</span> ↔ <span class="pn">4</span>U2 G② <span class="xy">(8, 9)</span></span></label></li>
+    <li><label><input type="checkbox"><span>短絡なし（電圧の違う線どうしが導通していない）<br>
+      ・5V ↔ 3.3V：<span class="pn">14</span>J1 ① <span class="xy">(32, 4)</span> ↔ <span class="pn">14</span>J9 ① <span class="xy">(14, 18)</span><br>
+      ・7.2V ↔ 5V：<span class="pn">3</span>U1 入① <span class="xy">(23, 9)</span> ↔ <span class="pn">3</span>U1 出② <span class="xy">(25, 9)</span><br>
+      ・7.2V ↔ 3.3V：<span class="pn">4</span>U2 入① <span class="xy">(7, 9)</span> ↔ <span class="pn">4</span>U2 出③ <span class="xy">(9, 9)</span></span></label></li>
+    <li><label><input type="checkbox"><span>極性：<span class="pn">14</span>CN1 電池コネクタ、<span class="pn">3</span>U1・<span class="pn">4</span>U2 レギュレータの向き、<span class="pn">6</span>C5・<span class="pn">7</span>C6 電解コンデンサ、<span class="pn">8</span>D1 LED</span></label></li>
+    <li><label><input type="checkbox"><span><span class="pn">14</span>全コネクタの①に赤、③に黒の印があり、名札（BAT 7.2V、5V ARD、VCC、VM 3.3V など）が貼ってある</span></label></li>
+    <li class="hand"><label><input type="checkbox"><span><span class="star">★</span>問題がなければ、実験スタッフの通電確認（安定化電源か電池をつなぐ）を受けた</span></label></li>
+    <li><label><input type="checkbox"><span>無負荷の電圧：5V と 3.3V を測って記録した</span></label></li>
+    <li><label><input type="checkbox"><span>（結合後）圧着：線を軽く引いても抜けない。段をまたぐ線（下段の電池から上段の電源基板まで、上段から中段のドライバ・Arduino まで）と、前後のサーボへの線は特に</span></label></li>
+    <li><label><input type="checkbox"><span>（結合後）リセット中の状態：Arduino のリセットボタンを押している間、モータとブザーが止まっている</span></label></li>
+    <li><label><input type="checkbox"><span>（結合後）負荷時の電圧：両モータを回し、サーボを1個ずつ動かしながら、5V が 4.75V 以上を保つ</span></label></li>
+    <li><label><input type="checkbox"><span>（結合後）発熱：1分走らせて、BA33DD0T、TA4805S、TB6612 の温度を確かめる</span></label></li>
+  </ul>
+  <h3>通電したあとの電圧の目安</h3>
+  <table>
+    <tr><th>測る所</th><th>正常な値</th><th>ずれているとき</th></tr>
+    <tr><td>J1〜J8 の ①–③</td><td>4.75〜5.25V（TA4805S データシートの範囲）</td><td>0V → U1 の向きか入力の配線を見る。7V 前後 → 入力と出力の取り違えを疑う</td></tr>
+    <tr><td>J9 の ①–③</td><td>約 3.3V</td><td>同上（U2 について）</td></tr>
+    <tr><td>電源表示 LED</td><td>SW ON で点灯</td><td>光らない → LED の向き、R1 の配線を見る</td></tr>
+    <tr><td>負荷時の 5V（結合後）</td><td>両モータを回し、サーボを1個ずつ動かしても 4.75V 以上</td><td>下がる → サーボを同時に動かしていないか、GND の線が細くないかを見る</td></tr>
+  </table>
+</section>
+
+<!-- 8 -->
+<section id="heat">
+  <h2><span class="no">8</span>発熱とヒートシンク（手引き p.46・班共有資料）</h2>
+  <p>レギュレータで失われる電力は <b>Pc = (Vin − Vout) × I</b>。許される熱抵抗の合計は <b>Rth = (Tjmax − Ta) / Pc</b> で、Tjmax = 150℃、Ta = 50℃ とする。電流は班共有資料の見積もりを使った。</p>
+  <table>
+    <tr><th>系統</th><th>場面</th><th>電流</th><th>損失 Pc [W]</th><th>許容 Rth [℃/W]</th></tr>
+    <tr><td>5V</td><td>普段</td><td>0.2A</td><td>0.44</td><td>227</td></tr>
+    <tr><td>5V</td><td>サーボ1個が動くとき</td><td>0.8A</td><td>1.76</td><td>57</td></tr>
+    <tr><td>3.3V</td><td>モータ 普段（下限）</td><td>0.4A</td><td>1.56</td><td>64</td></tr>
+    <tr><td>3.3V</td><td>モータ 普段（上限）</td><td>1.3A</td><td>5.07</td><td>20</td></tr>
+  </table>
+  <p>放熱器に必要な熱抵抗は Rthout ≦ Rth − RthI − RthC。RthI に資料にある TA4805S の値 6.25℃/W、RthC に 3℃/W を使うと、</p>
+  <ul>
+    <li>5V・0.8A：Rthout ≦ 57 − 6.25 − 3 ≒ <b>48℃/W</b>。普通の TO-220 用ヒートシンクで足りる。</li>
+    <li>3.3V・1.3A：Rthout ≦ 20 − 6.25 − 3 ≒ <b>11℃/W</b>。小さな TO-220 用ヒートシンクでは足りない可能性が高い。</li>
+  </ul>
+  <p class="small">BA33DD0T の計算にも TA4805S の RthI を仮に使っている。絶縁シートを使うときは、シートの熱抵抗 RthS（シリコングリス込みで約 1.25、マイラシートで 1.5〜2.5℃/W）も引く。満充電直後の電池は 7.2V より高く、損失はさらに増える。</p>
+  <div class="box warn"><b>3.3V 側（モータ系）が熱の山場</b>入力との電圧差が 3.9V と大きいうえに、モータの電流が大きい。班共有資料にあるとおり、起動やストールでは 2A を超えうる。最新版でギア比が 38.2:1 に決まったので、114.7:1 よりモータの負担が大きく、発進やストールのときの電流が増えやすい（推測）。BA33DD0T には過熱保護（TSD）があるので、熱くなりすぎると出力が止まり、モータが急に止まることがある。試走で1分走らせてから BA33DD0T の温度を確かめる（7. 通電前チェックの「発熱」）。上段でほかの基板やケーブルがヒートシンクに触れないように置く。</div>
+</section>
+
+<!-- 9 -->
+<section id="trouble">
+  <h2><span class="no">9</span>困ったとき</h2>
+  <table>
+    <tr><th>症状</th><th>確認すること</th></tr>
+    <tr><td>出力が 0V</td><td>SW の ON 側（基板の書き込み）、❷ が共通端子か、入力の 7.2V が来ているか、GND の太線が途中で切れていないか</td></tr>
+    <tr><td>出力電圧がふらつく・発振する</td><td>出力の 33µF と 0.1µF が IC の近くにあるか、その GND 側がきちんとつながっているか（手引き p.45：低飽和型は出力の容量で発振しやすい）</td></tr>
+    <tr><td>IC がすぐ熱くなる</td><td>出力が GND とショートしていないか、ヒートシンクの固定とグリス、負荷の電流が大きすぎないか</td></tr>
+    <tr><td>Arduino がリセットされる</td><td>サーボを2個同時に動かしていないか（班の決定では片方ずつ）、GND の線の細さ、電池の残量</td></tr>
+    <tr><td>走行中にモータが急に止まる</td><td>BA33DD0T の過熱保護が働いた可能性。冷ましてから再開し、ヒートシンクを見直す。急発進・急反転を避ける</td></tr>
+  </table>
+</section>
+</main>
+<footer>手引き「電源基板回路図（Ver.2）」p.41〜46、「探索ロボット 班共有資料（F3班・最新版）」、先輩の基板2枚をもとに作成。2026-12-15：STBY のピン（D3）の記述を、今の設計（つながない）に直した。配置図は一例で、実物の基板に合わせて調整する。</footer>
+
+<script>
+const W=35,H=25,P=24,ML=70,MR=70,MT=46,MB=40;
+const NET={
+  BAT:{c:'#9c36b5',n:'電池＋ Vbat（SW前）',w:3.5},
+  V72:{c:'#e8590c',n:'7.2V（SW後）',w:3.5},
+  V5:{c:'#e03131',n:'5V',w:3.5},
+  V33:{c:'#1c7ed6',n:'3.3V',w:3.5},
+  GND:{c:'#212529',n:'GND（太線）',w:6.5},
+  LED:{c:'#2b8a3e',n:'LED回路',w:3},
+};
+// 部品面座標 (列x, 行y) 0始まり。
+// ヒートシンク(約14×14穴)は IC の足を中心に左右7穴・上8穴・下6穴を占める。部品面には何も置かない。
+// 横向きコネクタ(CN1, J1, J2): ①=左。縦向きコネクタ(J3〜J9): ①=上。
+const XB=[26,29,32];
+const traces=[
+  ['BAT',[[4,19],[4,17],[3,17],[3,16]]],
+  ['V72',[[6,8],[1,8],[1,24],[22,24],[22,8]]],['V72',[[1,18],[2,18]]],['V72',[[1,22],[2,22]]],['V72',[[21,16],[22,16]]],
+  ['GND',[[7,8],[7,0],[34,0],[34,24]]],['GND',[[23,8],[23,0]]],['GND',[[15,0],[15,20],[2,20]]],
+  ['GND',[[2,19],[2,20]]],['GND',[[6,19],[6,20]]],['GND',[[8,22],[8,20]]],['GND',[[9,19],[9,20]]],['GND',[[11,19],[11,20]]],['GND',[[13,19],[13,20]]],
+  ['GND',[[15,16],[20,16]]],
+  ['GND',[[33,3],[34,3]]],['GND',[[33,6],[34,6]]],['GND',[[33,9],[34,9]]],['GND',[[33,12],[34,12]]],
+  ['GND',[[26,18],[34,18]]],['GND',[[26,24],[34,24]]],
+  ...XB.map(x=>['GND',[[x,17],[x,18]]]),...XB.map(x=>['GND',[[x,23],[x,24]]]),
+  ['V5',[[24,8],[31,8]]],['V5',[[31,3],[31,12],[32,12]]],['V5',[[31,9],[32,9]]],
+  ['V5',[[24,8],[24,20],[32,20]]],['V5',[[24,14],[32,14]]],
+  ...XB.map(x=>['V5',[[x,14],[x,15]]]),...XB.map(x=>['V5',[[x,20],[x,21]]]),
+  ['V33',[[8,8],[8,17],[13,17]]],['V33',[[9,17],[9,18]]],['V33',[[11,17],[11,18]]],
+  ['LED',[[6,22],[7,22]]],
+];
+const cv=(id,name,tag,tc,x,y)=>({t:'conn',id,name,tag,tc,pn:14,pb:[x-0.95,y+1],pins:[[x,y],[x,y+1],[x,y+2]],pl:['①','②','③'],nets:['V5',null,'GND']});
+const ch=(id,name,tag,tc,y)=>({t:'conn',id,name,tag,tc,pn:14,pb:[35.4,y],pins:[[31,y],[32,y],[33,y]],pl:['①','②','③'],nets:['V5',null,'GND']});
+// 名札の色 [地, 文字]
+const TAPE={bat:['#9c36b5','#fff'],white:['#fff','#212529'],yellow:['#ffe066','#212529'],teal:['#20c997','#212529'],blue:['#4dabf7','#212529'],orange:['#ffa94d','#212529'],pink:['#faa2c1','#212529'],red:['#e03131','#fff']};
+const parts=[
+  {t:'ic',id:'U1',name:'TA4805S',v:'5V',pn:3,pb:[23,5.2],pins:[[22,8],[23,8],[24,8]],pl:['入①','G③','出②'],nets:['V72','GND','V5'],hs:[16,0,30,14]},
+  {t:'ic',id:'U2',name:'BA33DD0T',v:'3.3V',pn:4,pb:[7,5.2],pins:[[6,8],[7,8],[8,8]],pl:['入①','G②','出③'],nets:['V72','GND','V33'],hs:[0,0,14,14]},
+  {t:'cap',id:'C1',v:'0.33µ',lab:'L',pn:11,pb:[20.5,17.2],pins:[[20,16],[21,16]],nets:['GND','V72']},
+  {t:'cap',id:'C2',v:'0.33µ',lab:'D',pn:12,pb:[3,18.6],pins:[[2,18],[2,19]],nets:['V72','GND']},
+  {t:'cap',id:'C3',v:'0.1µ',lab:'D',pn:9,pb:[35.4,9.6],pins:[[32,9],[33,9]],nets:['V5','GND']},
+  {t:'ecap',id:'C5',v:'33µ',lab:'D',pn:6,pb:[35.4,12],pins:[[32,12],[33,12]],nets:['V5','GND']},
+  {t:'cap',id:'C4',v:'0.1µ',lab:'D',pn:10,pb:[9.9,21.3],pins:[[9,18],[9,19]],nets:['V33','GND']},
+  {t:'ecap',id:'C6',v:'33µ',lab:'D',pn:7,pb:[12.1,21.3],pins:[[11,18],[11,19]],nets:['V33','GND']},
+  {t:'res',id:'R1',v:'180Ω',pn:13,pb:[4,23.2],pins:[[2,22],[6,22]],nets:['V72','LED']},
+  {t:'led',id:'D1',v:'LED',pn:8,pb:[9.4,23],pins:[[7,22],[8,22]],pl:['A+','K−'],nets:['LED','GND']},
+  {t:'conn',id:'CN1',name:'電池',tag:'BAT 7.2V',tc:'bat',pn:14,pb:[7.3,18.4],pins:[[4,19],[5,19],[6,19]],pl:['赤①','×','黒③'],nets:['BAT',null,'GND']},
+  {t:'sw',id:'SW',name:'MS-611A',pn:5,pb:[6.3,15.3],pins:[[1,16],[3,16],[5,16]],pl:['❶','❷','❸'],nets:['V72','BAT',null]},
+  ch('J1','Arduino','5V ARD','white',3),ch('J2','ドライバVCC','VCC','yellow',6),
+  cv('J3','サーボF','SERVO F','teal',26,15),cv('J4','サーボB','SERVO B','teal',29,15),cv('J5','距離F','SONAR F','blue',32,15),
+  cv('J6','距離B','SONAR B','blue',26,21),cv('J7','フォト','PHOTO','orange',29,21),cv('J8','警報','ALARM','pink',32,21),
+  {t:'conn',id:'J9',name:'VM 3.3V',tag:'VM 3.3V',tc:'red',pn:14,pb:[13,21.3],pins:[[13,17],[13,18],[13,19]],pl:['①','②','③'],nets:['V33',null,'GND']},
+];
+let mirror=false, focus=null;
+const X=x=>ML+(mirror?(W-1-x):x)*P, Y=y=>MT+y*P;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function txt(x,y,s,o={}){return `<text x="${x}" y="${y}" font-size="${o.fs||11}" fill="${o.c||'#212529'}" text-anchor="${o.a||'middle'}" dominant-baseline="middle" font-weight="${o.b||400}"${o.ns?' style="stroke:none"':''}>${esc(s)}</text>`}
+// 名札（テープ）: 中心 (x,y) に色付きの札と文字
+function tape(x,y,s,tc,fs){const [bg,fg]=TAPE[tc], w=s.length*fs*0.62+10, h=fs+7;
+  return `<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="2" fill="${bg}" stroke="#495057" stroke-width="1"/>`+txt(x,y+0.5,s,{fs,c:fg,b:700,ns:1});}
+function render(){
+  const sw=ML+(W-1)*P+MR, sh=MT+(H-1)*P+MB, svg=document.getElementById('layout');
+  svg.setAttribute('viewBox',`0 0 ${sw} ${sh}`);
+  let s=`<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#e9ecef"/><line x1="0" y1="0" x2="0" y2="8" stroke="#ced4da" stroke-width="3"/></pattern></defs>`;
+  const bx=ML-0.8*P, by=MT-0.8*P, bw=(W-1+1.6)*P, bh=(H-1+1.6)*P;
+  s+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="10" fill="${mirror?'#f3e6c9':'#f7efd9'}" stroke="#c9b98f" stroke-width="2"/>`;
+  [[-0.6,-0.6],[W-0.4,-0.6],[-0.6,H-0.4],[W-0.4,H-0.4]].forEach(([x,y])=>s+=`<circle cx="${X(x)}" cy="${Y(y)}" r="7" fill="#fff" stroke="#c9b98f"/>`);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)
+    s+=`<circle cx="${X(x)}" cy="${Y(y)}" r="${mirror?3.2:2.2}" fill="${mirror?'#d9a441':'#bfb08a'}"/>`;
+  for(let x=0;x<W;x++) if(x%5==4||x==0) s+=txt(X(x),by-10,x+1,{fs:10,c:'#868e96'});
+  for(let y=0;y<H;y++) if(y%5==4||y==0) s+=txt(mirror?bx+bw+12:bx-12,Y(y),y+1,{fs:10,c:'#868e96'});
+  s+=txt(ML+(W-1)*P/2,sh-12,mirror?'はんだ面から見た図（左右反転）── 実線がはんだ面の配線':'部品面から見た図 ── 点線は裏（はんだ面）の配線が透けて見えているもの',{fs:12.5,c:'#495057',b:600});
+  parts.filter(p=>p.hs).forEach(p=>{
+    const [x1,y1,x2,y2]=p.hs, l=Math.min(X(x1),X(x2))-P*0.4, r=Math.max(X(x1),X(x2))+P*0.4;
+    s+=`<g class="hs"><rect x="${l}" y="${Y(y1)-P*0.4}" width="${r-l}" height="${(y2-y1+0.8)*P}" rx="6" fill="url(#hatch)" stroke="#868e96" stroke-dasharray="6 4" stroke-width="1.5" opacity="${mirror?.35:.9}"/>`+
+      txt((l+r)/2,Y(y1)+P*1.2,`ヒートシンク（${p.id}）約14×14穴`,{fs:12,c:'#495057',b:600})+
+      txt((l+r)/2,Y(y1)+P*2.1,'部品面には何も置かない。はんだ面の配線は下を通ってよい',{fs:10,c:'#868e96'})+`</g>`;
+  });
+  const tOp=mirror?0.95:0.55, dash=mirror?'':'stroke-dasharray="7 5"';
+  traces.forEach(([n,pts])=>{
+    const d=pts.map((p,i)=>(i?'L':'M')+X(p[0])+','+Y(p[1])).join(' ');
+    s+=`<path data-net="${n}" d="${d}" fill="none" stroke="${NET[n].c}" stroke-width="${NET[n].w}" stroke-linecap="round" stroke-linejoin="round" opacity="${tOp}" ${dash}><title>${NET[n].n}</title></path>`;
+  });
+  const pOp=mirror?0.35:1;
+  let badges='', pinLabels='';
+  parts.forEach(p=>{
+    const xs=p.pins.map(q=>X(q[0])), ys=p.pins.map(q=>Y(q[1]));
+    const l=Math.min(...xs), r=Math.max(...xs), t=Math.min(...ys), b=Math.max(...ys), cx=(l+r)/2, cy=(t+b)/2;
+    let g='', pl='';
+    if(p.t==='ic'){
+      g+=`<rect x="${l-P*0.55}" y="${t-P*1.15}" width="${r-l+P*1.1}" height="${P*0.8}" rx="3" fill="#343a40"/>`;
+      g+=txt(cx,t-P*0.75,p.name,{fs:9.5,c:'#fff',b:700,ns:1});
+      g+=txt(mirror?l-P*0.8:r+P*0.8,t-P*0.75,'▼印字面は手前',{fs:9,c:'#e8590c',b:700,a:mirror?'end':'start'});
+      p.pins.forEach((q,i)=>pl+=txt(X(q[0]),Y(q[1])+P*1.15,p.pl[i],{fs:9,c:NET[p.nets[i]].c,b:700}));
+      g+=txt(mirror?r+P*1.9:l-P*1.9,t-P*0.75,`${p.id} (${p.v})`,{fs:11.5,b:700});
+    }else if(p.t==='cap'){
+      g+=`<rect x="${l-P*0.42}" y="${t-P*0.42}" width="${r-l+P*0.84}" height="${b-t+P*0.84}" rx="7" fill="#ffd8a8" stroke="#d9480f"/>`;
+      if(p.lab==='D') g+=txt(cx,b+P*1.0,`${p.id} ${p.v}`,{fs:9.5});
+      else { const sd=(p.lab==='L')!==mirror?-1:1; g+=txt(sd<0?l-P*0.6:r+P*0.6,cy,`${p.id} ${p.v}`,{fs:9.5,a:sd<0?'end':'start'}); }
+    }else if(p.t==='ecap'){
+      g+=`<circle cx="${cx}" cy="${cy}" r="${P*0.78}" fill="#a5d8ff" stroke="#1971c2" stroke-width="1.5"/>`;
+      g+=`<path d="M${cx-P*0.78},${cy} A${P*0.78},${P*0.78} 0 0 0 ${cx+P*0.78},${cy} Z" fill="#1864ab" opacity=".55"/>`;
+      g+=txt(xs[0]+P*0.55,ys[0]-P*0.1,'+',{fs:13,c:'#c92a2a',b:700});
+      if(p.lab==='D') g+=txt(cx,b+P*1.05,`${p.id} ${p.v}`,{fs:9.5});
+      else { const sd=mirror?-1:1; g+=txt(sd<0?l-P*1.0:r+P*1.0,cy,`${p.id} ${p.v}`,{fs:9.5,a:sd<0?'end':'start'}); }
+    }else if(p.t==='res'){
+      g+=`<line x1="${l}" y1="${cy}" x2="${r}" y2="${cy}" stroke="#868e96" stroke-width="2"/>`;
+      g+=`<rect x="${cx-P*1.2}" y="${cy-P*0.32}" width="${P*2.4}" height="${P*0.64}" rx="5" fill="#e9d8a6" stroke="#8d6e1f"/>`;
+      g+=txt(cx,cy-P*0.85,`${p.id} ${p.v}`,{fs:10,b:600});
+    }else if(p.t==='led'){
+      g+=`<circle cx="${cx}" cy="${cy}" r="${P*0.85}" fill="#b2f2bb" stroke="#2b8a3e" stroke-width="1.5"/>`;
+      p.pins.forEach((q,i)=>pl+=txt(X(q[0]),Y(q[1])+P*1.25,p.pl[i],{fs:9,c:'#2b8a3e',b:700}));
+      g+=txt(cx,cy-P*1.25,`D1 ${p.v}`,{fs:10,b:600});
+    }else if(p.t==='conn'){
+      const vert=(b-t)>(r-l);
+      if(vert){
+        g+=`<rect x="${l-P*0.9}" y="${t-P*0.55}" width="${r-l+P*1.8}" height="${b-t+P*1.1}" rx="3" fill="#f8f9fa" stroke="#495057" stroke-width="1.5"/>`;
+        p.pins.forEach((q,i)=>pl+=txt(X(q[0])+(mirror?-1:1)*P*0.55,Y(q[1]),p.pl[i],{fs:8.5,c:p.nets[i]?NET[p.nets[i]].c:'#868e96',b:700}));
+        g+=tape(cx,t-P*0.95,`${p.id} ${p.tag}`,p.tc,9);
+      }else{
+        g+=`<rect x="${l-P*0.5}" y="${t-P*0.55}" width="${r-l+P}" height="${b-t+P*1.1}" rx="3" fill="#f8f9fa" stroke="#495057" stroke-width="1.5"/>`;
+        p.pins.forEach((q,i)=>pl+=txt(X(q[0]),Y(q[1])+P*0.95,p.pl[i],{fs:9,c:p.nets[i]?NET[p.nets[i]].c:'#868e96',b:700}));
+        g+=tape(cx,t-P*0.95,`${p.id} ${p.tag}`,p.tc,9.5);
+      }
+    }else if(p.t==='sw'){
+      g+=`<rect x="${l-P*0.6}" y="${t-P*1.3}" width="${r-l+P*1.2}" height="${P*2.6}" rx="6" fill="#e9ecef" stroke="#495057" stroke-width="1.5"/>`;
+      const ex=mirror?r+P*0.6:l-P*0.6, ex2=mirror?ex+P*0.75:ex-P*0.75;
+      g+=`<line x1="${ex}" y1="${cy}" x2="${ex2}" y2="${cy}" stroke="#495057" stroke-width="5" stroke-linecap="round"/>`;
+      p.pins.forEach((q,i)=>pl+=txt(X(q[0]),Y(q[1])+P*0.75,p.pl[i],{fs:10.5,c:p.nets[i]?NET[p.nets[i]].c:'#868e96',b:700}));
+      g+=txt(cx,t-P*0.7,`SW ${p.name}`,{fs:10,b:700});
+    }
+    s+=`<g opacity="${pOp}" data-nets="${p.nets.filter(Boolean).join(' ')}"><title>${p.id} ${p.name||''} ${p.v||''}</title>${g}</g>`;
+    // ピン番号ははんだ面表示でも薄くしない（配線の上に重ねて描く）
+    if(pl) pinLabels+=`<g data-nets="${p.nets.filter(Boolean).join(' ')}">${pl}</g>`;
+    if(p.pn) badges+=`<g data-nets="${p.nets.filter(Boolean).join(' ')}"><circle cx="${X(p.pb[0])}" cy="${Y(p.pb[1])}" r="${P*0.36}" fill="#fff" stroke="#e03131" stroke-width="2"/>${txt(X(p.pb[0]),Y(p.pb[1])+0.5,p.pn,{fs:10,c:'#e03131',b:700,ns:1})}<title>写真の番号 ${p.pn}</title></g>`;
+    p.pins.forEach((q,i)=>s+=`<circle data-net="${p.nets[i]||''}" cx="${X(q[0])}" cy="${Y(q[1])}" r="${mirror?4.2:3}" fill="${mirror?'#adb5bd':'#ced4da'}" stroke="${p.nets[i]?NET[p.nets[i]].c:'#868e96'}" stroke-width="1.5"/>`);
+  });
+  [[6,8,8,8],[22,24,8,8]].forEach(([x1,x2,y1,y2])=>{
+    const l=Math.min(X(x1),X(x2))-P*0.45, r=Math.max(X(x1),X(x2))+P*0.45;
+    s+=`<rect x="${l}" y="${Y(y1)-P*0.42}" width="${r-l}" height="${(y2-y1+0.84)*P}" rx="6" fill="none" stroke="#e03131" stroke-width="2" stroke-dasharray="4 3"><title>7.2V・GND・出力が隣り合う。ブリッジ厳禁</title></rect>`;
+    s+=txt(mirror?r+P*0.25:l-P*0.25,Y(y1),'⚠ブリッジ注意',{fs:9.5,c:'#e03131',b:700,a:mirror?'start':'end'});
+  });
+  svg.innerHTML=s+pinLabels+badges;
+  applyFocus();
+}
+function applyFocus(){
+  document.querySelectorAll('#layout [data-net]').forEach(e=>e.classList.toggle('dim',!!focus&&e.dataset.net!==focus));
+  document.querySelectorAll('#layout [data-nets]').forEach(e=>e.classList.toggle('dim',!!focus&&!e.dataset.nets.split(' ').includes(focus)));
+  document.querySelectorAll('#legend button').forEach(b=>b.classList.toggle('sel',b.dataset.n===focus));
+}
+const lg=document.getElementById('legend');
+Object.entries(NET).forEach(([k,v])=>{const b=document.createElement('button');b.dataset.n=k;b.innerHTML=`<span class="net" style="background:${v.c}"></span>${v.n}`;b.onclick=()=>{focus=focus===k?null:k;applyFocus()};lg.appendChild(b)});
+const bComp=document.getElementById('bComp'), bSold=document.getElementById('bSold');
+bComp.onclick=()=>{mirror=false;bComp.classList.add('on');bSold.classList.remove('on');render()};
+bSold.onclick=()=>{mirror=true;bSold.classList.add('on');bComp.classList.remove('on');render()};
+render();
+document.getElementById('coordTable').innerHTML='<table><tr><th>記号</th><th>部品</th><th>ピン（列, 行）→ つながる配線</th></tr>'+
+  parts.map(p=>`<tr><td>${p.id}</td><td>${esc(p.name||'')} ${esc(p.v||'')}</td><td>${p.pins.map((q,i)=>`${p.pl&&p.pl[i]?esc(p.pl[i])+' ':''}(${q[0]+1}, ${q[1]+1})${p.nets[i]?' <span class="net" style="background:'+NET[p.nets[i]].c+'"></span>'+NET[p.nets[i]].n:' 空き'}`).join('　／　')}</td></tr>`).join('')+'</table>';
+document.querySelectorAll('input[type=checkbox]').forEach((c,i)=>{
+  const k='psu2-guide-'+i; c.checked=localStorage.getItem(k)==='1';
+  const li=c.closest('ol.steps>li'); if(li) li.classList.toggle('done',c.checked);
+  c.addEventListener('change',()=>{localStorage.setItem(k,c.checked?'1':'0'); if(li) li.classList.toggle('done',c.checked);});
+});
+</script>
+</body>
+</html>
