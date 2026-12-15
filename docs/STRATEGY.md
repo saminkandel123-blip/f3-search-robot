@@ -51,7 +51,7 @@
 | FACE | 次の缶の方を向く | REAR_SCAN（後ろを使う場合）/ FRONT_SCAN |
 | REAR_SCAN | 後ろのサーボで真後ろ±20°を測る | 見つかれば ALIGN（後ろが先頭）/ FRONT_SCAN |
 | FRONT_SCAN | 前のサーボで±20°を測り直す | 見つかれば ALIGN / FRONT_WIDE |
-| FRONT_WIDE | 見つからないとき、±80°を広く振る（保険） | ALIGN / 次の缶へ |
+| FRONT_WIDE | 見つからないとき、±60°を広く振る（保険。12/15 に±80°から変更。サーボは30〜150度まで） | ALIGN / 次の缶へ |
 | ALIGN | 測った方向へ向きを合わせる（上の式） | APPROACH |
 | APPROACH | 先頭側の距離センサだけを15msごとに見ながら寄る。35cmより遠い缶は25cmまで寄って測り直す | COMPLETE / FRONT_SCAN（見失ったとき） |
 | COMPLETE | 止まって2.2秒鳴らす。測った距離から位置と向きの推定を直す | BACKOFF |

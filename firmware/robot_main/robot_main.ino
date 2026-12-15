@@ -17,6 +17,8 @@
 //  2026.12.15  Rev.0.3  モータドライバの JP1 が短絡してある（STBY は Vcc 直結で常に High）ので、
 //               STBY を D3 で操作する3行を止めた（下の【Rev.0.3】の箇所）。D3 は空きピン。
 //               起動直後は、ドライバ内部の 200kΩ プルダウンと setup() のブレーキでモータは止まっている
+//  2026.12.15  Rev.0.4  サーボを 0〜180度まで回すと基板にぶつかるので、30〜150度（正面±60°）に制限した
+//               （SERVO_MIN / SERVO_MAX）。広い首振りも ±80° → ±60° にした（下の【Rev.0.4】の箇所）
 //
 //  もとにした資料
 //   ・班共有資料(F3班・最新版): ピン割り当て、缶と経由点の座標、作戦5の動き、
@@ -134,7 +136,7 @@ const unsigned long SONAR_TIMEOUT_US = 6500;  // 100cm×58.5us + 送信までの
 
 const int REAR_SCAN_DEG  = 20;  // 【資料】真後ろ±20°
 const int FRONT_SCAN_DEG = 20;  // 【資料】寄る前の測り直し±20°
-const int WIDE_SCAN_DEG  = 80;  // 【仮】前の缶が見つからないときの保険（資料は±90°）
+const int WIDE_SCAN_DEG  = 60;  // 【Rev.0.4】±80→±60。サーボが 30〜150度までしか回せないため（資料は±90°）
 const int SCAN_STEP_DEG  = 10;  // 【資料】5方向
 const int WIDE_STEP_DEG  = 20;
 
@@ -167,6 +169,8 @@ const float TURN_TOL_DEG  = 2.0;   // 【仮】旋回をやめる角度の誤差
 const float TURN_SLOW_DEG = 25.0;  // 【仮】これより目標に近いと旋回を遅くする
 
 // --- サーボ（配布 sketch6 のコメント: 正面90度、一番右180度）---
+const int SERVO_MIN = 30;       // 【Rev.0.4】これより小さい角度にすると基板にぶつかる（12/15 実機）
+const int SERVO_MAX = 150;      // 【Rev.0.4】これより大きい角度にすると基板にぶつかる（12/15 実機）
 const int SERVO_CENTER_F = 90;  // 【仮】正面の角度。分度器で誤差を測って直す
 const int SERVO_CENTER_B = 90;
 const int SERVO_DIR_F = +1;     // 【仮】上から見て時計回りに振るとき角度が増えるなら +1
@@ -423,7 +427,7 @@ float ping(int side) {
 void servoWrite(int side, int theta) {
   int a = (side > 0) ? SERVO_CENTER_F + SERVO_DIR_F * theta
                      : SERVO_CENTER_B + SERVO_DIR_B * theta;
-  a = constrain(a, 0, 180);
+  a = constrain(a, SERVO_MIN, SERVO_MAX);   // 【Rev.0.4】0〜180 → 30〜150
   if (side > 0) servoF.write(a); else servoB.write(a);
 }
 
