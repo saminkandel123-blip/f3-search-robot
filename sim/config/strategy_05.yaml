@@ -1,0 +1,50 @@
+# 作戦05（3個まわし = 解析計算の作戦16）のファームウェアを、シミュレーターで走らせる設定
+#
+# 前提値は measured_20261216.yaml（2026-12-16 の実測: フィールド 170.5×80・缶の実測座標・
+# 速さと track・フォトセンサの位置）をそのまま使う。ここに書くのは、走らせるファームウェアと
+# 結果の置き場所、シナリオだけ。
+#
+#   cd sim
+#   python run.py basic --config config/strategy_05.yaml
+#
+# 結果は 作戦/05_3個まわし/結果/<日付>_統合エンジン/ に出る。
+extends: measured_20261216.yaml
+
+firmware: firmware/strategy_05_three_cycle/strategy_05_three_cycle.ino
+
+sonar:
+  # 【実測 12-16】首が正面を向くサーボ角。ファームウェアの SERVO_CENTER_F / SERVO_CENTER_B と同じ値。
+  #   シミュレーターの既定は 90（実測前の値）なので、入れないと前は +10°・後ろは -8° ずれた向きで測ってしまう
+  servo_center_F: 100
+  servo_center_B: 82
+
+output:
+  strategy: 05_3個まわし
+  title: 統合エンジン
+
+# モータの配線の向き。【実測 12-16】IN1=High（前進の指令）で左右とも後ろに回るので、
+#   ファームウェアは INVERT_L / INVERT_R = true で指令を反転している（12/16 test_pulse・check5a・5b）。
+#   シミュレーター側は「配線の向き」を持つので、同じことを wired_reversed で表す。
+#   default.yaml は false のまま（01・02 のファームウェアは INVERT=false の時代の値）なので、ここで直す。
+physics:
+  wired_reversed_L: true   # 【実測 12-16】
+  wired_reversed_R: true   # 【実測 12-16】
+
+# ファームウェアの定数は、先頭の既定値がすでに【実測 12-16】なので上書きしない。
+#   measured_20261216.yaml の firmware_overrides には、01 のファームウェア用の
+#   START_X/Y/H（エンジンにも同じ名前の定数があるが、値も同じ 85.3/40.0/90）が入っている。
+#   作戦ごとに渡すのは MODE だけにしたいので、ここで空にしてシナリオ側で MODE を渡す。
+firmware_overrides: null
+
+# 距離センサのビームの半角。【実測 12-16】30cm で ±22〜26°、70cm で確実なのは ±13°。
+#   シミュレーターは1つの値しか持たないので、両方を走らせて比べる。
+#   runs/ のフォルダ名になるので、ほかの作戦とぶつからないよう m05_ を付ける
+scenarios:
+  - name: m05_beam13
+    speed_table: firmware
+    overrides: {MODE: MODE_RUN}
+    config: {sonar: {beam_half_deg: 13}}
+  - name: m05_beam22
+    speed_table: firmware
+    overrides: {MODE: MODE_RUN}
+    config: {sonar: {beam_half_deg: 22}}

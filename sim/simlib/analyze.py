@@ -247,7 +247,9 @@ def build_report(date_str, cfg, results):
     ap("## 1. 実行条件\n")
     ap("| 項目 | 値 | 出どころ |")
     ap("| --- | --- | --- |")
-    ap("| フィールド | 180×90cm、缶 12 個、円形シート半径 7cm | 【資料】docs/FIELD.md |")
+    # フィールドの寸法は設定から出す（2026-12-16 の実測 170.5×80 を入れた設定にも対応する）
+    ap(f"| フィールド | {cfg['field']['w']:g}×{cfg['field']['h']:g}cm、缶 12 個、"
+       f"円形シート半径 {cfg['robot']['circle_r_cm']:g}cm | docs/FIELD.md |")
     ap(f"| 走行時間 | {cfg['duration_s']} 秒 | 【資料】実施要項 |")
     ap(f"| ビームの半角 | ±{cfg['sonar']['beam_half_deg']}° | 【仮】未実測（最重要） |")
     ap(f"| 距離の誤差 | 標準偏差 {cfg['sonar']['range_noise_sd_cm']} cm | 【仮】理論値の回は 0 |")

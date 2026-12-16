@@ -54,7 +54,7 @@ def _load(run_dir):
     def floats(key):
         return [float(v) for v in p[key].split(",")]
 
-    # 距離センサの並び（古い params.txt には無いので、そのときは 01 の前後 2 個）
+    # 距離センサの並び（設定 sonar.sensors）
     sensors = []
     i = 0
     while f"sonar.sensors.{i}.name" in p:
@@ -66,12 +66,17 @@ def _load(run_dir):
             "servo": p[f"sonar.sensors.{i}.servo"],
         })
         i += 1
-    if not sensors:
-        off = float(p["sonar.offset_cm"])
-        sensors = [
-            {"name": "F", "forward": off, "right": 0.0, "dir": 0.0, "servo": "F"},
-            {"name": "B", "forward": -off, "right": 0.0, "dir": 180.0, "servo": "B"},
-        ]
+
+    # フォトセンサの並び（idx 0:PF1 1:PF2 2:PB1 3:PB2）
+    photos = []
+    i = 0
+    while f"photo.sensors.{i}.name" in p:
+        photos.append({
+            "name": p[f"photo.sensors.{i}.name"],
+            "forward": float(p[f"photo.sensors.{i}.forward_cm"]),
+            "right": float(p[f"photo.sensors.{i}.right_cm"]),
+        })
+        i += 1
 
     return {
         "name": run_dir.name,
@@ -90,12 +95,13 @@ def _load(run_dir):
             "canY": floats("cans.y"),
             "canR": float(p["robot.can_r_cm"]),
             "circleR": float(p["robot.circle_r_cm"]),
-            "bodyL": float(p["robot.body_len_cm"]),
+            "bodyF": float(p["robot.front_cm"]),
+            "bodyR": float(p["robot.rear_cm"]),
             "bodyW": float(p["robot.body_width_cm"]),
             "tireL": float(p["robot.tire_len_cm"]),
             "tireW": float(p["robot.tire_width_cm"]),
-            "photoL": float(p["photo.long_cm"]),
-            "photoW": float(p["photo.lat_cm"]),
+            "tireC": float(p["robot.tire_center_cm"]),
+            "photos": photos,
             "beam": float(p["sonar.beam_half_deg"]),
             "dirF": float(p["sonar.dir_F"]),
             "dirB": float(p["sonar.dir_B"]),
@@ -263,11 +269,12 @@ function robotPath(x,y,h,ctx2){
   const g = run.geom, f = fwd(h), r = rgt(h);
   const pt = (a,b) => P(x + f[0]*a + r[0]*b, y + f[1]*a + r[1]*b);
   const poly = pts => { ctx2.beginPath(); pts.forEach((p,i) => { const q = pt(p[0],p[1]); i ? ctx2.lineTo(q[0],q[1]) : ctx2.moveTo(q[0],q[1]); }); ctx2.closePath(); };
-  const L = g.bodyL/2, W = g.bodyW/2, tl = g.tireL/2, tw = g.tireW;
+  // 板は前 F・後ろ R まで。タイヤは中心 ±tireC/2 で、幅 tireW（内側は板の下に入る）
+  const F = g.bodyF, R = g.bodyR, W = g.bodyW/2, tl = g.tireL/2, tr = g.tireC/2, tw = g.tireW/2;
   return {
-    body: () => poly([[L,-W],[L,W],[-L,W],[-L,-W]]),
-    tireL: () => poly([[tl,-W-tw],[tl,-W],[-tl,-W],[-tl,-W-tw]]),
-    tireR: () => poly([[tl,W],[tl,W+tw],[-tl,W+tw],[-tl,W]]),
+    body: () => poly([[F,-W],[F,W],[-R,W],[-R,-W]]),
+    tireL: () => poly([[tl,-tr-tw],[tl,-tr+tw],[-tl,-tr+tw],[-tl,-tr-tw]]),
+    tireR: () => poly([[tl,tr-tw],[tl,tr+tw],[-tl,tr+tw],[-tl,tr-tw]]),
     pt,
   };
 }
@@ -346,8 +353,8 @@ function render(){
   ctx.fillStyle = "#2b2f36"; rb.tireL(); ctx.fill(); rb.tireR(); ctx.fill();
   ctx.fillStyle = alarm ? "#ffe27a" : "#e8eef6"; ctx.strokeStyle = "#20252c"; ctx.lineWidth = 1.5; rb.body(); ctx.fill(); ctx.stroke();
   // 前の端（前の距離センサ側）に印
-  const L = g.bodyL/2, Wd = g.bodyW/2;
-  ctx.fillStyle = "#3ccf7a"; ctx.beginPath(); [[L,0],[L-4,-Wd+1],[L-4,Wd-1]].forEach((p,i) => { const q = rb.pt(p[0],p[1]); i ? ctx.lineTo(q[0],q[1]) : ctx.moveTo(q[0],q[1]); }); ctx.closePath(); ctx.fill();
+  const F = g.bodyF, Wd = g.bodyW/2;
+  ctx.fillStyle = "#3ccf7a"; ctx.beginPath(); [[F,0],[F-4,-Wd+1],[F-4,Wd-1]].forEach((p,i) => { const q = rb.pt(p[0],p[1]); i ? ctx.lineTo(q[0],q[1]) : ctx.moveTo(q[0],q[1]); }); ctx.closePath(); ctx.fill();
   // 当たり判定に足した箱（距離センサの基板）
   g.boxes.forEach(b => {
     const ca = Math.cos(b.ang*Math.PI/180), sa = Math.sin(b.ang*Math.PI/180);
@@ -357,9 +364,10 @@ function render(){
     ctx.strokeStyle = "#3ccf7a"; ctx.lineWidth = 1.2; ctx.beginPath();
     pts.forEach((q,i) => i ? ctx.lineTo(q[0],q[1]) : ctx.moveTo(q[0],q[1])); ctx.closePath(); ctx.stroke();
   });
-  // フォトセンサ（黒を踏むと赤）
-  [["pf1",+1,-1],["pf2",+1,+1],["pb1",-1,-1],["pb2",-1,+1]].forEach(([k,sf,sr]) => {
-    const [p,q] = rb.pt(sf*g.photoL, sr*g.photoW); ctx.fillStyle = T[k][idx] ? "#ff2d2d" : "#6b7685";
+  // フォトセンサ（黒を踏むと赤）。位置は設定 photo.sensors（PF1, PF2, PB1, PB2 の順）
+  const PHOTO_COLS = ["pf1","pf2","pb1","pb2"];
+  g.photos.forEach((sp, i) => {
+    const [p,q] = rb.pt(sp.forward, sp.right); ctx.fillStyle = T[PHOTO_COLS[i]][idx] ? "#ff2d2d" : "#6b7685";
     ctx.beginPath(); ctx.arc(p,q,Math.max(2.5,0.9*S),0,7); ctx.fill(); });
 
   // パネル

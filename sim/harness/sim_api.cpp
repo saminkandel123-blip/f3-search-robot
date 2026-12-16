@@ -313,12 +313,14 @@ uint8_t sim_pin_read_raw(int pin) { return (pin >= 0 && pin < 32) ? s_pin[pin] :
 void sim_pin_write_raw(int pin, uint8_t v) { if (pin >= 0 && pin < 32) s_pin[pin] = v ? 1 : 0; }
 int sim_analog_value(int pin) { return (pin >= 0 && pin < 32) ? s_analog[pin] : 0; }
 
+// ピン → photo.sensors の並び（PF1 前左, PF2 前右, PB1 後左, PB2 後右）。
+// 【2026-12-16 実測】黒を1個ずつ当てて、前左 D8・前右 D7・後左 D4・後右 D2 と確かめた（docs/ROBOT.md 第4章）
 static int photo_index(int pin) {
   switch (pin) {
-    case 2: return 0;   // PF1
-    case 4: return 1;   // PF2
-    case 7: return 2;   // PB1
-    case 8: return 3;   // PB2
+    case 8: return 0;   // PF1 前左
+    case 7: return 1;   // PF2 前右
+    case 4: return 2;   // PB1 後左
+    case 2: return 3;   // PB2 後右
     default: return -1;
   }
 }

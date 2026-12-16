@@ -1,0 +1,55 @@
+# 作戦03（ポケット往復・停止中に測る = 解析計算の作戦12s）のファームウェアを、シミュレーターで走らせる設定
+#
+# 前提値は measured_20261216.yaml（2026-12-16 の実測: フィールド 170.5×80・缶の実測座標・
+# 速さと track・フォトセンサの位置）をそのまま使う。ここに書くのは、走らせるファームウェアと
+# 結果の置き場所、シナリオだけ。
+#
+#   cd sim
+#   python run.py basic --config config/strategy_03.yaml
+#
+# 結果は 作戦/03_ポケット往復_停止中に測る/結果/<日付>_統合エンジン/ に出る。
+extends: measured_20261216.yaml
+
+firmware: firmware/strategy_03_pocket_premeasure/strategy_03_pocket_premeasure.ino
+
+sonar:
+  # 【実測 12-16】首が正面を向くサーボ角。ファームウェアの SERVO_CENTER_F / SERVO_CENTER_B と同じ値。
+  #   シミュレーターの既定は 90（実測前の値）なので、入れないと前は +10°・後ろは -8° ずれた向きで測ってしまう
+  servo_center_F: 100
+  servo_center_B: 82
+
+output:
+  strategy: 03_ポケット往復_停止中に測る
+  title: 統合エンジン
+
+# モータの配線の向き。【実測 12-16】IN1=High（前進の指令）で左右とも後ろに回るので、
+#   ファームウェアは INVERT_L / INVERT_R = true で指令を反転している（12/16 test_pulse・check5a・5b）。
+#   シミュレーター側は「配線の向き」を持つので、同じことを wired_reversed で表す。
+physics:
+  wired_reversed_L: true   # 【実測 12-16】
+  wired_reversed_R: true   # 【実測 12-16】
+
+# ファームウェアの定数は、先頭の既定値がすでに【実測 12-16】なので上書きしない。
+#   measured_20261216.yaml の firmware_overrides には、01 のファームウェア用の
+#   ENABLE_REAR_GRAB（このエンジンには無い定数）が入っている。継承したままだと
+#   ビルドが「定数が無い」で止まるので、ここで空にして、シナリオごとに MODE だけ渡す。
+firmware_overrides: null
+
+# 距離センサのビームの半角。【実測 12-16】30cm で ±22〜26°、70cm で確実なのは ±13°。
+#   シミュレーターは1つの値しか持たないので、両方を走らせて比べる。
+#   runs/ のフォルダ名になるので、ほかの作戦とぶつからないよう m03_ を付ける
+scenarios:
+  - name: m03_beam13
+    speed_table: firmware
+    overrides: {MODE: MODE_RUN}
+    config: {sonar: {beam_half_deg: 13}}
+  - name: m03_beam22
+    speed_table: firmware
+    overrides: {MODE: MODE_RUN}
+    config: {sonar: {beam_half_deg: 22}}
+  # 比べるための回: 停止中に測るのをやめたとき（動きは作戦12と同じになる）。
+  #   首振りを省ける回だけ遅くなるはずで、その差を確かめる
+  - name: m03_beam13_preoff
+    speed_table: firmware
+    overrides: {MODE: MODE_RUN, PREMEASURE_DURING_STOP: false}
+    config: {sonar: {beam_half_deg: 13}}

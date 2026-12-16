@@ -1,0 +1,77 @@
+# 02 前の距離センサ2個（firmware/robot_two_front/robot_two_front.ino Rev.1.2）を、
+# 2026-12-16 の実測値で走らせる設定。
+#
+# 使い方（cwd は sim/）:
+#   python run.py basic --config config/strategy_02.yaml
+#
+# 作戦（回る順番と取り方）は 01 と同じで、違うのは前の距離センサを固定の2個にした車体だけ
+# （作戦/02_前の距離センサ2個/車体/車体.md）。フィールド・缶・速さ・車体の寸法は measured_20261216.yaml が正で、
+# ここでは 2 個方式の車体（前の距離センサ・前の基板の箱）とファームウェアだけを上書きする。
+# extends は 2 段（strategy_02 → measured_20261216 → default）で、simlib/config.py の load_config が
+#   再帰で読むので両方効く。
+extends: measured_20261216.yaml
+
+output:
+  strategy: 02_前の距離センサ2個   # 作戦/ の下のフォルダ名
+  title: 実測値の基本走行          # 結果のフォルダ名とレポートの見出し
+
+# 2 個方式のファームウェア（run.py がこれをビルドする）
+firmware: firmware/robot_two_front/robot_two_front.ino
+
+# サーボの正面角（sonar.servo_center_F/B）と配線の反転（physics.wired_reversed_L/R）は
+#   measured_20261216.yaml に【実測 12-16】で入っているので、ここには書かない
+
+sonar:
+  # 車体.md 第1節の 2 個（FL・FR）。サーボなしの固定。
+  # 前後の位置は、実測で前の距離センサの面が回転の中心から 11.5cm だったので、それに合わせた
+  # （車体.md は実測前の 9.0cm。Rev.1.2 で FL_X_CM/FR_X_CM も 11.5 にした）。
+  # 左右は ∓4cm、内向き 5°（どちらも車体.md の設計値）。
+  # 後ろは 01 と同じ 1 個・サーボ付きで、位置は実測の 10.3cm。
+  sensors:
+    - name: FL
+      trig: 12
+      echo: 13
+      forward_cm: 11.5     # 【実測 12-16】前の距離センサの面まで（板の設計は 9.0）
+      right_cm: -4.0       # 【設計】左 4cm
+      dir_deg: 5.0         # 【設計】左のセンサを内側（右）へ 5°
+      servo: none
+    - name: FR
+      trig: 10
+      echo: 10             # D10 の1本で Trig と Echo を兼ねる
+      forward_cm: 11.5     # 【実測 12-16】
+      right_cm: 4.0        # 【設計】右 4cm
+      dir_deg: -5.0        # 【設計】右のセンサを内側（左）へ 5°
+      servo: none
+    - name: B
+      trig: 19
+      echo: 11
+      forward_cm: -10.3    # 【実測 12-16】後ろの距離センサの面まで
+      right_cm: 0.0
+      dir_deg: 180.0
+      servo: B
+
+robot:
+  # 車体.md 第5節: 前の距離センサの基板の箱（当たり判定に足す）。
+  # 幅 4.5（左右）× 奥行 2.0（前後）cm、左右の中心 ∓4cm、内側に 5°。センサの面 11.5 に合わせて置く
+  # （車体の前端 15.0cm の内側なので、当たり判定は車体の箱がそのまま効く）
+  extra_boxes:
+    - forward_cm: 11.5
+      right_cm: -4.0
+      len_cm: 2.0
+      wid_cm: 4.5
+      ang_deg: 5.0
+    - forward_cm: 11.5
+      right_cm: 4.0
+      len_cm: 2.0
+      wid_cm: 4.5
+      ang_deg: -5.0
+
+# シナリオ。runs/ のフォルダ名になるので、ほかの作業とぶつからない名前にしてある
+scenarios:
+  - name: m02_beam13
+    speed_table: firmware
+    rear_grab: false
+  - name: m02_beam22
+    speed_table: firmware
+    rear_grab: false
+    config: {sonar: {beam_half_deg: 22}}

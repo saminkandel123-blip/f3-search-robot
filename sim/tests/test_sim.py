@@ -45,7 +45,8 @@ class BuildOverrideTest(unittest.TestCase):
         src = paths.FIRMWARE.read_text(encoding="utf-8")
         out = apply_overrides(src, {"START_Y": "77"})
         self.assertIn("START_Y = 77", out)
-        self.assertIn("START_X = 90", out)   # 同じ行の他は変えない
+        # 【2026.12.16 Rev.0.7】START_X は実測の 85.3（白い面 170.5×80 の中央）。指定した START_Y 以外は変えない
+        self.assertIn("START_X = 85.3", out)   # 同じ行の他は変えない
         self.assertIn("START_H = 90", out)
 
     def test_bool_and_mode(self):
@@ -100,10 +101,10 @@ class TwoFrontSensorTest(unittest.TestCase):
 
     def test_sensor_boxes(self):
         r = run_selftest("box", TWO_FRONT)
-        # 車体の板（幅 9cm）からは外、距離センサの箱（左右 ∓4cm、幅 4.5cm、内側 5°）の内側
+        # 車体の板（幅 9.2cm）からは外、距離センサの箱（左右 ∓4cm、幅 4.5cm、内側 5°）の内側
         self.assertEqual(r["d_in_left"], 0.0)
         self.assertEqual(r["d_in_right"], 0.0)
-        # 箱の外側 1cm の点は、箱の縁から約 1cm（箱が無ければ板から 2.75cm）
+        # 箱の外側 1cm の点は、箱の縁から約 1cm（箱が無ければ板から 2.65cm）
         self.assertAlmostEqual(r["d_out_left"], 0.99, delta=0.03)
 
     def test_inward_sensors_and_one_pin(self):
@@ -134,10 +135,10 @@ class PhysicsTest(unittest.TestCase):
 
     def test_turn(self):
         r = run_selftest("turn")
-        # 2×v/track = 2×24/12 rad/s = 229.2°/s（時計回り）
+        # 2×v/track = 2×24/9.45 rad/s = 291.0°/s（時計回り）。トレッドは【実測 12-16】
         self.assertGreater(r["dh_deg"], 0.0)
-        self.assertAlmostEqual(r["omega_now_deg_s"], 229.18, delta=2.0)
-        self.assertAlmostEqual(r["omega_pred_deg_s"], 229.18, delta=2.0)
+        self.assertAlmostEqual(r["omega_now_deg_s"], 291.03, delta=2.0)
+        self.assertAlmostEqual(r["omega_pred_deg_s"], 291.03, delta=2.0)
 
     def test_sonar_geometry(self):
         r = run_selftest("sonar")

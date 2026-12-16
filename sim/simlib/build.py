@@ -69,14 +69,26 @@ def _harness_digest():
     return h.hexdigest()
 
 
+def sketch_headers(fw):
+    """スケッチのフォルダにある .h（plan.h など）。ファームウェアが #include する"""
+    return sorted(Path(fw).parent.glob("*.h"))
+
+
 def variant_id(fw_source, fw=None):
     h = hashlib.sha256()
     # スケッチが違えば、中身が同じでも別のディレクトリにする（上書きを防ぐ）
-    rel = str(fw or paths.DEFAULT_FIRMWARE).replace("\\", "/")
+    fw = Path(fw or paths.DEFAULT_FIRMWARE)
+    rel = str(fw).replace("\\", "/")
     h.update(rel.encode("utf-8"))
     h.update(b"\0")
     h.update(fw_source.encode("utf-8"))
     h.update(b"\0")
+    # 同じ .ino でも plan.h が変われば別のビルドにする
+    for hp in sketch_headers(fw):
+        h.update(hp.name.encode("utf-8"))
+        h.update(b"\0")
+        h.update(hp.read_bytes())
+        h.update(b"\0")
     h.update(_harness_digest().encode())
     return h.hexdigest()[:12]
 
@@ -117,6 +129,9 @@ def build_variant(overrides, force=False, fw=None):
 
     vdir.mkdir(parents=True, exist_ok=True)
     (vdir / "firmware.cpp").write_text(out_src, encoding="utf-8")
+    # スケッチのフォルダの .h を、ファームウェアの隣に写す（#include "plan.h" をそのまま通す）
+    for hp in sketch_headers(fw):
+        shutil.copyfile(hp, vdir / hp.name)
     (vdir / "overrides.txt").write_text(
         "\n".join(f"{k}={v}" for k, v in sorted(overrides.items())) + "\n",
         encoding="utf-8",

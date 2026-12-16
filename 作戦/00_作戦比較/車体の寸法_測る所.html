@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>F3班 探索ロボット 車体の寸法（2026-12-16）</title>
+<style>
+@page { size: A4 landscape; margin: 8mm; }
+* { box-sizing: border-box; }
+body { font-family: "Yu Gothic UI", "Hiragino Sans", sans-serif; margin: 0; color: #222; }
+.page { width: 281mm; height: 193mm; display: grid; grid-template-columns: 170mm 1fr; grid-template-rows: auto 1fr; gap: 3mm 5mm; }
+h1 { grid-column: 1 / 3; font-size: 15pt; margin: 0; border-bottom: 2px solid #333; }
+h1 small { font-size: 9.5pt; font-weight: normal; color: #555; margin-left: 8px; }
+.fig svg { width: 100%; height: auto; display: block; }
+.how { font-size: 9pt; line-height: 1.5; margin: 1mm 0 0; padding-left: 4.5mm; }
+table { border-collapse: collapse; width: 100%; font-size: 10.5pt; }
+th, td { border: 1px solid #888; padding: 0 5px; }
+th { background: #eee; font-size: 9pt; }
+td.n { text-align: center; font-weight: bold; font-size: 13pt; width: 9mm; color: #1a6fb5; }
+td.w { width: 30mm; height: 9.6mm; text-align: right; vertical-align: bottom; color: #888; font-size: 9pt; }
+td.g { color: #999; font-size: 8.5pt; width: 13mm; text-align: center; }
+.memo { border: 1px solid #888; height: 14mm; margin-top: 2mm; font-size: 9pt; color: #888; padding: 1mm 2mm; }
+</style>
+</head>
+<body>
+<div class="page">
+<h1>車体の寸法（上から見た図・右が前）<small>O = 左右のタイヤの真ん中（回転の中心）。前後は O から測る</small></h1>
+
+<div>
+<div class="fig" id="fig"></div>
+<ol class="how">
+<li>紙の上に車体を置き、三角定規を立てて、タイヤ2つの接地の中心・出っ張りの先・フォトセンサの窓・距離センサの面の真下に印を付ける</li>
+<li>車体をどけて、タイヤの印2つを線で結ぶ。その真ん中が O。O から前後の線に沿って測る</li>
+<li>前後で左右に2つあるもの（出っ張り・フォトセンサ）が左右で違ったら、両方書く</li>
+<li>図の上が車体の左、下が車体の右</li>
+</ol>
+<div class="memo" style="height:40mm">メモ（ほかに出っ張っている物など）</div>
+</div>
+
+<div>
+<table>
+<tr><th>番号</th><th>測る所</th><th>測った値</th><th>今の仮</th></tr>
+<tr><td class="n">①</td><td>O → いちばん前に出ている物</td><td class="w">cm</td><td class="g">11.5</td></tr>
+<tr><td class="n">②</td><td>O → いちばん後ろに出ている物</td><td class="w">cm</td><td class="g">11.5</td></tr>
+<tr><td class="n">③</td><td>O → 前の距離センサの面</td><td class="w">cm</td><td class="g">9.0</td></tr>
+<tr><td class="n">④</td><td>O → 後ろの距離センサの面</td><td class="w">cm</td><td class="g">9.0</td></tr>
+<tr><td class="n">⑤</td><td>O → 前のフォトセンサの窓</td><td class="w">cm</td><td class="g">10.5</td></tr>
+<tr><td class="n">⑥</td><td>O → 後ろのフォトセンサの窓</td><td class="w">cm</td><td class="g">10.5</td></tr>
+<tr><td class="n">⑦</td><td>フォトセンサの左右の窓どうし</td><td class="w">cm</td><td class="g">8.0</td></tr>
+<tr><td class="n">⑧</td><td>タイヤの真ん中どうし</td><td class="w">cm</td><td class="g">12.0</td></tr>
+<tr><td class="n">⑨</td><td>全幅（タイヤの外側どうし）</td><td class="w">cm</td><td class="g">14.5</td></tr>
+<tr><td class="n">⑩</td><td>出っ張りの外側どうし</td><td class="w">cm</td><td class="g">10.0</td></tr>
+<tr><td class="n">⑪</td><td>前左のフォト → 外側の縁</td><td class="w">cm</td><td class="g">1.0</td></tr>
+<tr><td class="n">⑫</td><td>前右のフォト → 外側の縁</td><td class="w">cm</td><td class="g">1.0</td></tr>
+<tr><td class="n">⑬</td><td>後ろ左のフォト → 外側の縁</td><td class="w">cm</td><td class="g">1.0</td></tr>
+<tr><td class="n">⑭</td><td>後ろ右のフォト → 外側の縁</td><td class="w">cm</td><td class="g">1.0</td></tr>
+<tr><td class="n">⑮</td><td>前の距離センサ → 前のフォト</td><td class="w">cm</td><td class="g">1.5</td></tr>
+<tr><td class="n">⑯</td><td>後ろの距離センサ → 後ろのフォト</td><td class="w">cm</td><td class="g">1.5</td></tr>
+</table>
+</div>
+</div>
+
+<script>
+// 形は今の仮の値で描いた模式図（cm、x が前、y が車体の右）
+const S = 20, ox = 330, oy = 250;
+const X = x => ox + x * S, Y = y => oy + y * S;
+const g = { M: 8, D: 9, W: 9, tip: 11.5, pin: 1.5, pout: 5, pd: 10.5, pe: 4, son: 9, track: 12, tw: 2.5, tl: 5.6 };
+let s = '';
+const rect = (x1, x2, y1, y2, fill, extra = '') => {
+  const [a, b] = [Math.min(x1, x2), Math.max(x1, x2)], [c, d] = [Math.min(y1, y2), Math.max(y1, y2)];
+  s += `<rect x="${X(a)}" y="${Y(c)}" width="${(b - a) * S}" height="${(d - c) * S}" fill="${fill}" stroke="#665" ${extra}/>`;
+};
+const arrowH = (x1, x2, y) => {
+  const a = X(x1), b = X(x2), yy = Y(y);
+  s += `<line x1="${a}" y1="${yy}" x2="${b}" y2="${yy}" stroke="#1a6fb5" stroke-width="1.3"/>` +
+    `<path d="M${a + 7},${yy - 4} L${a},${yy} L${a + 7},${yy + 4} M${b - 7},${yy - 4} L${b},${yy} L${b - 7},${yy + 4}" stroke="#1a6fb5" stroke-width="1.3" fill="none"/>`;
+};
+const arrowV = (y1, y2, x) => {
+  const a = Y(y1), b = Y(y2), xx = X(x);
+  s += `<line x1="${xx}" y1="${a}" x2="${xx}" y2="${b}" stroke="#1a6fb5" stroke-width="1.3"/>` +
+    `<path d="M${xx - 4},${a + 7} L${xx},${a} L${xx + 4},${a + 7} M${xx - 4},${b - 7} L${xx},${b} L${xx + 4},${b - 7}" stroke="#1a6fb5" stroke-width="1.3" fill="none"/>`;
+};
+const ext = (x1, y1, x2, y2) => s += `<line x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" stroke="#1a6fb5" stroke-width=".7" stroke-dasharray="3 3"/>`;
+const num = (t, x, y) => s += `<circle cx="${x}" cy="${y}" r="11" fill="#fff" stroke="#1a6fb5" stroke-width="1.5"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a6fb5">${t}</text>`;
+// 前後の寸法: O から片側へ。row は段（上がマイナス）
+const dimX = (t, x, row, fromY) => { const y = row; ext(x, fromY, x, y); ext(0, 0, 0, y); arrowH(Math.min(0, x), Math.max(0, x), y); num(t, (X(0) + X(x)) / 2, Y(y) - 13); };
+const dimY = (t, y1, y2, col, fromX) => { ext(fromX, y1, col, y1); ext(fromX, y2, col, y2); arrowV(y1, y2, col); num(t, X(col) + 16, (Y(y1) + Y(y2)) / 2); };
+
+// 車体
+rect(-g.D, g.D, -g.W / 2, g.W / 2, '#efe6d2');
+for (const fx of [1, -1]) for (const sy of [1, -1]) rect(fx * g.D, fx * g.tip, sy * g.pin, sy * g.pout, '#c8b98f');
+rect(-g.M, g.M, -g.W / 2, g.W / 2, '#d9cdb2', 'fill-opacity=".9"');
+for (const sy of [1, -1]) rect(-g.tl / 2, g.tl / 2, sy * (g.track - g.tw) / 2, sy * (g.track + g.tw) / 2, '#333', 'rx="3"');
+for (const fx of [1, -1]) {
+  rect(fx * (g.son - 1.5), fx * g.son, -2.25, 2.25, '#9ab');
+  for (const e of [-1, 1]) s += `<circle cx="${X(fx * g.son)}" cy="${Y(e * 1.2)}" r="${.75 * S}" fill="#cde" stroke="#456"/>`;
+  for (const sy of [1, -1]) s += `<circle cx="${X(fx * g.pd)}" cy="${Y(sy * g.pe)}" r="6" fill="#e0301e" stroke="#fff"/>`;
+}
+s += `<path d="M${X(0) - 9},${Y(0)} h18 M${X(0)},${Y(0) - 9} v18" stroke="#000" stroke-width="2"/><text x="${X(0) + 6}" y="${Y(0) - 6}" font-size="14" font-weight="bold">O</text>`;
+s += `<text x="${X(g.tip)}" y="${Y(10.4)}" font-size="14" font-weight="bold" fill="#555" text-anchor="end">前 →</text><text x="${X(-g.tip)}" y="${Y(10.4)}" font-size="14" font-weight="bold" fill="#555">← 後ろ</text>`;
+s += `<text x="${X(-g.pd)}" y="${Y(-g.pe) - 10}" font-size="11" fill="#b01" text-anchor="middle">フォト</text>`;
+s += `<text x="${X(g.son - .7)}" y="${Y(3.1)}" font-size="11" fill="#456" text-anchor="middle">距離センサ</text>`;
+s += `<text x="${X(-g.son + .7)}" y="${Y(3.1)}" font-size="11" fill="#456" text-anchor="middle">距離センサ</text>`;
+s += `<text x="${X(g.D + 1.25)}" y="${Y(-g.pout) - 4}" font-size="11" fill="#665" text-anchor="middle">出っ張り</text>`;
+
+// 寸法（上: ①② ⑤⑥、下: ③④）
+dimX('①', g.tip, -10.2, -g.pout);
+dimX('②', -g.tip, -10.2, -g.pout);
+dimX('⑤', g.pd, -8.3, -g.pe);
+dimX('⑥', -g.pd, -8.3, -g.pe);
+dimX('③', g.son, 9.3, 2.25);
+dimX('④', -g.son, 9.3, 2.25);
+// 左右（右側に並べる）
+dimY('⑦', -g.pe, g.pe, 13.6, g.pd);
+dimY('⑩', -g.pout, g.pout, 15.4, g.tip);
+dimY('⑧', -g.track / 2, g.track / 2, 17.2, 0);
+dimY('⑨', -(g.track + g.tw) / 2, (g.track + g.tw) / 2, 19.0, g.tl / 2);
+// フォトセンサ → 外側の縁（4か所）。番号は出っ張りの先の外に置く
+[['⑪', 1, -1], ['⑫', 1, 1], ['⑬', -1, -1], ['⑭', -1, 1]].forEach(([t, fx, sy]) => {
+  const x = fx * g.pd, nx = fx * (g.tip + 0.75), ny = sy * (g.pe + g.pout) / 2;
+  arrowV(sy * g.pe, sy * g.pout, x);
+  s += `<line x1="${X(x)}" y1="${Y(ny)}" x2="${X(nx)}" y2="${Y(ny)}" stroke="#1a6fb5" stroke-width=".8"/>`;
+  num(t, X(nx), Y(ny));
+});
+// 距離センサの面 → フォトセンサ（前後）
+[['⑮', 1], ['⑯', -1]].forEach(([t, fx]) => {
+  const y = -6.4;
+  ext(fx * g.son, -2.25, fx * g.son, y); ext(fx * g.pd, -g.pe, fx * g.pd, y);
+  arrowH(Math.min(fx * g.son, fx * g.pd), Math.max(fx * g.son, fx * g.pd), y);
+  num(t, X(fx * (g.son + g.pd) / 2), Y(y) - 13);
+});
+document.getElementById('fig').innerHTML = `<svg viewBox="0 0 ${X(20.6)} ${Y(10.5)}" xmlns="http://www.w3.org/2000/svg" font-family="Yu Gothic UI, sans-serif">${s}</svg>`;
+</script>
+</body>
+</html>

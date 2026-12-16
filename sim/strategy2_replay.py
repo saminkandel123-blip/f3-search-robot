@@ -31,30 +31,31 @@ def _flat_params():
         "field.w": b["field"]["w"], "field.h": b["field"]["h"],
         "cans.x": ",".join(str(v) for v in b["cans"]["x"]),
         "cans.y": ",".join(str(v) for v in b["cans"]["y"]),
-        "photo.long_cm": b["photo"]["long_cm"], "photo.lat_cm": b["photo"]["lat_cm"],
         "sonar.beam_half_deg": b["sonar"]["beam_half_deg"],
         "sonar.dir_F": b["sonar"]["dir_F"], "sonar.dir_B": b["sonar"]["dir_B"],
-        "sonar.offset_cm": b["sonar"]["offset_cm"],
     }
     for k, v in b["robot"].items():
         p[f"robot.{k}"] = v
     for i, sn in enumerate(b["sonar"]["sensors"]):
         for k, v in sn.items():
             p[f"sonar.sensors.{i}.{k}"] = v
+    for i, ph in enumerate(b["photo"]["sensors"]):
+        for k, v in ph.items():
+            p[f"photo.sensors.{i}.{k}"] = v
     return p
 
 
 def _photos_black(x, y, h):
-    """フォトセンサ4個（前2・後ろ2）が黒（円かフィールドの外）か"""
+    """フォトセンサ4個（PF1, PF2, PB1, PB2 の順）が黒（円かフィールドの外）か"""
     fx, fy = s2.fvec(h)
     rx, ry = -fy, fx
     out = []
-    for a in (s2.PHOTO_LONG, -s2.PHOTO_LONG):
-        for l in (-s2.PHOTO_LAT, s2.PHOTO_LAT):
-            px, py = x + a * fx + l * rx, y + a * fy + l * ry
-            outside = px < 0 or px > s2.FIELD_W or py < 0 or py > s2.FIELD_H
-            near = np.any(np.hypot(s2.CANS[:, 0] - px, s2.CANS[:, 1] - py) < s2.CIRCLE_R)
-            out.append(int(outside or near))
+    for s in s2.PHOTO:
+        px = x + s["forward_cm"] * fx + s["right_cm"] * rx
+        py = y + s["forward_cm"] * fy + s["right_cm"] * ry
+        outside = px < 0 or px > s2.FIELD_W or py < 0 or py > s2.FIELD_H
+        near = np.any(np.hypot(s2.CANS[:, 0] - px, s2.CANS[:, 1] - py) < s2.CIRCLE_R)
+        out.append(int(outside or near))
     return out   # pf1, pf2, pb1, pb2
 
 
@@ -139,10 +140,13 @@ def build_track(steps, T: s2.Timing, horizon):
             seen.add(st.can)
             score += pts
             dc = math.hypot(*(s2.CANS[st.can] - (x, y)))
+            # 車体の端は前後で長さが違う【実測 12-16: 前 15.0・後ろ 14.5】。缶を取る側の端で測る
+            # 【2026-12-16 修正: 車体の寸法が HL から HL_F・HL_R に分かれたのに合わせた】
+            half = s2.HL_F if g.lead > 0 else s2.HL_R
             tr.events.append(dict(t_ms=round(tj * 1000), type="judge_complete", can=tgt,
                                   side="front" if g.lead > 0 else "rear", score=pts,
                                   x=round(x, 2), y=round(y, 2), h=round(h % 360, 1),
-                                  d_center=round(dc, 2), d_edge=round(dc - s2.HL, 2), total=score))
+                                  d_center=round(dc, 2), d_edge=round(dc - half, 2), total=score))
         last = st.can
         t += T.complete
         prev_lead = g.lead

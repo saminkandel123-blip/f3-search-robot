@@ -39,28 +39,35 @@ int main(int argc, char** argv) {
   }
 
   if (test == "turn") {
+    // トレッドは設定（physics.track_cm）から読む。9.45cm なので 2 秒回すと 1 回転を超えて
+    // 角度が ±180° で折り返すため、0.5 秒で見る
+    const double track = sim_params().get_d("physics.track_cm");
     double h0 = g_world_obj.h;
-    drive(5, 14, 15, 150, +1);   // 左 正転
-    drive(6, 16, 17, 150, -1);   // 右 逆転
-    sim_advance(2000000ULL);
+    // 【2026.12.16】実機で D5/A0/A1 が右、D6/A2/A3 が左のタイヤを回した（check5a・5b）。
+    //   world.cpp のモータの対応もこれに合わせたので（M1_PWM=5 が右）、時計回り（dh>0）にするには
+    //   「右（D5）を逆転・左（D6）を正転」にする。図のとおりに左右を逆にすると反時計回りになり、dh<0 になる
+    drive(5, 14, 15, 150, -1);   // 右 逆転
+    drive(6, 16, 17, 150, +1);   // 左 正転
+    sim_advance(500000ULL);
     double dh = g_world_obj.h - h0;
     while (dh <= -180) dh += 360;
     while (dh > 180) dh -= 360;
-    double omega = dh / 2.0;     // deg/s（2 秒で回った角の平均）
+    double omega = dh / 0.5;     // deg/s（0.5 秒で回った角の平均）
     double v = (g_world_obj.vL - g_world_obj.vR) / 2.0;
-    double omega_now = (g_world_obj.vL - g_world_obj.vR) / 12.0 * 57.29577951308232;
+    double omega_now = (g_world_obj.vL - g_world_obj.vR) / track * 57.29577951308232;
     std::printf("{\"dh_deg\":%.3f,\"omega_deg_s\":%.3f,\"omega_now_deg_s\":%.3f,"
                 "\"omega_pred_deg_s\":%.3f}\n",
-                dh, omega, omega_now, 2.0 * std::fabs(v) / 12.0 * 57.29577951308232);
+                dh, omega, omega_now, 2.0 * std::fabs(v) / track * 57.29577951308232);
     return 0;
   }
 
   if (test == "sonar") {
-    // 缶 1 を正面 60cm に置く（センサ位置から 60cm）
+    // 缶 1 を正面 60cm に置く（センサ位置から 60cm）。センサの前後の位置は設定から読む
+    const double sfw = sim_params().get_d("sonar.sensors.0.forward_cm");
     g_world_obj.set_pose(142, 45, 90);
     g_world_obj.cans.clear();
     CanState c;
-    c.x = 151 + 60;
+    c.x = 142 + sfw + 60;
     c.y = 45;
     g_world_obj.cans.push_back(c);
     sim_servo_attach(10);
@@ -92,7 +99,7 @@ int main(int argc, char** argv) {
   }
 
   if (test == "judge_short") {
-    g_world_obj.set_pose(155, 45, 90);
+    g_world_obj.set_pose(152, 45, 90);   // 先頭の端（前 15.0cm）が円に入り、缶には当たらない
     sim_pin_write_raw(18, HIGH);
     sim_advance(1000000ULL);
     int n = (int)g_world_obj.completions.size();
@@ -104,7 +111,7 @@ int main(int argc, char** argv) {
   }
 
   if (test == "judge") {
-    g_world_obj.set_pose(155, 45, 90);   // 車体の先頭が円に重なる
+    g_world_obj.set_pose(152, 45, 90);   // 車体の先頭（前 15.0cm）が円に重なり、缶には当たらない
     sim_pin_write_raw(18, HIGH);
     sim_advance(1900000ULL);
     int n19 = (int)g_world_obj.completions.size();
@@ -167,7 +174,7 @@ int main(int argc, char** argv) {
     // 箱の内側（車体の板からは外、箱からは内）: 0 になるはず
     double d_in_left = dist(10.5, -6.1);
     double d_in_right = dist(10.5, 6.1);
-    // 箱の外側 1cm（左）: 約 1cm（箱が無ければ車体の板から 1.75cm）
+    // 箱の外側 1cm（左）: 約 1cm（箱が無ければ車体の板から 2.65cm）
     double d_out_left = dist(10.5, -7.25);
     std::printf("{\"d_in_left\":%.3f,\"d_in_right\":%.3f,\"d_out_left\":%.3f}\n",
                 d_in_left, d_in_right, d_out_left);
