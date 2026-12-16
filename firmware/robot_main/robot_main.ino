@@ -62,6 +62,23 @@
 //   ・guard は GUARD_CM 以内が GUARD_CONFIRM 回続いたときだけにする
 //   ・首を1回動かすごとに 15〜40% の確率で前のセンサが 0.5〜0.8秒 固まる（待ち時間 40〜300ms で差がない、
 //     sketches/_diag/sonar_settle）。コードでは避けられないので、ハードを直すまで首振りは遅いまま
+//     → 18時台に電池を充電したものに替えたら固まらなくなった（原因は電池の減り）
+//  2026.12.16  Rev.0.11  18:35 の試走（logs/run_1216_1835.log、動画 IMG_5555）で、5回完了したのに点数が 20 のままだった。
+//               缶の円（y=81 の列）を縁（y=90）と取り違え、推定位置を台の外（y=96〜99）へずらしていた。
+//               そのため完了のときの缶の選び直しで、毎回同じ缶になっていた。境界の位置合わせ（fixPoseAtBoundary）を次のときだけにした
+//   ・踏んだ側のフォトセンサが、その縁へ向かって進んでいる（向きの成分が FIX_DIR_MIN 以上）
+//   ・直したあとのロボットの中心が台の中（0〜180、0〜90）にある
+//   ・踏んだ所が地図の缶の円の近く（photoNearCircle）ではない
+//   ・完了のログに、選び直したあとの缶の番号（matched）を出す
+//  2026.12.16  Rev.0.12  首を一気に回すと、着いたあと前の距離センサが 0.4〜1.5秒固まった（diag/sonar_side）。
+//               配布 sketch6 Rev.4 と同じく、首を 1°ずつ、1°あたり SERVO_GLIDE_MS かけて回すようにした（updateServo）。
+//               首振りは、首が着いてから SERVO_SETTLE_MS 待って測る。前後の首は同時に動かさない（片方が着くまでもう片方は待つ）
+//  2026.12.16  Rev.0.13  19:20 の試走（logs/run_1216_1920.log）で、缶3 を取ったあと缶4 へ向かう途中に缶3 がまっすぐ間にあり、
+//               缶3 の円を踏む → 缶3 を見つけて寄る → 缶3 で完了、を4回くり返した（点数は 20 のまま）。次の2つを直した
+//   ・完了して下がったら、まず今取った缶の経由点へ戻ってから次の経由点へ行く（viaPrev）。下の列・上の列では列と平行に動くので、取った缶の円を横切らない
+//   ・前の首振りで、測った位置が直前に取った缶から LAST_CAN_EXCLUDE_CM 以内なら、その向きは使わない（MATCH_CM より広く見る）
+//   ・班の判断で「前だけで外周する」ことにした。経由点へは必ず前進で向かう（GOTO_FORWARD_ONLY）。
+//     後ろで取る動き（ENABLE_REAR_GRAB）は前から false のまま。後退は、完了後の BACKOFF と境界を踏んだときの ESCAPE だけ
 //
 //  もとにした資料
 //   ・班共有資料(F3班・最新版): ピン割り当て、缶と経由点の座標、作戦5の動き、
@@ -101,6 +118,7 @@ const bool START_BY_SERIAL = true;
 
 // 後ろで取る動きを使うか。班共有資料の進め方どおり、前で取れるのを確かめてから true にする
 const bool ENABLE_REAR_GRAB = false;
+const bool GOTO_FORWARD_ONLY = true;   // 【Rev.0.13】true: 経由点へは必ず前進で向かう（後ろ向きに走らない）
 
 //------------------------------------------------------------------
 //  ピン割り当て（班共有資料「ピン割り当てと電源」/ インターフェース仕様表）
@@ -185,10 +203,12 @@ const float RESCAN_CM      = 25.0;  // 【Rev.0.2】【仮】
 const float SCAN_SAME_CM   = 1.5;   // 【Rev.0.2】【仮】首振りでいちばん近い距離からこの差以内なら同じ缶とみなす
 const float WIDE_NEAR_CM   = 20.0;  // 【Rev.0.2】【仮】広い首振りで、地図と合わなくてもこれより近ければ缶とみなす
 const float CORR_MAX_CM    = 20.0;  // 【Rev.0.2】【仮】完了時に、測った缶の位置から地図の缶を選び直す範囲
+const float LAST_CAN_EXCLUDE_CM = 20.0;  // 【Rev.0.13】【仮】首振りで、直前に取った缶からこれ以内の物は使わない（完了時に選び直す範囲と同じ）
 const float BACKOFF_CM     = 10.0;  // 【資料】完了後に下がる距離
 const float ESCAPE_CM      = 15.0;  // 【Rev.0.8 8→15】【仮】境界を踏んだときに戻る距離。8 では実際は 5cm ほどしか戻らず、
                                     //   そのあとその場で回って端がテープを越えた（12/16 試走）
 const float BOUNDARY_FIX_CM = 12.0; // 【Rev.0.8】【仮】境界を踏んだとき、推定のフォトセンサ位置から辺までがこれ以内なら位置を直す
+const float FIX_DIR_MIN     = 0.3;  // 【Rev.0.11】【仮】踏んだ側が縁へ向かう向きの成分（cos）がこれ以上のときだけ直す（約72°以内）
 const float MAX_SONAR_CM   = 100.0; // 【手引き】100cmで打ち切り
 const unsigned long SONAR_TIMEOUT_US = 9000;  // 【Rev.0.9 6500→9000】Echo の立ち上がりの遅れ 約2240us（実測）+ 100cm×58.5us + 余裕
 const unsigned long SONAR_RETRY_MS  = 20;     // 【Rev.0.9】応答なし・測定中のとき、次に測り直すまで
@@ -222,6 +242,8 @@ const unsigned long SONAR_GAP_MS    = 10;    // 【sketch1】続けて測ると�
 const unsigned long PHOTO_MS        = 3;     // 【仮】フォトセンサを読む周期（連続回数の数え方の単位）
 const unsigned long SERVO_MS_PER_DEG = 2;    // 【SG90仕様 0.1s/60°】に余裕をみた値
 const unsigned long SERVO_STEP_MS   = 40;    // 【資料】1方向あたり約30〜40ms
+const unsigned long SERVO_GLIDE_MS  = 5;     // 【Rev.0.12】【sketch6 Rev.4】1°あたり 4.4ms（loop の刻みに合わせて 5ms）
+const unsigned long SERVO_SETTLE_MS = 60;    // 【Rev.0.12】【仮】首が着いてから測るまでの待ち
 const unsigned long SETTLE_MS       = 80;    // 【仮】止まってから次の動きまで
 const unsigned long TURN_TIMEOUT_MS  = 4000; // 【仮】
 const unsigned long DRIVE_TIMEOUT_MS = 8000; // 【仮】
@@ -266,6 +288,9 @@ const float WP_Y[12]  = { 45,  61.9,  61.9,  61.9, 61.9, 61.9, 64.1, 28.1, 28.1,
 //  変数
 //==================================================================
 Servo servoF, servoB;
+int servoCur[2] = {SERVO_CENTER_F, SERVO_CENTER_B};   // 【Rev.0.12】今の角度（0 前、1 後ろ）
+int servoTgt[2] = {SERVO_CENTER_F, SERVO_CENTER_B};   // 【Rev.0.12】目標の角度
+unsigned long lastGlideMs = 0;                        // 【Rev.0.12】
 
 // 推定した位置と向き（車輪の指令から積算する）
 float px = 90, py = 45, ph = 90;
@@ -321,6 +346,7 @@ unsigned long msEnter = 0;
 int target = 0;        // 次に前で取る缶（0〜11）
 int grabbing = -1;     // いま取りに行っている缶
 int lastCan = -1;      // 直前に取った缶（続けて取ると0点）
+bool viaPrev = false;  // 【Rev.0.13】true: 次の経由点の前に、直前に取った缶（lastCan）の経由点へ寄る
 int leadSide = +1;     // +1: 前が先頭、-1: 後ろが先頭（班共有資料の dir）
 int moveDir = +1;      // 経由点へ移るときの向き
 int escapeDir = -1;
@@ -523,8 +549,21 @@ void servoWrite(int side, int theta) {
                      : SERVO_CENTER_B + SERVO_DIR_B * theta;
   a = (side > 0) ? constrain(a, SERVO_MIN_F, SERVO_MAX_F)    // 【2026.12.16 Rev.0.6】前後別の範囲
                  : constrain(a, SERVO_MIN_B, SERVO_MAX_B);   // （Rev.0.4 は前後とも 30〜150）
-  if (side > 0) servoF.write(a); else servoB.write(a);
+  servoTgt[side > 0 ? 0 : 1] = a;   // 【Rev.0.12】すぐには書かない。updateServo が 1°ずつ近づける
 }
+// 【Rev.0.12】首を 1°ずつ目標へ近づける（配布 sketch6 Rev.4 の回し方）。前の首を先に動かし、着くまで後ろは待つ
+void updateServo(unsigned long now) {
+  if (now - lastGlideMs < SERVO_GLIDE_MS) return;
+  int steps = (now - lastGlideMs) / SERVO_GLIDE_MS;
+  lastGlideMs = now;
+  int k = (servoCur[0] != servoTgt[0]) ? 0 : 1;
+  if (servoCur[k] == servoTgt[k]) return;
+  int diff = servoTgt[k] - servoCur[k];
+  if (abs(diff) > steps) diff = (diff > 0) ? steps : -steps;
+  servoCur[k] += diff;
+  if (k == 0) servoF.write(servoCur[0]); else servoB.write(servoCur[1]);
+}
+bool servoArrived(int side) { int k = side > 0 ? 0 : 1; return servoCur[k] == servoTgt[k]; }   // 【Rev.0.12】
 
 // 先頭側のフォトセンサの推定位置が、どれかの缶の円の近くにあるか
 bool photoNearCircle(int side) {
@@ -600,7 +639,7 @@ void scanStart(int side, int halfDeg, int step, unsigned long now) {
   if (scN > 9) scN = 9;
   scIdx = 0;
   servoWrite(side, scFrom);
-  scUntil = now + halfDeg * SERVO_MS_PER_DEG + 40;   // 正面から端まで動く時間
+  scUntil = now + SERVO_SETTLE_MS;                   // 【Rev.0.12】着いてからの待ちは SC_MOVE_WAIT で数え直す
   scDirStart = scUntil;                              // 【Rev.0.9】
   scRetry = 0;
   sc = SC_MOVE_WAIT;
@@ -629,6 +668,8 @@ void logScan() {
 void updateScanner(unsigned long now) {
   switch (sc) {
     case SC_MOVE_WAIT:
+      // 【Rev.0.12】首が着くまでは待ち、着いてから SERVO_SETTLE_MS 待って測る
+      if (!servoArrived(scSide)) { scUntil = now + SERVO_SETTLE_MS; scDirStart = scUntil; break; }
       if (!timeUp(now, scUntil) || now - lastPingMs < SONAR_GAP_MS) break;
       {
         float d = ping(scSide);
@@ -643,16 +684,16 @@ void updateScanner(unsigned long now) {
       scIdx++;
       if (scIdx < scN) {
         servoWrite(scSide, scanAngle(scIdx));
-        scUntil = now + SERVO_STEP_MS;
+        scUntil = now + SERVO_SETTLE_MS;             // 【Rev.0.12】着いてから数え直す
         scDirStart = scUntil;                        // 【Rev.0.9】
       } else {
         servoWrite(scSide, 0);                       // 正面に戻す
-        scUntil = now + abs(scanAngle(scN - 1)) * SERVO_MS_PER_DEG + 40;
+        scUntil = now;                               // 【Rev.0.12】着くまで SC_RETURN_WAIT で待つ
         sc = SC_RETURN_WAIT;
       }
       break;
     case SC_RETURN_WAIT:
-      if (timeUp(now, scUntil)) { sc = SC_DONE; logScan(); }   // 【Rev.0.8】
+      if (timeUp(now, scUntil) && servoArrived(scSide)) { sc = SC_DONE; logScan(); }   // 【Rev.0.8】【Rev.0.12】着くまで待つ
       break;
   }
 }
@@ -750,10 +791,20 @@ void fixPoseAtBoundary(int side) {
   int k = 0;
   for (int i = 1; i < 4; i++) if (d[i] < d[k]) k = i;
   if (d[k] > BOUNDARY_FIX_CM) return;
-  if (k == 0) px -= sx;
-  else if (k == 1) px += 180 - sx;
-  else if (k == 2) py -= sy;
-  else py += 90 - sy;
+  // 【Rev.0.11】踏んだ所が缶の円の近くなら、縁ではなく円かもしれないので直さない
+  if (photoNearCircle(side)) { Serial.println(F("# fix skip: near circle")); return; }
+  // 【Rev.0.11】踏んだ側がその縁へ向かって進んでいなければ直さない（縁の向きの成分: 左 -x、右 +x、上 -y、下 +y）
+  float ux = side * sin(ph * DEG_TO_RAD), uy = -side * cos(ph * DEG_TO_RAD);
+  float toward = (k == 0) ? -ux : (k == 1) ? ux : (k == 2) ? -uy : uy;
+  if (toward < FIX_DIR_MIN) { Serial.print(F("# fix skip: dir ")); Serial.println(toward, 2); return; }
+  // 【Rev.0.11】直したあとの中心が台の外なら直さない
+  float nx = px, ny = py;
+  if (k == 0) nx -= sx;
+  else if (k == 1) nx += 180 - sx;
+  else if (k == 2) ny -= sy;
+  else ny += 90 - sy;
+  if (nx < 0 || nx > 180 || ny < 0 || ny > 90) { Serial.println(F("# fix skip: outside")); return; }
+  px = nx; py = ny;
   Serial.print(F("# fix pose edge=")); Serial.print(k);
   Serial.print(F(" by ")); Serial.print(d[k], 1);
   Serial.print(F(" -> ")); Serial.print(px, 1); Serial.print(','); Serial.println(py, 1);
@@ -839,10 +890,15 @@ void updateMission(unsigned long now) {
 
     case M_GOTO_TURN: {              // 経由点のほうへ向く（前進と後退で回る角度が小さいほう）
       if (entry) {
-        float b = bearingTo(WP_X[target], WP_Y[target]);
-        if (distTo(WP_X[target], WP_Y[target]) < 3) { setState(M_FACE, now); break; }
+        int w = (viaPrev && lastCan >= 0) ? lastCan : target;   // 【Rev.0.13】
+        float b = bearingTo(WP_X[w], WP_Y[w]);
+        if (distTo(WP_X[w], WP_Y[w]) < 3) {
+          if (w != target) { viaPrev = false; setState(M_GOTO_TURN, now); }   // 【Rev.0.13】次の経由点へ
+          else setState(M_FACE, now);
+          break;
+        }
         float e = wrap180(b - ph);
-        if (fabs(e) <= 90) { moveDir = +1; motionTurnTo(b, now); }
+        if (GOTO_FORWARD_ONLY || fabs(e) <= 90) { moveDir = +1; motionTurnTo(b, now); }   // 【Rev.0.13】
         else               { moveDir = -1; motionTurnTo(b + 180, now); }
       } else if (motionDone()) {
         setState(M_GOTO_DRIVE, now);
@@ -852,15 +908,18 @@ void updateMission(unsigned long now) {
 
     case M_GOTO_DRIVE:
       if (entry) {
-        motionDrive(distTo(WP_X[target], WP_Y[target]), moveDir,
+        int w = (viaPrev && lastCan >= 0) ? lastCan : target;   // 【Rev.0.13】
+        motionDrive(distTo(WP_X[w], WP_Y[w]), moveDir,
                     moveDir > 0 ? PWM_CRUISE : PWM_BACK, now);
       } else if (motionDone()) {
-        setState(M_FACE, now);
+        if (viaPrev) { viaPrev = false; setState(M_GOTO_TURN, now); }   // 【Rev.0.13】取った缶の経由点に着いた → 次の経由点へ
+        else setState(M_FACE, now);
       }
       break;
 
     case M_FACE:                     // 次の缶のほうを向く
       if (entry) {
+        viaPrev = false;             // 【Rev.0.13】境界から直接ここへ来たときも、寄り道は取り消す
         motionTurnTo(bearingTo(CAN_X[target], CAN_Y[target]), now);
       } else if (motionDone()) {
         if (ENABLE_REAR_GRAB && lastCan >= 0 && !rearSkip) setState(M_REAR_SCAN, now);
@@ -912,6 +971,9 @@ void updateMission(unsigned long now) {
         canPosFromScan(+1, scanAngle(i), d, cx, cy);
         int idx = matchCan(cx, cy);
         if (idx == lastCan && idx >= 0) continue;
+        // 【Rev.0.13】直前に取った缶の近く（LAST_CAN_EXCLUDE_CM 以内）も使わない（推定位置が少しずれていても同じ缶に戻らない）
+        if (lastCan >= 0 && (cx - CAN_X[lastCan]) * (cx - CAN_X[lastCan]) + (cy - CAN_Y[lastCan]) * (cy - CAN_Y[lastCan])
+                            < LAST_CAN_EXCLUDE_CM * LAST_CAN_EXCLUDE_CM) continue;
         if (idx == target && d < dMatch) { foundMatch = idx; dMatch = d; iMatch = i; }
         // 狭い首振りでは地図と合わなくても一番近いものを使う（位置の推定がずれていても取れるように）
         // 広い首振りでは場外の物を拾わないよう、地図と合う缶だけにする
@@ -1033,7 +1095,8 @@ void updateMission(unsigned long now) {
           else score += 2;
         }
         lastCan = grabbing;
-        Serial.print(F("# score=")); Serial.print(score);
+        Serial.print(F("# matched can ")); Serial.print(grabbing + 1);   // 【Rev.0.11】選び直したあとの缶
+        Serial.print(F(" score=")); Serial.print(score);
         Serial.print(F(" n=")); Serial.println(nDone);
       } else if (now - msEnter >= STOP_SETTLE_MS + STOP_MS) {   // 【Rev.0.2】止まるまでの余裕を足した
         digitalWrite(ALARM_pin, LOW);
@@ -1047,6 +1110,7 @@ void updateMission(unsigned long now) {
       } else if (motionDone()) {
         if (leadSide > 0) {          // 前で取った: 次の番号の缶へ
           target = (grabbing + 1) % 12;
+          viaPrev = true;            // 【Rev.0.13】まず今取った缶の経由点へ戻る
           retries = 0;
           escapes = 0;               // 【Rev.0.2】
           rearSkip = false;
@@ -1155,14 +1219,14 @@ void setup() {
 
   // サーボは1個ずつ正面へ（2個同時に動かすと5Vが下がるおそれ。班共有資料）
   servoF.attach(SERVO_F_pin, 800, 2200);   // パルス幅は sketch6 Rev.4 と同じ
-  servoWrite(+1, 0);
+  servoF.write(SERVO_CENTER_F);            // 【Rev.0.12】起動時だけ直接書く（servoCur は正面で始まる）
   delay(400);
   servoB.attach(SERVO_B_pin, 800, 2200);
-  servoWrite(-1, 0);
+  servoB.write(SERVO_CENTER_B);
   delay(400);
 
   // 【Rev.0.5】版と MODE を出す。文字が化けるときはシリアルモニタの速度が 115200 になっていない
-  Serial.print(F("robot_main Rev.0.10 start MODE="));   // 【2026.12.16 Rev.0.10】
+  Serial.print(F("robot_main Rev.0.13 start MODE="));   // 【2026.12.16 Rev.0.13】
   Serial.print(MODE);
   Serial.println(F(" (0=RUN 1=SENSOR 2=CAL_STRAIGHT 3=CAL_TURN)"));
   if (MODE == MODE_RUN && START_BY_SERIAL) Serial.println(F("# send 's' to start (START_BY_SERIAL)"));   // 【Rev.0.8】
@@ -1171,6 +1235,7 @@ void setup() {
 
   unsigned long now = millis();
   lastOdoMs = lastMotorMs = lastLoopMs = calT = now;
+  lastGlideMs = now;   // 【Rev.0.12】
   setState(M_WAIT_START, now);
 }
 
@@ -1212,4 +1277,5 @@ void loop() {
   }
   updateMotion(now);
   updateMotors(now);
+  updateServo(now);    // 【Rev.0.12】首を 1°ずつ回す
 }
