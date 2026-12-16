@@ -205,6 +205,8 @@ static void end_line() {
 }
 
 void SerialClass::begin(long) {}
+int SerialClass::available() { return 0; }
+int SerialClass::read() { return -1; }
 void SerialClass::print(const char* s) { if (s) s_line += s; }
 void SerialClass::print(const __FlashStringHelper* s) { if (s) s_line += reinterpret_cast<const char*>(s); }
 void SerialClass::print(char c) { s_line += c; }
@@ -335,6 +337,10 @@ int digitalRead(uint8_t pin) {
   sim_advance((uint64_t)sim_params().get_i("timing.api_io_us"));
   int idx = photo_index(pin);
   if (idx >= 0 && g_world) return g_world->photo_black(idx) ? HIGH : LOW;
+  if (g_world) {   // 【2026-12-16】距離センサの Echo ピン
+    int lv = g_world->sonar_echo_level(pin);
+    if (lv >= 0) return lv ? HIGH : LOW;
+  }
   return s_pin[pin] ? HIGH : LOW;
 }
 

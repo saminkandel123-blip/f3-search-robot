@@ -59,6 +59,8 @@ unsigned long micros();
 class SerialClass {
  public:
   void begin(long baud);
+  int available();   // 受信は無い（robot_main Rev.0.8 の START_BY_SERIAL 用。シミュレーターでは false にする）
+  int read();
   void print(const char* s);
   void print(const __FlashStringHelper* s);
   void print(char c);
