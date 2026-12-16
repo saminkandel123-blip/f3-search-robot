@@ -8,11 +8,11 @@
 //   USB をつないだまま走るので、ケーブルを手で持ってついていく。
 //   INVERT_L / INVERT_R は robot_main.ino と同じ値にする。
 
-const uint8_t M1_PWM = 6, M1_IN1 = 16, M1_IN2 = 17;  // 右
-const uint8_t M2_PWM = 5, M2_IN1 = 14, M2_IN2 = 15;  // 左
+const uint8_t M1_PWM = 5, M1_IN1 = 14, M1_IN2 = 15;  // 右【2026.12.16 左右入れ替え】
+const uint8_t M2_PWM = 6, M2_IN1 = 16, M2_IN2 = 17;  // 左【2026.12.16 左右入れ替え】
 const uint8_t PF1 = 2, PF2 = 4;
-const bool INVERT_L = false;
-const bool INVERT_R = false;
+const bool INVERT_L = true;   // 【2026.12.16 実測 false→true】IN1=High（前進の指令）で左右とも後ろに回った（test_pulse 8a）
+const bool INVERT_R = true;   // 【2026.12.16 実測 false→true】同上
 
 int runPwm = 130;
 
