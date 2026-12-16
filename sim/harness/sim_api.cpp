@@ -315,10 +315,11 @@ int sim_analog_value(int pin) { return (pin >= 0 && pin < 32) ? s_analog[pin] : 
 
 static int photo_index(int pin) {
   switch (pin) {
-    case 2: return 0;   // PF1
-    case 4: return 1;   // PF2
-    case 7: return 2;   // PB1
-    case 8: return 3;   // PB2
+    // 【2026-12-16】実機で前が D7・D8、後ろが D2・D4 だった（check3a・3b）ので入れ替えた
+    case 7: return 0;   // PF1
+    case 8: return 1;   // PF2
+    case 2: return 2;   // PB1
+    case 4: return 3;   // PB2
     default: return -1;
   }
 }
