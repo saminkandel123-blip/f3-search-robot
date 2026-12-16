@@ -19,6 +19,19 @@
 //               起動直後は、ドライバ内部の 200kΩ プルダウンと setup() のブレーキでモータは止まっている
 //  2026.12.15  Rev.0.4  サーボを 0〜180度まで回すと基板にぶつかるので、30〜150度（正面±60°）に制限した
 //               （SERVO_MIN / SERVO_MAX）。広い首振りも ±80° → ±60° にした（下の【Rev.0.4】の箇所）
+//  2026.12.15  Rev.0.5  見直しで見つかった点を直した（下の【Rev.0.5】の箇所）。ピン・モータの論理・定数は変えていない
+//   ・遠い缶を狙っているとき、手前 25cm 以内に別の物があると「測り直し→同じ缶を選ぶ」を
+//     くり返して動かなくなるので、測り直しは缶ごとに1回までにした
+//   ・前の測定の Echo がまだ High のときは測らない（センサが Trig を受け付けないため）。見失いには数えない
+//   ・MODE_SENSOR の表示で、反射なしを「--」、Echo が High のままを「busy」と出す（0.0 と区別するため）
+//   ・起動時に版と MODE を表示する（いまどのプログラムが入っているか確かめるため）
+//  2026.12.16  Rev.0.6  サーボの正面と向きを実機で測った値にした（下の【Rev.0.6】の箇所）。
+//               前 SERVO_CENTER_F 90→100、後ろ SERVO_CENTER_B 90→82。向きは前後とも +1 のまま（時計回り）
+//               角度の範囲を前後別にした。前は正面±80°（20〜180）、後ろは正面±60°（22〜142）。12/16 に車体で
+//               振って、基板に当たらないことを確かめた（sketches/_diag/servo_swing_front・rear・servo_probe_front）。
+//               広い首振り（前だけが使う）を ±60° → ±80° にした（20°刻みで7方向→9方向、scD[9] にちょうど入る）
+//               左右のモータのピンを入れ替えた（右 D5/A0/A1、左 D6/A2/A3）。実機で左右が逆に回ったため（12/16 check5a・5b）
+//               INVERT_L / INVERT_R を true にした。前進の指令で左右とも後ろに回ったため（12/16 test_pulse）
 //
 //  もとにした資料
 //   ・班共有資料(F3班・最新版): ピン割り当て、缶と経由点の座標、作戦5の動き、
@@ -58,12 +71,13 @@ const bool ENABLE_REAR_GRAB = false;
 //------------------------------------------------------------------
 //  ピン割り当て（班共有資料「ピン割り当てと電源」/ インターフェース仕様表）
 //------------------------------------------------------------------
-#define M1_PWM      6   // 右モータ 速度
-#define M1_IN1     16   // 右モータ 方向（A2）
-#define M1_IN2     17   // 右モータ 方向（A3）
-#define M2_PWM      5   // 左モータ 速度
-#define M2_IN1     14   // 左モータ 方向（A0）
-#define M2_IN2     15   // 左モータ 方向（A1）
+// 【2026.12.16 左右入れ替え】実機で D5/A0/A1 が右、D6/A2/A3 が左のタイヤを回した（check5a・5b）。配線はそのままで、ピンを入れ替えた
+#define M1_PWM      5   // 右モータ 速度【2026.12.16 6→5】
+#define M1_IN1     14   // 右モータ 方向（A0）【2026.12.16 A2→A0】
+#define M1_IN2     15   // 右モータ 方向（A1）【2026.12.16 A3→A1】
+#define M2_PWM      6   // 左モータ 速度【2026.12.16 5→6】
+#define M2_IN1     16   // 左モータ 方向（A2）【2026.12.16 A0→A2】
+#define M2_IN2     17   // 左モータ 方向（A3）【2026.12.16 A1→A3】
 // #define STBY     3   // 【Rev.0.3】JP1 短絡で STBY は常に High。Arduino にはつながない（D3 は空き）
 #define SERVO_F_pin 10  // 前のサーボ
 #define SERVO_B_pin  9  // 後ろのサーボ【12/10 A5→D9に変更】
@@ -96,8 +110,8 @@ const unsigned long REVERSE_BRAKE_MS = 50;  // 【資料】前進と後退の切
 const int TRIM_L_FWD = 100, TRIM_R_FWD = 100;
 const int TRIM_L_BACK = 100, TRIM_R_BACK = 100;
 // 前進の指令で逆に回るモータを true にする（配線とギアボックスの向きしだい）【仮】
-const bool INVERT_L = false;
-const bool INVERT_R = false;  // 左右が向かい合うので片方は逆になることが多い。MODE_CAL_STRAIGHT で確認
+const bool INVERT_L = true;   // 【2026.12.16 実測 false→true】IN1=High（前進の指令）で左右とも後ろに回った（test_pulse 8a）
+const bool INVERT_R = true;   // 【2026.12.16 実測 false→true】同上
 
 // 速さの表（PWM → cm/s）。【仮】ギア114.7:1。MODE_CAL_STRAIGHT で測って置き換える
 const int   SPEED_PWM[] = {90, 100, 150, 200, 230};
@@ -136,7 +150,8 @@ const unsigned long SONAR_TIMEOUT_US = 6500;  // 100cm×58.5us + 送信までの
 
 const int REAR_SCAN_DEG  = 20;  // 【資料】真後ろ±20°
 const int FRONT_SCAN_DEG = 20;  // 【資料】寄る前の測り直し±20°
-const int WIDE_SCAN_DEG  = 60;  // 【Rev.0.4】±80→±60。サーボが 30〜150度までしか回せないため（資料は±90°）
+const int WIDE_SCAN_DEG  = 80;  // 【2026.12.16 Rev.0.6 実測 60→80】前の首は正面±80°まで当たらない（資料は±90°。Rev.0.4 で±60にしていた）。
+                                // 2*80/20+1 = 9方向で scD[9] の上限ちょうど。これより広げるなら scD の大きさも直す
 const int SCAN_STEP_DEG  = 10;  // 【資料】5方向
 const int WIDE_STEP_DEG  = 20;
 
@@ -169,12 +184,16 @@ const float TURN_TOL_DEG  = 2.0;   // 【仮】旋回をやめる角度の誤差
 const float TURN_SLOW_DEG = 25.0;  // 【仮】これより目標に近いと旋回を遅くする
 
 // --- サーボ（配布 sketch6 のコメント: 正面90度、一番右180度）---
-const int SERVO_MIN = 30;       // 【Rev.0.4】これより小さい角度にすると基板にぶつかる（12/15 実機）
-const int SERVO_MAX = 150;      // 【Rev.0.4】これより大きい角度にすると基板にぶつかる（12/15 実機）
-const int SERVO_CENTER_F = 90;  // 【仮】正面の角度。分度器で誤差を測って直す
-const int SERVO_CENTER_B = 90;
-const int SERVO_DIR_F = +1;     // 【仮】上から見て時計回りに振るとき角度が増えるなら +1
-const int SERVO_DIR_B = +1;
+// 【2026.12.16 Rev.0.6】範囲を前後別にした（Rev.0.4 は前後とも 30〜150）。どちらも車体で振って当たらないことを確認済み。
+// 前は正面±80°（20〜180、180 はサーボの端）、後ろは正面±60°。後ろの±60°より外は試していない
+const int SERVO_MIN_F = 20;     // 【2026.12.16 実測】前 100−80
+const int SERVO_MAX_F = 180;    // 【2026.12.16 実測】前 100+80（サーボの端）
+const int SERVO_MIN_B = 22;     // 【2026.12.16 実測】後ろ 82−60
+const int SERVO_MAX_B = 142;    // 【2026.12.16 実測】後ろ 82+60
+const int SERVO_CENTER_F = 100; // 【2026.12.16 Rev.0.6 実測 90→100】前の首が正面を向く角度（test_servo で測定）
+const int SERVO_CENTER_B = 82;  // 【2026.12.16 Rev.0.6 実測 90→82】後ろの首が正面を向く角度（test_servo_rear で測定）
+const int SERVO_DIR_F = +1;     // 【2026.12.16 実測】正面+20 で上から見て時計回り → +1
+const int SERVO_DIR_B = +1;     // 【2026.12.16 実測】正面+20 で上から見て時計回り → +1
 
 // --- フォトセンサ ---
 const int PHOTO_BLACK = HIGH;   // 【sketch2のコメント】缶エリア(黒)に近づくと HIGH
@@ -260,6 +279,7 @@ uint8_t retries = 0;
 uint8_t escapes = 0;   // 【Rev.0.2】いまの缶を狙っている間に境界を踏んだ回数
 bool apByCircle = false; // 【Rev.0.2】完了を円で判定したか（位置の直し方に使う）
 bool apFar = false;      // 【Rev.0.2】遠い缶なので途中で測り直す
+bool apRescanned = false; // 【Rev.0.5】この缶ではもう測り直した（測り直しのくり返しを防ぐ）
 bool rearSkip = false; // この経由点では後ろで取るのをやめる（失敗したとき）
 float bestTheta = 0, bestD = 0;
 
@@ -408,9 +428,14 @@ void readPhotos(unsigned long now) {
 uint8_t blackCount(int side) { return side > 0 ? pfCount : pbCount; }
 
 // 距離を1回測る（cm）。反射なし・100cm超は 0（配布 sketch1 の Trig の出し方と換算）
+// 【Rev.0.5】前の測定の Echo がまだ High なら -1（センサが測定中で、いま Trig を出しても受け付けない）
 float ping(int side) {
   uint8_t trig = side > 0 ? Trig_F : Trig_B;
   uint8_t echo = side > 0 ? Echo_F : Echo_B;
+  if (digitalRead(echo) == HIGH) {   // 【Rev.0.5】sketch1 も Echo が Low に戻ってから次を測る
+    lastPingMs = millis();
+    return -1;
+  }
   digitalWrite(trig, LOW);
   delayMicroseconds(2);
   digitalWrite(trig, HIGH);
@@ -427,7 +452,8 @@ float ping(int side) {
 void servoWrite(int side, int theta) {
   int a = (side > 0) ? SERVO_CENTER_F + SERVO_DIR_F * theta
                      : SERVO_CENTER_B + SERVO_DIR_B * theta;
-  a = constrain(a, SERVO_MIN, SERVO_MAX);   // 【Rev.0.4】0〜180 → 30〜150
+  a = (side > 0) ? constrain(a, SERVO_MIN_F, SERVO_MAX_F)    // 【2026.12.16 Rev.0.6】前後別の範囲
+                 : constrain(a, SERVO_MIN_B, SERVO_MAX_B);   // （Rev.0.4 は前後とも 30〜150）
   if (side > 0) servoF.write(a); else servoB.write(a);
 }
 
@@ -586,6 +612,7 @@ void skipTarget(unsigned long now) {
   target = (target + 1) % 12;
   retries = 0;
   escapes = 0;           // 【Rev.0.2】
+  apRescanned = false;   // 【Rev.0.5】
   rearSkip = false;
   setState(M_GOTO_TURN, now);
 }
@@ -766,7 +793,7 @@ void updateMission(unsigned long now) {
         apCloseSince = now;
         apLastPing = 0;
         apByCircle = false;            // 【Rev.0.2】
-        apFar = (bestD > FAR_CM);      // 【Rev.0.2】
+        apFar = (bestD > FAR_CM) && !apRescanned;  // 【Rev.0.2】【Rev.0.5】測り直しは缶ごとに1回まで
       }
       unsigned long limit = (leadSide > 0) ? APPROACH_TIMEOUT_MS : REAR_TIMEOUT_MS;
       if (now - msEnter > limit) { Serial.println(F("# approach timeout")); approachFailed(now); break; }
@@ -779,6 +806,7 @@ void updateMission(unsigned long now) {
       if (now - apLastPing < SONAR_APPROACH_MS || now - lastPingMs < SONAR_GAP_MS) break;
       apLastPing = now;
       float d = ping(leadSide);
+      if (d < 0) break;   // 【Rev.0.5】センサが前の測定中。見失いには数えず、次の周期で測る
       bool valid = (d > 0) && (d <= apLastD + JUMP_CM);
 
       if (valid && d <= GUARD_CM) {           // 円が見えないまま缶に当たりそうなとき
@@ -797,6 +825,7 @@ void updateMission(unsigned long now) {
       apLastD = d;
       // 【Rev.0.2】遠い缶はまっすぐ寄るあいだに左右差で曲がるので、RESCAN_CM まで来たら測り直す（やり直し回数には数えない）
       if (apFar && leadSide > 0 && d <= RESCAN_CM) {
+        apRescanned = true;            // 【Rev.0.5】次に入ったときは測り直さない
         Serial.println(F("# rescan"));
         stopMotors(now); setState(M_FRONT_SCAN, now); break;
       }
@@ -857,6 +886,7 @@ void updateMission(unsigned long now) {
           escapes = 0;               // 【Rev.0.2】
           rearSkip = false;
         }                            // 後ろで取った: 同じ経由点に戻って前の缶を取る
+        apRescanned = false;         // 【Rev.0.5】
         leadSide = +1;
         setState(M_GOTO_TURN, now);
       }
@@ -888,6 +918,13 @@ void updateMission(unsigned long now) {
 uint8_t calStep = 0;
 unsigned long calT = 0;
 
+// 【Rev.0.5】距離の表示。反射なし・100cm超は「--」、Echo が High のまま（センサが測定中）は「busy」
+void printDist(float d) {
+  if (d > 0) Serial.print(d, 1);
+  else if (d == 0) Serial.print(F("--"));
+  else Serial.print(F("busy"));
+}
+
 void runSensorMode(unsigned long now) {
   static bool front = true;
   static float dF = 0, dB = 0;
@@ -901,8 +938,9 @@ void runSensorMode(unsigned long now) {
     Serial.print(F(" PF2:")); Serial.print(pf2);
     Serial.print(F(" PB1:")); Serial.print(pb1);
     Serial.print(F(" PB2:")); Serial.print(pb2);
-    Serial.print(F(" dF:")); Serial.print(dF, 1);
-    Serial.print(F(" dB:")); Serial.println(dB, 1);
+    Serial.print(F(" dF:")); printDist(dF);
+    Serial.print(F(" dB:")); printDist(dB);
+    Serial.println();
   }
 }
 
@@ -957,8 +995,10 @@ void setup() {
   servoWrite(-1, 0);
   delay(400);
 
-  Serial.print(F("robot_main start MODE="));
-  Serial.println(MODE);
+  // 【Rev.0.5】版と MODE を出す。文字が化けるときはシリアルモニタの速度が 115200 になっていない
+  Serial.print(F("robot_main Rev.0.6 start MODE="));   // 【2026.12.16 Rev.0.6】
+  Serial.print(MODE);
+  Serial.println(F(" (0=RUN 1=SENSOR 2=CAL_STRAIGHT 3=CAL_TURN)"));
 
   // if (MODE != MODE_SENSOR) digitalWrite(STBY, HIGH);   // 【Rev.0.3】JP1 短絡のため不要
 

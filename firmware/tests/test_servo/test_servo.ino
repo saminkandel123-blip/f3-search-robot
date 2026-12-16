@@ -4,7 +4,9 @@
 // 配線（Arduino UNO）:
 //   SG-90 茶 → GND、赤 → 5V、橙 → D10
 // 使い方（シリアルモニタ 115200bps、送信は「LF」）:
-//   数字（0〜180）を入れて Enter → その角度へ動かす（本番と同じ attach(800, 2200)）
+//   数字（30〜150）を入れて Enter → その角度へ動かす（本番と同じ attach(800, 2200)）
+//   【2026-12-16】30 より小さい・150 より大きい角度は基板にぶつかるので受け付けない
+//   （test_servo_rear・robot_main Rev.0.4 と同じ）。元は 0〜180
 
 #include <Servo.h>
 
@@ -14,7 +16,7 @@ void setup() {
   Serial.begin(115200);
   sv.attach(10, 800, 2200);
   sv.write(90);
-  Serial.println(F("角度（0〜180）を入れて Enter"));
+  Serial.println(F("前サーボ(D10): 角度（30〜150）を入れて Enter"));
 }
 
 void loop() {
@@ -23,7 +25,7 @@ void loop() {
   line.trim();
   if (line.length() == 0) return;
   int a = line.toInt();
-  if (a < 0 || a > 180) return;
+  if (a < 30 || a > 150) return;   // 【2026-12-16】元は 0〜180
   sv.write(a);
   Serial.print(F("write "));
   Serial.println(a);

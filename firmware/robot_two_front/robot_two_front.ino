@@ -67,12 +67,13 @@ const bool ENABLE_REAR_GRAB = false;
 //------------------------------------------------------------------
 //  ピン割り当て（班共有資料「ピン割り当てと電源」/ インターフェース仕様表）
 //------------------------------------------------------------------
-#define M1_PWM      6   // 右モータ 速度
-#define M1_IN1     16   // 右モータ 方向（A2）
-#define M1_IN2     17   // 右モータ 方向（A3）
-#define M2_PWM      5   // 左モータ 速度
-#define M2_IN1     14   // 左モータ 方向（A0）
-#define M2_IN2     15   // 左モータ 方向（A1）
+// 【2026.12.16 左右入れ替え】robot_main と同じく、実機に合わせて左右のピンを入れ替えた
+#define M1_PWM      5   // 右モータ 速度【2026.12.16 6→5】
+#define M1_IN1     14   // 右モータ 方向（A0）【2026.12.16 A2→A0】
+#define M1_IN2     15   // 右モータ 方向（A1）【2026.12.16 A3→A1】
+#define M2_PWM      6   // 左モータ 速度【2026.12.16 5→6】
+#define M2_IN1     16   // 左モータ 方向（A2）【2026.12.16 A0→A2】
+#define M2_IN2     17   // 左モータ 方向（A3）【2026.12.16 A1→A3】
 // #define STBY     3   // 【Rev.1.1】JP1 短絡で STBY は常に High。Arduino にはつながない（D3 は空き）
 #define SERVO_B_pin  9  // 後ろのサーボ【12/10 A5→D9に変更】
 #define Trig_F     12   // 前の距離センサ FL（今までの前の距離センサ）
@@ -107,8 +108,8 @@ const unsigned long REVERSE_BRAKE_MS = 50;  // 【資料】前進と後退の切
 const int TRIM_L_FWD = 100, TRIM_R_FWD = 100;
 const int TRIM_L_BACK = 100, TRIM_R_BACK = 100;
 // 前進の指令で逆に回るモータを true にする（配線とギアボックスの向きしだい）【仮】
-const bool INVERT_L = false;
-const bool INVERT_R = false;  // 左右が向かい合うので片方は逆になることが多い。MODE_CAL_STRAIGHT で確認
+const bool INVERT_L = true;   // 【2026.12.16 実測 false→true】IN1=High（前進の指令）で左右とも後ろに回った（test_pulse 8a）
+const bool INVERT_R = true;   // 【2026.12.16 実測 false→true】同上
 
 // 速さの表（PWM → cm/s）。【仮】ギア114.7:1。MODE_CAL_STRAIGHT で測って置き換える
 const int   SPEED_PWM[] = {90, 100, 150, 200, 230};
