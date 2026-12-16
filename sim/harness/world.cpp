@@ -327,6 +327,15 @@ unsigned long World::sonar_echo_us(int echo_pin, unsigned long timeout_us) {
   return width;
 }
 
+// 【2026-12-16】反射なしのあと Echo が High のまま（no_echo_hold_ms）の間は High を返す。
+//   robot_main Rev.0.9 は、打ち切り後に Echo が High なら「反射なし」、Low なら「応答なし」と見分ける
+int World::sonar_echo_level(int echo_pin) const {
+  double now_us = sim_now_ms() * 1000.0;
+  for (const auto& s : sonars_)
+    if (s.echo == echo_pin) return s.hold_until_us > now_us ? 1 : 0;
+  return -1;
+}
+
 // --------------------------------------------------------------- モータ
 double World::speed_of(int pwm) const {
   if (pwm <= 0 || spoints_.empty()) return 0.0;
@@ -507,8 +516,9 @@ void World::step(double dt) {
   sim_servo_step(dt);
 
   double tgt_l = 0, tau_l = tau_motor_, tgt_r = 0, tau_r = tau_motor_;
-  motor_target(5, 14, 15, rev_l_, ratio_l_, tgt_l, tau_l);   // 左モータ
-  motor_target(6, 16, 17, rev_r_, ratio_r_, tgt_r, tau_r);   // 右モータ
+  // 【2026-12-16】実機で D5/A0/A1 が右、D6/A2/A3 が左のタイヤを回した（check5a・5b）ので入れ替えた
+  motor_target(6, 16, 17, rev_l_, ratio_l_, tgt_l, tau_l);   // 左モータ
+  motor_target(5, 14, 15, rev_r_, ratio_r_, tgt_r, tau_r);   // 右モータ
 
   double dl = std::exp(-dt / (tau_l / 1000.0));
   double dr = std::exp(-dt / (tau_r / 1000.0));

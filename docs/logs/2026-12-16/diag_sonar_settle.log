@@ -1,0 +1,17 @@
+   3.04 # sonar_settle start
+   4.73 wait=40ms  first ok 7/8  dead total 514ms
+   6.96 wait=100ms  first ok 7/8  dead total 575ms
+  11.01 wait=200ms  first ok 5/8  dead total 1541ms
+  14.73 wait=300ms  first ok 7/8  dead total 453ms
+  14.73 # ---
+  16.41 wait=40ms  first ok 7/8  dead total 514ms
+  20.45 wait=100ms  first ok 4/8  dead total 2296ms
+  23.90 wait=200ms  first ok 6/8  dead total 969ms
+  27.13 wait=300ms  first ok 8/8  dead total 0ms
+  27.13 # ---
+  28.82 wait=40ms  first ok 7/8  dead total 514ms
+  31.11 wait=100ms  first ok 7/8  dead total 635ms
+  34.02 wait=200ms  first ok 7/8  dead total 454ms
+  39.78 wait=300ms  first ok 2/8  dead total 2361ms
+  39.78 # ---
+  42.79 wait=40ms  first ok 5/8  dead total 1781ms

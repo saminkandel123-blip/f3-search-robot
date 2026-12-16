@@ -74,10 +74,10 @@ sonar:
   range_noise_sd_cm: 0   # 【仮】距離の誤差（理論値の回は 0）
   max_range_cm: 100      # 【手引き】100cm で打ち切り
   min_range_cm: 2        # 【仮】これより近いと測れない
-  echo_delay_us: 450     # 【仮】pulseIn がエコーを待つ時間
+  echo_delay_us: 2240    # 【2026-12-16 実測 450→2240】Trig から Echo が上がるまで（sketches/_diag/sonar_timing）
   dir_F: 1               # 【仮】サーボ角の増える向きと缶の方向が同じなら +1
   dir_B: 1               # 【仮】
-  no_echo_hold_ms: 0     # 【資料は38】物がないとき Echo が HIGH のままの時間。試すとき 38
+  no_echo_hold_ms: 47    # 【2026-12-16 実測 0→47】物がないとき Echo が HIGH のままの時間（資料は38）。robot_main Rev.0.9 はこれで「反射なし」と「応答なし」を見分ける
 
   # 距離センサの並び（1 個ずつ）。
   #   name        名前（ログ用）

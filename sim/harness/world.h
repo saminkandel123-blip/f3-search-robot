@@ -56,6 +56,7 @@ class World {
   bool photo_black(int idx) const;   // 0:PF1 1:PF2 2:PB1 3:PB2
   // 距離センサを 1 回鳴らしたときのエコーの幅 [us]。0 は反射なし（タイムアウト扱い）。
   unsigned long sonar_echo_us(int echo_pin, unsigned long timeout_us);
+  int sonar_echo_level(int echo_pin) const;   // 【2026-12-16】Echo ピンの今の状態（1: 反射なしで High のまま、0: Low、-1: Echo ピンでない）
   // そのサーボ（"F" / "B"）を距離センサが使っているか。02 では F を使わない
   bool sonar_servo_used(const std::string& name) const;
 
