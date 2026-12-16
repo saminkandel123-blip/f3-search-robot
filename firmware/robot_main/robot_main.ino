@@ -85,10 +85,12 @@ const bool ENABLE_REAR_GRAB = false;
 #define Echo_F     13
 #define Trig_B     19   // 後ろの距離センサ（A5）【12/10 D9→A5に変更】
 #define Echo_B     11
-#define PF1_pin     2   // 前のフォトセンサ（図の2, Vp2）
-#define PF2_pin     4   // 前のフォトセンサ（図の3, Vp3）
-#define PB1_pin     7   // 後ろのフォトセンサ（図の0, Vp0）
-#define PB2_pin     8   // 後ろのフォトセンサ（図の1, Vp1）
+// 【2026.12.16 実測】フォトセンサの前後が資料と逆だった。check3a（D2・D4）で後ろ、check3b（D7・D8）で前が反応した。
+//   前を D7・D8、後ろを D2・D4 にした（元は前 D2/D4、後ろ D7/D8）。組の中の左右（PF1 と PF2 のどちらが右か）は未確認
+#define PF1_pin     7   // 前のフォトセンサ（Vp0）【12/16 2→7】
+#define PF2_pin     8   // 前のフォトセンサ（Vp1）【12/16 4→8】
+#define PB1_pin     2   // 後ろのフォトセンサ（Vp2）【12/16 7→2】
+#define PB2_pin     4   // 後ろのフォトセンサ（Vp3）【12/16 8→4】
 #define ALARM_pin  18   // ブザーとLED（A4, DA1, 2SK4150 のゲート）
 
 //------------------------------------------------------------------
