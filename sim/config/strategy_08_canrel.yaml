@@ -1,0 +1,70 @@
+# 作戦08 の缶基準エンジン（firmware/strategy_08_canrel）の比較走行: 缶基準
+#   cd sim
+#   python run.py basic --config config/strategy_08_canrel.yaml
+#
+# これは何の設定か: 作戦08 を缶基準のエンジンで走らせ、config/strategy_08_canrel_map.yaml（地図基準）と
+#   1 本ずつ並べて比べる（シナリオ名だけ cr8_rel_ と cr8_map_）。前提値は strategy_08.yaml →
+#   measured_20261216.yaml（2026-12-16 の実測）をそのまま継承する。
+#
+#
+# 条件の意味（2 つの設定で同じ。(a)〜(e) は 06 のレポート「缶基準エンジン」の比較と同じ数え方）:
+#   (a) 地図どおり。距離センサのビームの半角だけ変える（13° は 70cm まで確実、22° は 30cm で ±22〜26°【実測 12-16】）
+#   (b) 缶の置き方のずれ。physics.can_jitter_cm = 2cm・4cm の正規分布【仮】で缶を動かす（シード 1〜10）。
+#       2cm は「手で置いたときのばらつき」、4cm は写真の円（半径 7cm）の内側で置ける限界の見込み。どちらも実測していない
+#   (c) フィールド全体のずれ。c_shift は実物のスタートが地図より (−3,−3)cm（缶もテープも +3,+3 ずれて見える）。
+#       c_sp39 は缶の横の間隔を 41→39cm にしたもの（x を中央 85.3 から 39/41 倍【計算】。実測の缶の座標から作る）
+#   (d) ポケット往復の 2 缶（1 番と 12 番。plan.h の 12 番目以降の手順で確認）だけ y を ±2・±3cm ずらす【仮】
+#   (e) 推定位置の誤差（実物側だけを動かし、ファームウェアの値は変えない）。06 のレポートと同じ 12 本
+#       強い (e): 速さ ±5%【仮】・左右差 ±1.5%【仮】・トレッド 10.3/11.3cm【仮】（300°/s のばらつきの見込み）
+#       弱い (e): 速さ ±2%・左右差 ±0.75%・トレッド ±0.25cm【仮】（06 の v3 で追加）
+#   シードはすべて 1（(b) だけ 1〜10）。シナリオ名は他の作業者の runs/ とぶつからないよう cr8_ で始める。
+
+extends: strategy_08.yaml
+
+firmware: firmware/strategy_08_canrel/strategy_08_canrel.ino
+
+output:
+  strategy: 08_外周前後交互_ポケット往復
+  title: 缶基準/sim_缶基準
+
+scenarios:
+  - {name: cr8_rel_a_b13, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {sonar: {beam_half_deg: 13}}}
+  - {name: cr8_rel_a_b22, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {sonar: {beam_half_deg: 22}}}
+  - {name: cr8_rel_j2_s1, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: cr8_rel_j2_s2, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 2, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: cr8_rel_j2_s3, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 3, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: cr8_rel_j2_s4, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 4, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: cr8_rel_j2_s5, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 5, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: cr8_rel_j2_s6, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 6, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: cr8_rel_j2_s7, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 7, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: cr8_rel_j2_s8, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 8, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: cr8_rel_j2_s9, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 9, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: cr8_rel_j2_s10, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 10, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: cr8_rel_j4_s1, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: cr8_rel_j4_s2, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 2, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: cr8_rel_j4_s3, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 3, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: cr8_rel_j4_s4, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 4, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: cr8_rel_j4_s5, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 5, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: cr8_rel_j4_s6, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 6, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: cr8_rel_j4_s7, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 7, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: cr8_rel_j4_s8, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 8, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: cr8_rel_j4_s9, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 9, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: cr8_rel_j4_s10, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 10, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: cr8_rel_c_shift, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {start: {x: 82.3, y: 37.0}, sonar: {beam_half_deg: 13}}}
+  - {name: cr8_rel_c_sp39, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {cans: {x: [164.9, 163.5, 124.4, 85.3, 46.1, 7.0, 5.6, 7.0, 46.1, 85.3, 124.4, 163.5], y: [40, 77, 78.5, 78.5, 78.5, 77, 40, 3, 1.5, 1.5, 1.5, 3]}, sonar: {beam_half_deg: 13}}}
+  - {name: cr8_rel_d_yp2, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {cans: {x: [169.0, 167.5, 126.4, 85.3, 44.1, 3.0, 1.5, 3.0, 44.1, 85.3, 126.4, 167.5], y: [42.0, 77.0, 78.5, 78.5, 78.5, 77.0, 40.0, 3.0, 1.5, 1.5, 1.5, 5.0]}, sonar: {beam_half_deg: 13}}}
+  - {name: cr8_rel_d_ym2, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {cans: {x: [169.0, 167.5, 126.4, 85.3, 44.1, 3.0, 1.5, 3.0, 44.1, 85.3, 126.4, 167.5], y: [38.0, 77.0, 78.5, 78.5, 78.5, 77.0, 40.0, 3.0, 1.5, 1.5, 1.5, 1.0]}, sonar: {beam_half_deg: 13}}}
+  - {name: cr8_rel_d_yp3, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {cans: {x: [169.0, 167.5, 126.4, 85.3, 44.1, 3.0, 1.5, 3.0, 44.1, 85.3, 126.4, 167.5], y: [43.0, 77.0, 78.5, 78.5, 78.5, 77.0, 40.0, 3.0, 1.5, 1.5, 1.5, 6.0]}, sonar: {beam_half_deg: 13}}}
+  - {name: cr8_rel_d_ym3, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {cans: {x: [169.0, 167.5, 126.4, 85.3, 44.1, 3.0, 1.5, 3.0, 44.1, 85.3, 126.4, 167.5], y: [37.0, 77.0, 78.5, 78.5, 78.5, 77.0, 40.0, 3.0, 1.5, 1.5, 1.5, 0.0]}, sonar: {beam_half_deg: 13}}}
+  - {name: cr8_rel_e_sc095, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {sonar: {beam_half_deg: 13}, physics: {speed_scale: 0.95}}}
+  - {name: cr8_rel_e_sc105, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {sonar: {beam_half_deg: 13}, physics: {speed_scale: 1.05}}}
+  - {name: cr8_rel_e_lr_p, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {sonar: {beam_half_deg: 13}, physics: {speed_ratio_L: 1.015, speed_ratio_R: 0.985}}}
+  - {name: cr8_rel_e_lr_m, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {sonar: {beam_half_deg: 13}, physics: {speed_ratio_L: 0.985, speed_ratio_R: 1.015}}}
+  - {name: cr8_rel_e_tr103, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {sonar: {beam_half_deg: 13}, physics: {track_cm: 10.3}}}
+  - {name: cr8_rel_e_tr113, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {sonar: {beam_half_deg: 13}, physics: {track_cm: 11.3}}}
+  - {name: cr8_rel_e_sc098, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {sonar: {beam_half_deg: 13}, physics: {speed_scale: 0.98}}}
+  - {name: cr8_rel_e_sc102, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {sonar: {beam_half_deg: 13}, physics: {speed_scale: 1.02}}}
+  - {name: cr8_rel_e_lr_p05, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {sonar: {beam_half_deg: 13}, physics: {speed_ratio_L: 1.0075, speed_ratio_R: 0.9925}}}
+  - {name: cr8_rel_e_lr_m05, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {sonar: {beam_half_deg: 13}, physics: {speed_ratio_L: 0.9925, speed_ratio_R: 1.0075}}}
+  - {name: cr8_rel_e_tr1055, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {sonar: {beam_half_deg: 13}, physics: {track_cm: 10.55}}}
+  - {name: cr8_rel_e_tr1105, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {sonar: {beam_half_deg: 13}, physics: {track_cm: 11.05}}}
