@@ -1,0 +1,59 @@
+# 2026-12-16 の実測を入れた共通の前提値（default.yaml を継承して、実測で変わった値だけを上書きする）
+#
+# 出どころ:
+#   フィールドと缶   docs/FIELD.md「実測値（2026-12-16、練習用フィールド）」
+#   速さ・旋回       docs/ROBOT.md「まっすぐ走る（8b）」「その場で回る（8c）」
+#   距離センサ       作戦/00_作戦比較/結果/2026-12-16_前距離センサ/結果.md
+# 車体の寸法（前15.0・後ろ14.5・幅9.2、センサの位置）は default.yaml にすでに【実測 12-16】で入っている。
+# 各作戦の yaml は、これを extends して firmware と output だけを書く。
+
+extends: default.yaml
+
+start:                   # 【計算】実測の白い面（170.5×80）の中央。当日のスタートは競技開始前に指定される
+  x: 85.3
+  y: 40.0
+  h: 90
+
+field:                   # 【実測 12-16】黒い枠の内側（白い面）。原点は白い面の左上の角
+  w: 170.5
+  h: 80
+
+physics:
+  # 【計算】その場で回る速さ 約300°/s（p150、r1000→r2000 の差）と直進 28.3cm/s（p150）から
+  #   実効トレッド = 2 × 28.3 ÷ (300° を rad/s にした値) = 10.8cm。接地の中心どうし（9.45cm）より広く効く。
+  #   左回り（l2000）は要再測定なので、右回りの値だけで決めた
+  track_cm: 10.8
+  # 【実測 12-16】前進の指令（IN1=High）で左右とも後ろに回った（test_pulse 8a）。ファームウェアの INVERT_L/R = true と対
+  wired_reversed_L: true
+  wired_reversed_R: true
+  tables:
+    # 【実測 12-16】8b の速さ。230 は 150→200 の傾きで伸ばした【計算】
+    firmware: [[90, 0], [100, 18.3], [150, 28.3], [200, 36.7], [230, 41.7]]
+
+sonar:
+  # 【実測 12-16】前の距離センサの横幅。30cm で ±22〜26°、70cm で確実なのは ±13°（遠いほど狭い）。
+  #   シミュレーターは1つの値しか持たないので、狭いほう（13）を既定にし、広いほう（22）はシナリオで試す
+  beam_half_deg: 13
+  # 【計算】3〜45cm の静止・動的の読みが置いた距離から ±1cm 以内 → 標準偏差 0.5cm とみなす
+  range_noise_sd_cm: 0.5
+  # 【実測 12-16】サーボの正面（test_servo・test_servo_rear）。ファームウェアの SERVO_CENTER_F/B と同じ
+  servo_center_F: 100
+  servo_center_B: 82
+
+cans:                    # 【実測 12-16】docs/FIELD.md「実測から求めた缶の座標」
+  x: [169.0, 167.5, 126.4, 85.3, 44.1, 3.0, 1.5, 3.0, 44.1, 85.3, 126.4, 167.5]
+  y: [40.0, 77.0, 78.5, 78.5, 78.5, 77.0, 40.0, 3.0, 1.5, 1.5, 1.5, 3.0]
+
+firmware_overrides:
+  START_X: 85.3
+  START_Y: 40.0
+  START_H: 90
+
+scenarios:
+  - name: measured_beam13
+    speed_table: firmware
+    rear_grab: false
+  - name: measured_beam22
+    speed_table: firmware
+    rear_grab: false
+    config: {sonar: {beam_half_deg: 22}}

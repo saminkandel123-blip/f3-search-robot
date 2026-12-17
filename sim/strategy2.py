@@ -4,7 +4,7 @@
 
 - 動きの時間は、robot_main.ino Rev.0.2 のモータ制御（10ms ごとに PWM を 20 ずつ、PWM_MIN から動き出し、
   旋回は目標の 25° 手前で遅く、直進は残り 6cm で遅く、終わりに SETTLE 80ms）を 10ms 刻みでなぞって出す。
-- 車体の当たり判定（23×9cm の板 + 左右のタイヤ）を、旋回と直進の途中で 3°・1cm ごとに調べ、
+- 車体の当たり判定（前 15.0・後ろ 14.5・幅 9.2cm の板 + 左右のタイヤ。実測 12-16）を、旋回と直進の途中で 3°・1cm ごとに調べ、
   缶と 1cm、テープと 0.5cm のすき間を守れない道は使わない（班共有資料の条件）。
 - 「自由」の作戦は、缶ごとに止まる位置（方向・横ずれ・前後どちらで取るか・寄る距離）を候補から選び、
   動的計画法で順番どおりに取るときの時間がいちばん短くなる組み合わせを探す。
@@ -18,6 +18,7 @@ import argparse
 import datetime as dt
 import json
 import math
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -30,40 +31,177 @@ REPO = HERE.parent
 
 
 # ---------------------------------------------------------------- 設定
+def _read(name: str):
+    p = HERE / "config" / name
+    if not p.exists():               # --config config/xxx.yaml のように config/ を付けて渡されたとき
+        p = HERE / name
+    if not p.exists():
+        raise SystemExit(f"設定ファイルがありません: {name}（sim/config/ に置いてください）")
+    return yaml.safe_load(p.read_text(encoding="utf-8"))
+
+
+def _merge(a: dict, b: dict):
+    """b で a を上書きする（辞書は中まで重ね、リストは b で置き換える）"""
+    out = dict(a)
+    for k, v in b.items():
+        out[k] = _merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
+def _flatten(name: str, done: set):
+    """設定ファイルを、継承（base: / extends:）の根から順に並べる。同じファイルは1回だけ。
+    根（default.yaml）がいちばん弱く、並びのあとのファイルほど強い。
+    base: は1つでも並びでもよい。"""
+    if name in done:
+        return []
+    d = _read(name)
+    done.add(name)                       # 循環を止めるため、たどる前に印を付ける
+    out = []
+    for nm in ([d["base"]] if isinstance(d.get("base"), str) else d.get("base", [])):
+        out += _flatten(nm, done)
+    if d.get("extends"):
+        out += _flatten(d["extends"], done)
+    return out + [d]
+
+
+def _resolve(name: str):
+    """base: と extends: を根から順に重ねた設定"""
+    out = {}
+    for d in _flatten(name, set()):
+        out = _merge(out, d)
+    return out
+
+
 def load_config(name: str = "strategy2.yaml"):
-    cfg = yaml.safe_load((HERE / "config" / name).read_text(encoding="utf-8"))
-    base = yaml.safe_load((HERE / "config" / cfg["base"]).read_text(encoding="utf-8"))
-    return cfg, base
+    """作戦の設定（CFG）と、共通の前提値（BASE）。BASE は base: をたどって重ねたもの"""
+    name = name.replace("config/", "", 1) if name.startswith("config/") else name
+    return _read(name), _resolve(name)
 
 
-CFG, BASE = load_config()
-FW = CFG["firmware"]
-FIELD_W = BASE["field"]["w"]
-FIELD_H = BASE["field"]["h"]
-CANS = np.array(list(zip(BASE["cans"]["x"], BASE["cans"]["y"])), dtype=float)
-NCAN = len(CANS)
-ROB = BASE["robot"]
-CAN_R = ROB["can_r_cm"]
-CIRCLE_R = ROB["circle_r_cm"]
-PHOTO_LONG = BASE["photo"]["long_cm"]
-PHOTO_LAT = BASE["photo"]["lat_cm"]
-HL = ROB["body_len_cm"] / 2
-HW = ROB["body_width_cm"] / 2
-TIRE_HA = ROB["tire_len_cm"] / 2
-TIRE_HL = ROB["tire_width_cm"] / 2
-# 当たり判定の箱: (前後の中心, 左右の中心, 前後の半分, 左右の半分)
-SHAPES = np.array([
-    [0.0, 0.0, HL, HW],
-    [0.0, HW + TIRE_HL, TIRE_HA, TIRE_HL],
-    [0.0, -(HW + TIRE_HL), TIRE_HA, TIRE_HL],
-])
-CLR_CAN = CFG["clearance"]["can_cm"]
-CLR_WALL = CFG["clearance"]["wall_cm"]
-SONAR_A = FW["sonar_offset_cm"]
-# 経由点（FIELD.md、ファームウェアの WP_X/WP_Y）
-WP = np.array([(145, 45), (150.9, 61.9), (149.1, 61.9), (109.1, 61.9), (69.1, 61.9), (29.1, 61.9),
-               (27.1, 64.1), (29.1, 28.1), (30.9, 28.1), (70.9, 28.1), (110.9, 28.1), (150.9, 28.1)])
-START = (float(BASE["start"]["x"]), float(BASE["start"]["y"]), float(BASE["start"]["h"]))
+def _sign(v):
+    return 1 if v > 0 else (-1 if v < 0 else 0)
+
+
+def _interior(c, size, margin):
+    """壁から margin 以内なら内側の向き（+1 / -1）、そうでなければ 0"""
+    if margin < c < size - margin:
+        return 0
+    return 1 if c < size / 2 else -1
+
+
+def waypoints_from_cans(reach):
+    """経由点（缶の手前で寄る点）。docs/FIELD.md 第2章の決め方を、缶の座標から計算する。
+    缶から内側へ斜め45°・reach cm。角の缶は内側へ斜め、縁の途中の缶は来る側（前の缶の側）へ斜め。
+    1番（最初の缶）だけは缶の真内側へ reach cm（FIELD.md「1番だけは缶の真左27cm」）"""
+    out = []
+    for k in range(NCAN):
+        cx, cy = CANS[k]
+        ix, iy = _interior(cx, FIELD_W, MARGIN), _interior(cy, FIELD_H, MARGIN)
+        if k == 0:
+            tx, ty = (ix or -1), 0
+        elif ix and iy:
+            tx, ty = ix, iy
+        elif ix:
+            tx, ty = ix, _sign(CANS[k - 1][1] - cy)
+        elif iy:
+            tx, ty = _sign(CANS[k - 1][0] - cx), iy
+        else:
+            tx, ty = _sign(CANS[k - 1][0] - cx), _sign(CANS[k - 1][1] - cy)
+        if tx == 0 and ty == 0:
+            tx, ty = FIELD_W / 2 - cx, FIELD_H / 2 - cy
+        n = math.hypot(tx, ty)
+        out.append((cx + reach * tx / n, cy + reach * ty / n))
+    return np.array(out, dtype=float)
+
+
+CFG: dict = {}
+BASE: dict = {}
+SET: dict = {}      # 作戦の設定（base を重ねたもの）。定数はここから読む
+
+# 実測の設定（strategy2_measured.yaml）にだけ書いてある値の既定値。
+# 12-15 の計算と同じ値にしてあるので、strategy2.yaml でも同じ結果になる。
+PLANNER_DEFAULTS = dict(
+    wall_margin_cm=15.0,     # 壁から何cm以内を「壁側の缶」とみなすか（車体の長さの半分ほど）
+    waypoint_reach_cm=27.0,  # 経由点の缶からの距離【資料】docs/FIELD.md 第2章
+    shuttle_min_cm=34.0, shuttle_max_cm=80.0,   # 往復に使う2個の組の距離
+    diag_min_cm=50.0, diag_max_cm=60.0,         # 斜めの往復（作戦14）の距離
+    cross_min_cm=50.0, cross_tol_cm=1.0,        # 向かい合う長辺の2個（作戦13）
+    rear_new_reach_cm=60.0,                     # 作戦3 で、まだ取っていない缶を後ろに探す距離
+)
+FIRMWARE_DEFAULTS = dict(stop_ms=2200.0)        # 【資料】STOP_MS（complete_ms のうち SETTLE の手前まで）
+
+
+def configure(name: str | None = None, beam: float | None = None):
+    """設定ファイルを読んで、下の定数を入れ直す（--config / --beam 用）。import の最後にも1回呼ぶ"""
+    global CFG, BASE, SET, FW, FIELD_W, FIELD_H, CANS, NCAN, ROB, CAN_R, CIRCLE_R
+    global PHOTO, PHOTO_FWD, PHOTO_RIGHT, PHOTO_FRONT, PHOTO_REAR, PHOTO_SIDE
+    global HL_F, HL_R, HW, TIRE_HA, TIRE_HL, TIRE_C, SHAPES
+    global CLR_CAN, CLR_WALL, CLR_REPEAT, SONAR_A_F, SONAR_A_B, SONAR_BEAM, MARGIN, WP, START
+    global _SA, _SL, _HA3, _HL3, _CX, _CY, _KA, _KL, _VIA, LOOP
+    CFG, BASE = load_config(name) if name else load_config()
+    SET = _merge(BASE, CFG)                     # 作戦の設定が base を上書きする
+    if beam is not None:                        # --beam: 距離センサのビームの半角を差し替える
+        SET = _merge(SET, {"sonar": {"beam_half_deg": float(beam)}})
+    FW = SET["firmware"]
+    if not isinstance(FW, dict):
+        raise SystemExit(f"{name or 'strategy2.yaml'}: firmware:（タイミングの定数）がありません。"
+                         "base: に strategy2.yaml か strategy2_measured.yaml を入れてください")
+    FW = dict(FW, **{k: FW.get(k, v) for k, v in FIRMWARE_DEFAULTS.items()})
+    SET["firmware"] = FW
+    SET["planner"] = dict(SET["planner"], **{k: SET["planner"].get(k, v) for k, v in PLANNER_DEFAULTS.items()})
+    FIELD_W = SET["field"]["w"]
+    FIELD_H = SET["field"]["h"]
+    CANS = np.array(list(zip(SET["cans"]["x"], SET["cans"]["y"])), dtype=float)
+    NCAN = len(CANS)
+    ROB = SET["robot"]
+    CAN_R = ROB["can_r_cm"]
+    CIRCLE_R = ROB["circle_r_cm"]
+    PHOTO = SET["photo"]["sensors"]                   # 4 個（PF1, PF2, PB1, PB2 の順）
+    PHOTO_FRONT = [s for s in PHOTO if s["forward_cm"] > 0]     # 前の 2 個（PF1, PF2）
+    PHOTO_REAR = [s for s in PHOTO if s["forward_cm"] < 0]      # 後ろの 2 個（PB1, PB2）
+    PHOTO_FWD = [s["forward_cm"] for s in PHOTO_FRONT]          # 前の 2 個の前後の位置【実測 12-16】13.3
+    PHOTO_RIGHT = [s["right_cm"] for s in PHOTO_FRONT]          # 前の 2 個の左右の位置（-3.03 と +4.10）
+    # 前で取るとき／後ろで取るときの（回転の中心からフォトセンサまでの距離, 左右の位置の並び）
+    # 後ろは前と左右が入れ替わる（前 -3.03/+4.10、後ろ -4.10/+3.03）【実測 12-16】
+    PHOTO_SIDE = {1: (PHOTO_FRONT[0]["forward_cm"], [s["right_cm"] for s in PHOTO_FRONT]),
+                  -1: (-PHOTO_REAR[0]["forward_cm"], [s["right_cm"] for s in PHOTO_REAR])}
+    # 車体の形は【実測 12-16】。前後で長さが違う
+    HL_F = ROB["front_cm"]                            # 回転の中心から前の端まで
+    HL_R = ROB["rear_cm"]                             # 回転の中心から後ろの端まで
+    HW = ROB["body_width_cm"] / 2
+    TIRE_HA = ROB["tire_len_cm"] / 2
+    TIRE_HL = ROB["tire_width_cm"] / 2
+    TIRE_C = ROB["tire_center_cm"] / 2                # タイヤの中心（左右）
+    # 当たり判定の箱: (前後の中心, 左右の中心, 前後の半分, 左右の半分)
+    SHAPES = np.array([
+        [(HL_F - HL_R) / 2, 0.0, (HL_F + HL_R) / 2, HW],
+        [0.0, TIRE_C, TIRE_HA, TIRE_HL],
+        [0.0, -TIRE_C, TIRE_HA, TIRE_HL],
+    ])
+    CLR_CAN = SET["clearance"]["can_cm"]
+    CLR_WALL = SET["clearance"]["wall_cm"]
+    # 2 周目以降（1 周のあとの往復）だけ別のすき間にするときは clearance.repeat: に書く。
+    #   書かなければ 1 周目と同じ（＝どの作戦の結果も変わらない）
+    rep = SET["clearance"].get("repeat") or {}
+    CLR_REPEAT = (float(rep.get("can_cm", CLR_CAN)), float(rep.get("wall_cm", CLR_WALL)))
+    SONAR_A_F = FW["sonar_offset_front_cm"]   # 回転の中心から前の距離センサの面まで【実測 12-16】
+    SONAR_A_B = FW["sonar_offset_back_cm"]    # 回転の中心から後ろの距離センサの面まで【実測 12-16】
+    SONAR_BEAM = SET["sonar"]["beam_half_deg"]
+    MARGIN = SET["planner"]["wall_margin_cm"]  # 壁から何cm以内を「壁側の缶」とみなすか
+    WP = waypoints_from_cans(SET["planner"]["waypoint_reach_cm"])   # 経由点（FIELD.md 第2章）
+    START = (float(SET["start"]["x"]), float(SET["start"]["y"]), float(SET["start"]["h"]))
+    _SA = SHAPES[:, 0][None, :]
+    _SL = SHAPES[:, 1][None, :]
+    _HA3 = SHAPES[:, 2][None, :, None]
+    _HL3 = SHAPES[:, 3][None, :, None]
+    _CX = CANS[:, 0][None, None, :]
+    _CY = CANS[:, 1][None, None, :]
+    _KA = (np.array([-1, -1, 1, 1])[None, :] * SHAPES[:, 2][:, None])[None]   # (1,3,4)
+    _KL = (np.array([-1, 1, -1, 1])[None, :] * SHAPES[:, 3][:, None])[None]
+    LOOP = list(range(NCAN))        # 1→2→…12（0始まりの番号）
+    _VIA = None                     # 経由点の候補はフィールドの大きさで決まるので作り直す
+    _SEG_CACHE.clear()              # 道の計算の記憶も作り直す
+    CFG = SET                       # 外から読むときも CFG[...] で全部の設定が見えるようにする
 
 
 def wrap180(a):
@@ -166,7 +304,7 @@ class Timing:
         遠い缶（読み > FAR_CM、前で寄るとき）は RESCAN_CM で止まって測り直す。戻り値: (時間, 測り直しの回数)"""
         s, stop = start_mm / 10.0, stop_mm / 10.0
         far_pwm = FW["pwm_cruise"] if lead > 0 else FW["pwm_back"]
-        read = lambda c: c - SONAR_A - CAN_R
+        read = lambda c: c - (SONAR_A_F if lead > 0 else SONAR_A_B) - CAN_R
         t = 0.0
         rescans = 0
         x = s
@@ -207,16 +345,6 @@ def poses_clearance(px, py, ph):
     return can_min, wall_min
 
 
-_SA = SHAPES[:, 0][None, :]
-_SL = SHAPES[:, 1][None, :]
-_HA3 = SHAPES[:, 2][None, :, None]
-_HL3 = SHAPES[:, 3][None, :, None]
-_CX = CANS[:, 0][None, None, :]
-_CY = CANS[:, 1][None, None, :]
-_KA = (np.array([-1, -1, 1, 1])[None, :] * SHAPES[:, 2][:, None])[None]   # (1,3,4)
-_KL = (np.array([-1, 1, -1, 1])[None, :] * SHAPES[:, 3][:, None])[None]
-
-
 def rot_clear(x, y, h0, dh):
     return _rot_clear(round(x, 2), round(y, 2), round(h0 % 360, 2), round(dh, 2))
 
@@ -244,6 +372,20 @@ def ok(c):
     return c[0] >= CLR_CAN - 1e-9 and c[1] >= CLR_WALL - 1e-9
 
 
+@contextmanager
+def clearance(clr):
+    """このブロックの中だけ、道の判定に使うすき間を差し替える（clr が None ならそのまま）。
+    1 周目と往復で別のすき間を使う作戦（06）のため。道の計算の記憶はすき間ごとに分けて持つ"""
+    global CLR_CAN, CLR_WALL
+    old = (CLR_CAN, CLR_WALL)
+    if clr is not None:
+        CLR_CAN, CLR_WALL = float(clr[0]), float(clr[1])
+    try:
+        yield
+    finally:
+        CLR_CAN, CLR_WALL = old
+
+
 # ---------------------------------------------------------------- 道の計画
 @dataclass
 class Leg:
@@ -259,7 +401,8 @@ _SEG_CACHE: dict = {}
 
 def seg_plan(T: Timing, x0, y0, h0, x1, y1, h1):
     """(x0,y0,h0) から (x1,y1) へ回って直進し、h1 を向く（h1=None なら向きは自由）。前進・後退の速いほう"""
-    key = (id(T), round(x0, 2), round(y0, 2), round(h0 % 360, 2), round(x1, 2), round(y1, 2),
+    key = (CLR_CAN, CLR_WALL,                     # すき間が違えば通る道も変わる
+           id(T), round(x0, 2), round(y0, 2), round(h0 % 360, 2), round(x1, 2), round(y1, 2),
            None if h1 is None else round(h1 % 360, 2))
     if key not in _SEG_CACHE:
         _SEG_CACHE[key] = _seg_plan(T, x0, y0, h0, x1, y1, h1)
@@ -287,7 +430,12 @@ def _seg_plan(T: Timing, x0, y0, h0, x1, y1, h1):
                 cmin, wmin = min(cmin, c[0]), min(wmin, c[1])
                 t += T.turn(r1)
                 moves.append(("turn", r1))
-                hcur = hm
+            elif abs(r1) > 0.05:
+                # TURN_TOL_DEG（2°）以下はファームウェアが回らない。計画はその向きで走ったものとして
+                # 止まる位置を置いているので、moves にも向きだけ書く（時間は足さない）。
+                # 書かないと moves を積分した終点が pre と d·sin(r1) だけ食い違う【2026-12-16 追加】
+                moves.append(("turn", r1))
+            hcur = hm
             c = drive_clear(x0, y0, x1, y1, hcur)
             if not ok(c):
                 continue
@@ -303,7 +451,9 @@ def _seg_plan(T: Timing, x0, y0, h0, x1, y1, h1):
                 cmin, wmin = min(cmin, c[0]), min(wmin, c[1])
                 t += T.turn(r2)
                 moves.append(("turn", r2))
-                hcur = h1
+            elif abs(r2) > 0.05:
+                moves.append(("turn", r2))     # 上と同じ（2° 以下は時間を足さず、向きだけ残す）
+            hcur = h1
         if best is None or t < best.time:
             best = Leg(t, moves, cmin, wmin, hcur)
     return best
@@ -315,7 +465,7 @@ _VIA = None
 def via_points():
     global _VIA
     if _VIA is None:
-        g = CFG["planner"]["via_grid_cm"]
+        g = SET["planner"]["via_grid_cm"]
         pts = [(x, y) for x in np.arange(g, FIELD_W, g / 2) for y in np.arange(g, FIELD_H, g / 2)]
         _VIA = np.array(pts, dtype=float)
     return _VIA
@@ -334,7 +484,7 @@ def plan(T: Timing, p0, p1, via2=False):
     V = via_points()
     est = np.hypot(V[:, 0] - p0[0], V[:, 1] - p0[1]) + np.hypot(V[:, 0] - p1[0], V[:, 1] - p1[1])
     best = None
-    for i in np.argsort(est)[: CFG["planner"]["via_try"]]:
+    for i in np.argsort(est)[: SET["planner"]["via_try"]]:
         vx, vy = V[i]
         a = seg_plan(T, p0[0], p0[1], p0[2], vx, vy, None)
         if a is None:
@@ -348,7 +498,7 @@ def plan(T: Timing, p0, p1, via2=False):
     if best is not None or not via2:
         return best
     # 経由点2つ: p0 から出やすい点と、p1 に入りやすい点を組み合わせる
-    k = CFG["planner"]["via_try"]
+    k = SET["planner"]["via_try"]
     near0 = np.argsort(np.hypot(V[:, 0] - p0[0], V[:, 1] - p0[1]) + 0.3 * np.hypot(V[:, 0] - p1[0], V[:, 1] - p1[1]))
     near1 = np.argsort(np.hypot(V[:, 0] - p1[0], V[:, 1] - p1[1]) + 0.3 * np.hypot(V[:, 0] - p0[0], V[:, 1] - p0[1]))
     outs = []
@@ -391,19 +541,26 @@ class Goal:
     phi: float
 
 
-def stop_dist(o):
-    off = abs(abs(o) - PHOTO_LAT)
+def stop_dist(o, lead=1):
+    """止まる距離（回転の中心から缶の中心までの前後の距離）。o は車体の中心線から缶の中心までの横ずれ（右が +）。
+    前で取るときは前のフォトセンサ（左右 -3.03 と +4.10）、後ろで取るときは後ろの（-4.10 と +3.03）を使う。
+    後ろで取るときは車体が缶に背を向けるので、缶の左右は前で取るときと裏返しになる（符号を反転する）"""
+    fwd, rights = PHOTO_SIDE[1 if lead > 0 else -1]
+    off = min(abs((o if lead > 0 else -o) - r) for r in rights)
     if off >= CIRCLE_R:
         return None
-    return PHOTO_LONG + math.sqrt(CIRCLE_R ** 2 - off ** 2)
+    return fwd + math.sqrt(CIRCLE_R ** 2 - off ** 2)
 
 
-def sonar_sees(goal_pre, can, lead, beam=15.0):
+def sonar_sees(goal_pre, can, lead, beam=None):
     """測り直しの位置から、先頭側の距離センサで標的の缶がいちばん近くに見えるか（ほかの缶が手前でじゃましない）"""
+    if beam is None:
+        beam = SONAR_BEAM            # 実測のビームの半角（measured_20261216.yaml）
     x, y, h = goal_pre
     hs = h if lead > 0 else h + 180
     fx, fy = fvec(hs)
-    sx, sy = x + SONAR_A * fx, y + SONAR_A * fy
+    a = SONAR_A_F if lead > 0 else SONAR_A_B
+    sx, sy = x + a * fx, y + a * fy
     bt = bearing(sx, sy, *CANS[can])
     dt_ = math.hypot(*(CANS[can] - (sx, sy)))
     for j in range(NCAN):
@@ -416,10 +573,24 @@ def sonar_sees(goal_pre, can, lead, beam=15.0):
     return True
 
 
+def align_turn(pre, can, lead):
+    """測り直したあとの向き合わせ（ファームウェアの M_ALIGN）で回る角度 [度]。
+    計画の止まる向きは缶の中心線に平行（横ずれ o だけ横）なので、測った缶を先頭側の軸の
+    正面に捉え直すと、その分だけ余分に回る（横ずれ 4.6cm・缶まで 20.1cm なら 12.9°）。
+    上限は設定 errors.align_deg【仮】（向き合わせは推定のずれでこれより大きくは回らない、と見る）。
+
+    ファームウェアの alignAngle（サーボの位置から測った向き θ を atan2(r·sinθ, a + r·cosθ) で
+    車体の回転に直す）と同じ値になる（缶が軸から横へ o、中心から先へ L なら atan(o / L)）。"""
+    axis = pre[2] if lead > 0 else pre[2] + 180.0
+    a = wrap180(bearing(pre[0], pre[1], *CANS[can]) - axis)
+    cap = SET["errors"]["align_deg"]
+    return max(-cap, min(cap, a))
+
+
 def make_goals(can, leads=(1, -1), laterals=None, approaches=None, phis=None):
-    laterals = CFG["planner"]["lateral_cm"] if laterals is None else laterals
-    approaches = CFG["planner"]["approach_cm"] if approaches is None else approaches
-    step = CFG["planner"]["phi_step_deg"]
+    laterals = SET["planner"]["lateral_cm"] if laterals is None else laterals
+    approaches = SET["planner"]["approach_cm"] if approaches is None else approaches
+    step = SET["planner"]["phi_step_deg"]
     phis = np.arange(0, 360, step) if phis is None else phis
     cx, cy = CANS[can]
     out = []
@@ -427,10 +598,10 @@ def make_goals(can, leads=(1, -1), laterals=None, approaches=None, phis=None):
         ux, uy = fvec(phi)                 # 缶から車体の中心への向き
         px_, py_ = math.cos(math.radians(phi)), math.sin(math.radians(phi))
         for o in laterals:
-            ds = stop_dist(o)
-            if ds is None:
-                continue
             for lead in leads:
+                ds = stop_dist(o, lead)
+                if ds is None:
+                    continue
                 h = (phi + 180) % 360 if lead > 0 else phi % 360
                 for ap in approaches:
                     sx, sy = cx + ds * ux + o * px_, cy + ds * uy + o * py_
@@ -439,6 +610,12 @@ def make_goals(can, leads=(1, -1), laterals=None, approaches=None, phis=None):
                     if not ok(c):
                         continue
                     pre = (qx, qy, h)
+                    # 測り直したあと、その場で向きを合わせる分も当たり判定に入れる
+                    a = align_turn(pre, can, lead)
+                    if abs(a) > 0.0:
+                        c = rot_clear(qx, qy, h, a)
+                        if not ok(c):
+                            continue
                     if not sonar_sees(pre, can, lead):
                         continue
                     out.append(Goal(can, lead, (sx, sy, h), pre, o, float(phi)))
@@ -466,25 +643,33 @@ def leg_to_goal(T: Timing, pose, lead_prev, goal: Goal, backoffs, stop_scan=Fals
         moves = []
         cmin = wmin = np.inf
         if b > 0 and lead_prev != 0:
+            # 直前の缶から離れる向きへ b だけ動く。前で取った缶なら後ろへ（PWM_BACK）、
+            # 後ろで取った缶なら前へ動く【2026-12-16 変更: 後ろで取ったあとも後退と書いていたため、
+            # moves を積分した終点が pre と 10cm（往復で 20cm）食い違っていた】
             fx, fy = fvec(h)
-            s = -lead_prev                     # 缶から離れる向き
+            s = -lead_prev                     # 缶から離れる向き（+1 前 / -1 後ろ）
+            rev = s < 0
             nx, ny = x + s * b * fx, y + s * b * fy
             c = drive_clear(x, y, nx, ny, h)
             if not ok(c):
                 continue
             cmin, wmin = c
-            tb = T.drive(b, rev=True)          # ファームウェアの BACKOFF は PWM_BACK
-            moves.append(("drive", b, True))
+            tb = T.drive(b, rev=rev)           # 後ろへ動くときは PWM_BACK
+            moves.append(("drive", b, rev))
             x, y = nx, ny
         leg = plan(T, (x, y, h), goal.pre, via2)
         if leg is None:
             continue
-        # 停止中に次の缶を測れるのは、止まった姿勢のまま（回らずに）次の缶が先頭側の正面にあるときだけ
-        turned = b > 0 or any(m[0] == "turn" for m in leg.moves)
+        # 停止中に次の缶を測れるのは、止まった姿勢のまま（回らずに）次の缶が先頭側の正面にあるときだけ。
+        # 2° 以下の「向きだけ残した」旋回はファームウェアが回らないので、回ったことにしない
+        turned = b > 0 or any(m[0] == "turn" and abs(m[1]) > FW["turn_tol_deg"] for m in leg.moves)
         scan = 0.0 if (stop_scan and not turned) else T.scan * scan_mult
         appr_len = math.hypot(goal.pre[0] - goal.stop[0], goal.pre[1] - goal.stop[1])
-        d0 = stop_dist(goal.lateral) + appr_len
-        t = tb + leg.time + scan + T.align + T.approach(d0, stop_dist(goal.lateral), goal.lead)
+        ds = stop_dist(goal.lateral, goal.lead)
+        d0 = ds + appr_len
+        # 向き合わせ（M_ALIGN）は、その場で缶の側へ a だけ回ってから寄る（回る時間も入れる）
+        t = tb + leg.time + scan + T.align + T.turn(abs(align_turn(goal.pre, goal.can, goal.lead))) + \
+            T.approach(d0, ds, goal.lead)
         if best is None or t < best[0]:
             best = (t, b, Leg(leg.time + tb, moves + leg.moves, min(cmin, leg.can_clear),
                               min(wmin, leg.wall_clear), leg.end_h))
@@ -495,7 +680,7 @@ class DPPlanner:
     """缶の順番を決めたうえで、缶ごとの止まる位置を動的計画法で選ぶ"""
 
     def __init__(self, T: Timing, goal_kw=None, backoffs=(0.0, 2.0, 10.0), stop_scan=False, goal_filter=None,
-                 scan_mult=1.0, via2=False):
+                 scan_mult=1.0, via2=False, clearance=None, seam_clearance=None):
         self.T = T
         self.via2 = via2
         self.scan_mult = scan_mult
@@ -503,6 +688,8 @@ class DPPlanner:
         self.backoffs = backoffs
         self.stop_scan = stop_scan
         self.goal_filter = goal_filter
+        self.clearance = clearance              # この DP の道を判定するすき間（None なら設定のまま）
+        self.seam_clearance = seam_clearance    # 継ぎ目（prev から最初の 1 手）だけ別のすき間で判定するとき
         self._goals = {}
         self._cost = {}
 
@@ -519,7 +706,7 @@ class DPPlanner:
         return self._goals[can]
 
     def cost(self, ga: Goal | None, gb: Goal, start_pose=None):
-        key = (ga, gb) if ga is not None else ("start", gb)
+        key = (CLR_CAN, CLR_WALL, ga, gb) if ga is not None else (CLR_CAN, CLR_WALL, "start", gb)
         if key not in self._cost:
             if ga is None:
                 r = leg_to_goal(self.T, start_pose, 0, gb, (0.0,), self.stop_scan, self.scan_mult, self.via2)
@@ -548,16 +735,23 @@ class DPPlanner:
         # その場で回るだけ
         r0 = np.abs((Q[None, :, 2] - P[:, None, 2] + 180) % 360 - 180)
         best = np.where(d <= 0.3, T.turn_v(r0), best)
-        fixed = np.array([T.align + T.approach(stop_dist(gb.lateral) + math.hypot(gb.pre[0] - gb.stop[0],
-                                                                                    gb.pre[1] - gb.stop[1]),
-                                                 stop_dist(gb.lateral), gb.lead) for gb in gbs])
+        fixed = np.array([T.align + T.turn(abs(align_turn(gb.pre, gb.can, gb.lead)))
+                          + T.approach(stop_dist(gb.lateral, gb.lead) + math.hypot(gb.pre[0] - gb.stop[0],
+                                                                                  gb.pre[1] - gb.stop[1]),
+                                       stop_dist(gb.lateral, gb.lead), gb.lead) for gb in gbs])
         scan = 0.0 if self.stop_scan else T.scan * self.scan_mult
         return best + fixed[None, :] + scan
 
-    def run(self, order, t0, start_pose=START, prev: Goal | None = None, horizon=None):
-        """order の順に取る。各段で、止まる位置ごとの最も早い時刻を持つ。horizon を超えたら打ち切る。
+    def run(self, order, t0, start_pose=None, prev: Goal | None = None, horizon=None):
+        """order の順に取る（道の判定はこの DP のすき間、継ぎ目は seam_clearance）"""
+        with clearance(self.clearance):
+            return self._run(order, t0, start_pose, prev, horizon)
+
+    def _run(self, order, t0, start_pose=None, prev: Goal | None = None, horizon=None):
+        """各段で、止まる位置ごとの最も早い時刻を持つ。horizon を超えたら打ち切る。
         下限の目安の小さい順に調べ、下限が今の最良を超えたら打ち切る（分枝限定）"""
-        horizon = horizon if horizon is not None else CFG["judge"]["duration_s"]
+        horizon = horizon if horizon is not None else SET["judge"]["duration_s"]
+        start_pose = START if start_pose is None else start_pose
         T = self.T
         layers = []
         if prev is None:
@@ -569,16 +763,21 @@ class DPPlanner:
             gas = list(cur.keys())
             tas = np.array([cur[g][0] for g in gas])
             gbs = self.goals(can)
+            if not gbs:
+                break   # すき間の条件を満たす止まる位置が1つも無い缶は取れない（そこで打ち切る）
             LB = self.lower_bounds(gas, gbs, start_pose) + tas[:, None] + T.complete
             for j, gb in enumerate(gbs):
                 best = None
                 for tries, i in enumerate(np.argsort(LB[:, j])):
                     if best is not None and LB[i, j] >= best[0] - 1e-9:
                         break
-                    if best is None and tries >= CFG["planner"]["max_tries"]:
+                    if best is None and tries >= SET["planner"]["max_tries"]:
                         break
                     ga = gas[i]
-                    r = self.cost(ga, gb, start_pose)
+                    # 継ぎ目（1 周目の最後 → 往復の最初）は 1 周目側のすき間で判定する
+                    seam = self.seam_clearance if (k == 0 and prev is not None) else None
+                    with clearance(seam):
+                        r = self.cost(ga, gb, start_pose)
                     if r is None:
                         continue
                     t = tas[i] + T.complete + r[0]
@@ -615,7 +814,7 @@ def legacy_run(T: Timing, rear=None, t0=None, horizon=None):
     """robot_main.ino Rev.0.2 の状態遷移をそのまま時間に直す。
     rear: None（後ろで取らない）/ dict(half=20, read=20)（作戦5: 直前の缶以外で、真後ろ±half°・読み read cm 以内）
           new_half / new_read を足すと、まだ取っていない缶はその範囲まで後ろで取る（作戦3）"""
-    horizon = horizon if horizon is not None else CFG["judge"]["duration_s"]
+    horizon = horizon if horizon is not None else SET["judge"]["duration_s"]
     t = ((FW["start_delay_ms"] + FW["setup_delay_ms"]) / 1000.0) if t0 is None else t0
     x, y, h = START
     steps = []
@@ -685,7 +884,7 @@ def legacy_run(T: Timing, rear=None, t0=None, horizon=None):
             for j in range(NCAN):
                 if j == last or j == target:
                     continue
-                sx, sy = x - SONAR_A * fvec(h)[0], y - SONAR_A * fvec(h)[1]
+                sx, sy = x - SONAR_A_B * fvec(h)[0], y - SONAR_A_B * fvec(h)[1]
                 bj = bearing(sx, sy, *CANS[j])
                 ang = wrap180(bj - (h + 180))
                 rd = math.hypot(*(CANS[j] - (sx, sy))) - CAN_R
@@ -744,10 +943,10 @@ def legacy_run(T: Timing, rear=None, t0=None, horizon=None):
 
 # ---------------------------------------------------------------- 点数
 def score(steps, horizon=None, hold=None):
-    J = CFG["judge"]
+    J = SET["judge"]
     horizon = horizon if horizon is not None else J["duration_s"]
     hold = hold if hold is not None else J["hold_s"]
-    settle = (FW["complete_ms"] - 2200) / 1000.0
+    settle = (FW["complete_ms"] - FW["stop_ms"]) / 1000.0      # STOP_MS のあと SETTLE してから数える
     seen = set()
     last = None
     pts = n = 0
@@ -803,20 +1002,31 @@ def robustness(steps):
 
 
 # ---------------------------------------------------------------- 作戦
-LOOP = list(range(NCAN))                       # 1→2→…→12（0始まりの番号）
-
-
 def loop_order(n_loops=5):
     return LOOP * n_loops
 
 
 def shuttle_pairs():
-    """往復に使う2個の組（缶の中心の距離 34〜80cm）"""
+    """往復に使う2個の組（缶の中心の距離。範囲は config の planner.shuttle_min_cm / shuttle_max_cm）"""
+    lo, hi = SET["planner"]["shuttle_min_cm"], SET["planner"]["shuttle_max_cm"]
     out = []
     for i in range(NCAN):
         for j in range(i + 1, NCAN):
             d = float(np.hypot(*(CANS[i] - CANS[j])))
-            if 34 <= d <= 80:
+            if lo <= d <= hi:
+                out.append((i, j, d))
+    return out
+
+
+def cross_pairs():
+    """向かい合う長辺の2個（x がそろっていて、y が cross_min_cm 以上離れた組）。作戦13 用"""
+    P = SET["planner"]
+    lo, tol = P["cross_min_cm"], P["cross_tol_cm"]
+    out = []
+    for i in range(NCAN):
+        for j in range(i + 1, NCAN):
+            d = float(np.hypot(*(CANS[i] - CANS[j])))
+            if abs(CANS[i][0] - CANS[j][0]) <= tol and d >= lo:
                 out.append((i, j, d))
     return out
 
@@ -847,6 +1057,10 @@ def legacy_as_goal(step: Step):
 
 
 def best_shuttle(T, prefix_steps, prev_goal, dp_sh: DPPlanner, pairs):
+    """1周のあとの往復に使う組を選ぶ。(段の列, 組, 成り立たない理由) を返す。
+    1周が無い、どの組でも1個も取れない（すき間が足りない）ときは、落ちずに 1周だけと理由を返す。"""
+    if not prefix_steps or prev_goal is None:
+        return list(prefix_steps), None, "1周が成り立たず、往復に進めない"
     best = None
     t0 = prefix_steps[-1].t_stop + T.complete
     for a, b, d in pairs:
@@ -854,17 +1068,26 @@ def best_shuttle(T, prefix_steps, prev_goal, dp_sh: DPPlanner, pairs):
             if prev_goal.can == p:
                 continue
             sh = dp_sh.run([p, q] * 40, t0, prev=prev_goal)
+            if not sh:          # その組では1個も取れない（止まる位置が作れない）
+                continue
             st = prefix_steps + sh
             sc = score(st)
             # 同じ点なら、往復の最初の完了が早い組（1周の終わりから近い組）を選ぶ
-            key = (sc[0], -sh[0].t_stop if sh else -math.inf)
+            key = (sc[0], -sh[0].t_stop)
             if best is None or key > best[0]:
                 best = (key, st, (p, q, d))
-    return best[1], best[2]
+    if best is None:
+        return list(prefix_steps), None, "成り立つ往復の組が無い（缶とのすき間が足りない）"
+    return best[1], best[2], ""
 
 
 def run_all(T: Timing, quick=False):
     t0 = (FW["start_delay_ms"] + FW["setup_delay_ms"]) / 1000.0
+    # 1 周目と往復（2 周目以降）で別のすき間を使う作戦（06）のため、往復を計算する DP には
+    # 設定 clearance.repeat: のすき間を渡し、継ぎ目（1 周の最後 → 往復の最初）だけは
+    # 1 周目側（clearance.can_cm / wall_cm）で判定させる。
+    #   repeat: を書いていない設定では 1 周目と同じ値なので、結果は今までと同じ。
+    REP = dict(clearance=CLR_REPEAT, seam_clearance=(CLR_CAN, CLR_WALL))
     res = []
 
     # --- 班の資料の作戦（ギア 114.7:1 で計算し直し）
@@ -880,29 +1103,38 @@ def run_all(T: Timing, quick=False):
 
     # 作戦1・2・4: 1周（今のファームウェア）→ 往復
     adj = [(i, (i + 1) % NCAN, float(np.hypot(*(CANS[i] - CANS[(i + 1) % NCAN])))) for i in range(NCAN)]
-    g7 = legacy_as_goal(s7[11])
-    pre7 = s7[:12]
+    g7 = legacy_as_goal(s7[NCAN - 1]) if s7 else None
+    pre7 = s7[:NCAN]
     # 作戦1: 隣の2個を前だけで往復。止まり方は壁に直角、10cm下がって壁と平行に移る
     dp1 = DPPlanner(T, goal_kw=dict(leads=(1,), laterals=[0.0], approaches=[8.0]), backoffs=(10.0,),
-                    goal_filter=lambda g: _perpendicular(g))
-    st, pr = best_shuttle(T, pre7, g7, dp1, adj)
-    res.append(Result("1", "作戦1 一周 → 隣の2個を平行に往復（前だけ）", "往復", st, extra=dict(pair=pr)))
+                    goal_filter=lambda g: _perpendicular(g), **REP)
+    st, pr, nt = best_shuttle(T, pre7, g7, dp1, adj)
+    res.append(Result("1", "作戦1 一周 → 隣の2個を平行に往復（前だけ）", "往復", st, note=nt,
+                      extra=dict(pair=pr)))
     # 作戦2: V字。2個の間の頂点から斜め45°で寄る
     dp2 = DPPlanner(T, goal_kw=dict(leads=(1,), laterals=[0.0], approaches=[8.0]), backoffs=(10.0,),
-                    goal_filter=lambda g: _diagonal(g))
-    st, pr = best_shuttle(T, pre7, g7, dp2, adj)
-    res.append(Result("2", "作戦2 一周 → V字で往復（前だけ・斜め45°）", "往復", st, extra=dict(pair=pr)))
+                    goal_filter=lambda g: _diagonal(g), **REP)
+    st, pr, nt = best_shuttle(T, pre7, g7, dp2, adj)
+    res.append(Result("2", "作戦2 一周 → V字で往復（前だけ・斜め45°）", "往復", st, note=nt,
+                      extra=dict(pair=pr)))
     # 作戦3: 遠くの新しい缶も後ろで取る（±90°・中心60cm）→ 往復（前と後ろ、車体の軸上）
-    s3, _ = legacy_run(T, rear=dict(half=20, read=FW["rear_grab_cm"], new_half=90, new_read=60 - SONAR_A - CAN_R))
+    s3, _ = legacy_run(T, rear=dict(half=FW["scan_half_deg"], read=FW["rear_grab_cm"], new_half=90,
+                                    new_read=SET["planner"]["rear_new_reach_cm"] - SONAR_A_B - CAN_R))
     k12 = _first_all(s3)
-    dp34 = DPPlanner(T, goal_kw=dict(laterals=[0.0], approaches=[8.0]), backoffs=(0.0, 10.0))
+    dp34 = DPPlanner(T, goal_kw=dict(laterals=[0.0], approaches=[8.0]), backoffs=(0.0, 10.0), **REP)
     if k12 is not None:
-        st, pr = best_shuttle(T, s3[:k12 + 1], legacy_as_goal(s3[k12]), dp34, shuttle_pairs())
-        res.append(Result("3", "作戦3 前+後ろ（遠くの新しい缶も後ろ）→ 往復", "往復", st, extra=dict(pair=pr)))
+        st, pr, nt = best_shuttle(T, s3[:k12 + 1], legacy_as_goal(s3[k12]), dp34, shuttle_pairs())
+        res.append(Result("3", "作戦3 前+後ろ（遠くの新しい缶も後ろ）→ 往復", "往復", st, note=nt,
+                          extra=dict(pair=pr)))
     # 作戦4: 作戦5の1周 → 前と後ろで往復
     k12 = _first_all(s5)
-    st, pr = best_shuttle(T, s5[:k12 + 1], legacy_as_goal(s5[k12]), dp34, adj)
-    res.append(Result("4", "作戦4 作戦5の1周 → 隣の2個を前と後ろで往復", "往復", st, extra=dict(pair=pr)))
+    if k12 is None:
+        res.append(Result("4", "作戦4 作戦5の1周 → 隣の2個を前と後ろで往復", "往復", s5,
+                          note="1周で12個そろわず、往復に進めない"))
+    else:
+        st, pr, nt = best_shuttle(T, s5[:k12 + 1], legacy_as_goal(s5[k12]), dp34, adj)
+        res.append(Result("4", "作戦4 作戦5の1周 → 隣の2個を前と後ろで往復", "往復", st, note=nt,
+                          extra=dict(pair=pr)))
 
     # --- 新しい作戦
     # 8: 外周直結（前だけ、止まる位置を自由に、下がる距離 0/2/10 から選ぶ）
@@ -931,47 +1163,69 @@ def run_all(T: Timing, quick=False):
     s11 = dp11.run(loop_order(), t0)
     res.append(Result("11", "外周・前後自由（横ずれなし）", "外周", s11))
 
-    # 12〜15: 1周（外周・前後自由）→ 往復
-    pre9 = s9[:12]
-    g9 = pre9[-1].goal
+    # 12〜15: 1周（外周・前後自由）→ 往復（往復のすき間は上の REP）
+    pre9 = s9[:NCAN]
+    g9 = pre9[-1].goal if pre9 else None
     # 12: ポケット往復（隣の2個の間で、前後に数cm動くだけ）
-    dp12 = DPPlanner(T, goal_kw=dict(laterals=[4.5, -4.5, 0.0], approaches=[0.5]), backoffs=(0.0,))
-    st, pr = best_shuttle(T, pre9, g9, dp12, adj)
-    res.append(Result("12", "1周 → ポケット往復（隣の2個の間で前後に数cm）", "往復", st, extra=dict(pair=pr)))
-    dp12s = DPPlanner(T, goal_kw=dict(laterals=[4.5, -4.5, 0.0], approaches=[0.5]), backoffs=(0.0,), stop_scan=True)
-    st, pr = best_shuttle(T, pre9, g9, dp12s, adj)
-    res.append(Result("12s", "1周 → ポケット往復（停止中に次の缶を測る）【要確認】", "往復", st, extra=dict(pair=pr)))
-    # 13: 中央の縦の往復（4番と10番、72cm）
-    dp13 = DPPlanner(T, goal_kw=dict(laterals=[0.0], approaches=[0.5, 8.0]), backoffs=(0.0,))
-    st, pr = best_shuttle(T, pre9, g9, dp13, [(3, 9, 72.0), (2, 10, 72.0), (4, 8, 72.0)])
-    res.append(Result("13", "1周 → 向かい合う長辺の2個を縦に往復（回らない）", "往復", st, extra=dict(pair=pr)))
+    dp12 = DPPlanner(T, goal_kw=dict(laterals=[HW, -HW, 0.0], approaches=[0.5]), backoffs=(0.0,), **REP)
+    st, pr, nt = best_shuttle(T, pre9, g9, dp12, adj)
+    res.append(Result("12", "1周 → ポケット往復（隣の2個の間で前後に数cm）", "往復", st, note=nt,
+                      extra=dict(pair=pr)))
+    dp12s = DPPlanner(T, goal_kw=dict(laterals=[HW, -HW, 0.0], approaches=[0.5]), backoffs=(0.0,), stop_scan=True, **REP)
+    st, pr, nt = best_shuttle(T, pre9, g9, dp12s, adj)
+    res.append(Result("12s", "1周 → ポケット往復（停止中に次の缶を測る）【要確認】", "往復", st, note=nt,
+                      extra=dict(pair=pr)))
+    # 12a: 1周目を 10（前後交互）で取り、そのあと 12 と同じポケット往復
+    pre10 = s10[:NCAN]
+    st, pr, nt = best_shuttle(T, pre10, pre10[-1].goal if pre10 else None, dp12, adj)
+    res.append(Result("12a", "外周・前後交互の1周 → ポケット往復", "往復", st, note=nt,
+                      extra=dict(pair=pr)))
+    # 13: 中央の縦の往復（向かい合う長辺の2個）
+    dp13 = DPPlanner(T, goal_kw=dict(laterals=[0.0], approaches=[0.5, 8.0]), backoffs=(0.0,), **REP)
+    st, pr, nt = best_shuttle(T, pre9, g9, dp13, cross_pairs())
+    res.append(Result("13", "1周 → 向かい合う長辺の2個を縦に往復（回らない）", "往復", st, note=nt,
+                      extra=dict(pair=pr)))
     # 14: 斜め55cmの往復（回らない）
-    diag = [p for p in shuttle_pairs() if 50 <= p[2] <= 60]
-    st, pr = best_shuttle(T, pre9, g9, dp13, diag)
-    res.append(Result("14", "1周 → 斜め55cmの2個を往復（回らない）", "往復", st, extra=dict(pair=pr)))
+    P = SET["planner"]
+    diag = [p for p in shuttle_pairs() if P["diag_min_cm"] <= p[2] <= P["diag_max_cm"]]
+    st, pr, nt = best_shuttle(T, pre9, g9, dp13, diag)
+    res.append(Result("14", "1周 → 斜め55cmの2個を往復（回らない）", "往復", st, note=nt,
+                      extra=dict(pair=pr)))
     # 15: 1周 → どの2個でも自由に往復（最適）
-    st, pr = best_shuttle(T, pre9, g9, dp9, shuttle_pairs())
-    res.append(Result("15", "1周 → いちばん速い2個を自由な止まり方で往復", "往復", st, extra=dict(pair=pr)))
+    dp15 = DPPlanner(T, **REP)      # 1 周目（dp9）とはすき間が違うので別に持つ
+    st, pr, nt = best_shuttle(T, pre9, g9, dp15, shuttle_pairs())
+    res.append(Result("15", "1周 → いちばん速い2個を自由な止まり方で往復", "往復", st, note=nt,
+                      extra=dict(pair=pr)))
     # 16: 3個まわし（同じ2個の往復を避け、隣の3個を A→B→C→B→A…ではなく A→B→C→A… で回す）
-    best = None
-    for i in range(NCAN):
-        trip = [i, (i + 1) % NCAN, (i + 2) % NCAN]
+    if not pre9:
+        res.append(Result("16", "1周 → 隣の3個をぐるぐる（A→B→C→A…）", "往復", [],
+                          note="1周が成り立たず、3個まわしに進めない"))
+    else:
+        best = None
         t0s = pre9[-1].t_stop + T.complete
-        sh = dp9.run(trip * 30, t0s, prev=g9)
-        st = pre9 + sh
-        sc = score(st)
-        if best is None or sc[0] > best[0][0]:
-            best = (sc, st, trip)
-    res.append(Result("16", "1周 → 隣の3個をぐるぐる（A→B→C→A…）", "往復", best[1],
-                      extra=dict(pair=tuple(best[2]))))
+        for i in range(NCAN):
+            trip = [i, (i + 1) % NCAN, (i + 2) % NCAN]
+            sh = dp15.run(trip * 30, t0s, prev=g9)
+            if not sh:          # その3個では1個も取れない
+                continue
+            st = pre9 + sh
+            sc = score(st)
+            if best is None or sc[0] > best[0][0]:
+                best = (sc, st, trip)
+        if best is None:
+            res.append(Result("16", "1周 → 隣の3個をぐるぐる（A→B→C→A…）", "往復", list(pre9),
+                              note="成り立つ3個の組が無い（缶とのすき間が足りない）"))
+        else:
+            res.append(Result("16", "1周 → 隣の3個をぐるぐる（A→B→C→A…）", "往復", best[1],
+                              extra=dict(pair=tuple(best[2]))))
     return res
 
 
 def _perpendicular(g: Goal):
     """壁に直角（缶から見て内向きの法線）から寄る"""
     cx, cy = CANS[g.can]
-    nx = 0 if 15 < cx < 165 else (1 if cx < 90 else -1)
-    ny = 0 if 15 < cy < 75 else (1 if cy < 45 else -1)
+    nx = _interior(cx, FIELD_W, MARGIN)
+    ny = _interior(cy, FIELD_H, MARGIN)
     if nx and ny:      # 角は内向き45°
         n = bearing(0, 0, nx, ny)
     elif nx:
@@ -983,12 +1237,12 @@ def _perpendicular(g: Goal):
 
 def _diagonal(g: Goal):
     cx, cy = CANS[g.can]
-    ny = 1 if cy < 45 else -1
-    nx = 1 if cx < 90 else -1
+    ny = 1 if cy < FIELD_H / 2 else -1
+    nx = 1 if cx < FIELD_W / 2 else -1
     ok_ = []
     for sx in (-1, 1):
         ok_.append(bearing(0, 0, sx, ny))
-    if not (15 < cx < 165) or not (15 < cy < 75):
+    if not (MARGIN < cx < FIELD_W - MARGIN) or not (MARGIN < cy < FIELD_H - MARGIN):
         ok_ += [bearing(0, 0, nx, sy) for sy in (-1, 1)]
     return any(abs(wrap180(g.phi - a)) < 1 for a in ok_) and g.lateral == 0
 
@@ -1004,8 +1258,10 @@ def _first_all(steps):
 
 # ---------------------------------------------------------------- まとめ
 def summarize(r: Result):
+    DUR = SET["judge"]["duration_s"]
+    stop_s = FW["stop_ms"] / 1000.0
     pts, n, m, t12 = score(r.steps)
-    inside = [s for s in r.steps if s.t_stop <= CFG["judge"]["duration_s"]]
+    inside = [s for s in r.steps if s.t_stop <= DUR]
     rb = robustness(inside)
     k = _first_all(inside)
     rl = robustness(inside[: k + 1]) if k is not None else rb
@@ -1013,32 +1269,119 @@ def summarize(r: Result):
     rb["e_loop"] = rl["e_allow"]
     rb["e_rep"] = rr["e_allow"] if rr else None
     rb["clr_rep"] = (min(rr["min_can"], rr["min_wall"]) if rr else None)
-    rear = sum(1 for s in r.steps if s.lead < 0 and s.t_stop + 2.2 <= CFG["judge"]["duration_s"])
+    rear = sum(1 for s in r.steps if s.lead < 0 and s.t_stop + stop_s <= DUR)
     per = None
-    reps = [s for s in r.steps if s.t_stop <= 180]
-    if len(reps) > 13:
-        per = (reps[-1].t_stop - reps[12].t_stop) / (len(reps) - 13)
-    return dict(key=r.key, name=r.name, group=r.group, score=pts, n=n, m=m,
+    reps = [s for s in r.steps if s.t_stop <= DUR]
+    if len(reps) > NCAN + 1:
+        per = (reps[-1].t_stop - reps[NCAN].t_stop) / (len(reps) - NCAN - 1)
+    return dict(key=r.key, name=r.name, group=r.group, score=pts, n=n, m=m, note=r.note,
                 t12=t12, rep_s=per, rear=rear, **rb, extra={k: v for k, v in r.extra.items() if k != "breakdown"})
 
 
-def seq_text(steps, limit=40):
+def seq_text(steps, limit=60):
     out = []
     for s in steps[:limit]:
-        if s.t_stop > 180:
+        if s.t_stop > SET["judge"]["duration_s"]:
             break
         out.append(f"{s.can + 1}{'(後)' if s.lead < 0 else ''}")
     return " → ".join(out)
 
 
+def _photo_seen(lateral, lead):
+    """缶をいちばん近く見るフォトセンサの名前と、その左右のずれ [cm]"""
+    p = lateral if lead > 0 else -lateral          # 後ろで取るときは缶の左右が裏返る
+    sides = PHOTO_FRONT if lead > 0 else PHOTO_REAR
+    off, name = min((abs(p - s["right_cm"]), s["name"]) for s in sides)
+    return name, off
+
+
+def moves_json(start_h, moves):
+    """動きの列に、そのときの車体の向き h を付ける（ファームウェアの手順表に直すため）"""
+    h, out = start_h, []
+    for m in moves:
+        if m[0] == "turn":
+            h0 = h
+            h = h + m[1]
+            out.append(dict(kind="turn", deg=round(m[1], 2), h_from=round(h0, 1), h_to=round(h % 360, 1)))
+        else:
+            out.append(dict(kind="drive", cm=round(m[1], 2), back=bool(m[2]), h=round(h % 360, 1)))
+    return out
+
+
+def step_json(s: Step, pose0):
+    """1回の「取る」を、ファームウェアの手順表に直せる形で書く。pose0 はこの段の始まりの姿勢"""
+    d = dict(can=s.can + 1, lead=s.lead, side=("前" if s.lead > 0 else "後ろ"),
+             t_stop=round(s.t_stop, 2), move_s=round(s.leg.time, 2) if s.leg else None,
+             backoff_cm=s.backoff, start=dict(x=round(pose0[0], 2), y=round(pose0[1], 2), h=round(pose0[2], 1)),
+             moves=moves_json(pose0[2], s.leg.moves if s.leg else []))
+    g = s.goal
+    if g is not None:
+        name, off = _photo_seen(g.lateral, g.lead)
+        d.update(phi=round(g.phi, 1), lateral=g.lateral,
+                 lateral_side=("右" if g.lateral > 0 else ("左" if g.lateral < 0 else "中央")),
+                 photo=name, photo_off_cm=round(off, 2),
+                 pre=dict(x=round(g.pre[0], 2), y=round(g.pre[1], 2), h=round(g.pre[2], 1)),
+                 stop=dict(x=round(g.stop[0], 2), y=round(g.stop[1], 2), h=round(g.stop[2], 1)),
+                 approach_cm=round(math.hypot(g.pre[0] - g.stop[0], g.pre[1] - g.stop[1]), 2))
+    return d
+
+
+def steps_json(steps):
+    """段の列（止まる位置と動き）。pose0 は直前の段の止まった姿勢（最初は START）"""
+    out, pose = [], START
+    for s in steps:
+        if s.t_stop > SET["judge"]["duration_s"]:
+            break
+        out.append(step_json(s, pose))
+        if s.goal is not None:
+            pose = s.goal.stop
+    return out
+
+
+def premise_rows(T: Timing):
+    """計算に使った前提値（設定から読んだ値。出どころは 計算結果.md の「前提値の出どころ」）"""
+    ph = lambda xs: " / ".join(f"{s['name']} 前{s['forward_cm']:g} 右{s['right_cm']:g}" for s in xs)
+    return [
+        ("フィールド（白い面） w × h [cm]", f"{FIELD_W} × {FIELD_H}"),
+        ("スタート (x, y, h)", f"({START[0]:g}, {START[1]:g}, {START[2]:g})"),
+        ("缶 [cm]", " ".join(f"{i + 1}({x:g},{y:g})" for i, (x, y) in enumerate(CANS))),
+        ("缶の半径 / 円形シートの半径 [cm]", f"{CAN_R} / {CIRCLE_R}"),
+        ("車体 回転の中心から 前 / 後ろ [cm]", f"{HL_F} / {HL_R}"),
+        ("車体 幅 / タイヤ 中心どうし・長さ・幅 [cm]", f"{HW * 2:g} / {TIRE_C * 2:g} / {TIRE_HA * 2:g} / {TIRE_HL * 2:g}"),
+        ("フォトセンサ 前の2個", ph(PHOTO_FRONT)),
+        ("フォトセンサ 後ろの2個", ph(PHOTO_REAR)),
+        ("距離センサの面 前 / 後ろ [cm]", f"{SONAR_A_F} / {SONAR_A_B}"),
+        ("距離センサのビーム半角 [度]", f"{SONAR_BEAM}"),
+        ("旋回の実効トレッド [cm]", f"{BASE['physics']['track_cm']}"),
+        ("速さの表 PWM→cm/s", str(BASE["physics"]["tables"]["firmware"])),
+        ("すき間の条件 缶 / テープ [cm]", f"{CLR_CAN} / {CLR_WALL}" +
+         ("" if CLR_REPEAT == (CLR_CAN, CLR_WALL) else
+          f"（2 周目以降の往復は {CLR_REPEAT[0]:g} / {CLR_REPEAT[1]:g}）")),
+        ("測り直したあとの向き合わせ [度]", f"{SET['errors']['align_deg']}（上限。【仮】"
+                                          "横ずれ 4.6cm・缶まで 20.1cm のとき 12.9）"),
+        ("止まる位置の横ずれ [cm]", str(SET["planner"]["lateral_cm"])),
+        ("往復の組の距離 [cm]", f"{SET['planner']['shuttle_min_cm']} 〜 {SET['planner']['shuttle_max_cm']}"),
+        ("経由点 缶からの距離 / 壁とみなす幅 [cm]", f"{SET['planner']['waypoint_reach_cm']} / {MARGIN}"),
+        ("1回の旋回の時間 90° / 45° / 180° [s]", f"{T.turn(90):.2f} / {T.turn(45):.2f} / {T.turn(180):.2f}"),
+        ("止まって採点対象になるまで [s]", f"{T.complete + FW['stop_ms'] / 1000.0:.2f}"),
+    ]
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--config", default=None, help="sim/config/ の設定ファイル（既定 strategy2.yaml）")
+    ap.add_argument("--beam", type=float, default=None, help="距離センサのビームの半角 [度]（設定より優先）")
     ap.add_argument("--out", default=None)
     ap.add_argument("--base-only", action="store_true", help="基本の速さだけ計算する")
+    ap.add_argument("--compare", default=None, help="前に計算した results.json。点の差を表に足す")
     args = ap.parse_args()
+    configure(args.config, args.beam)
     today = dt.date.today().isoformat()
     out = Path(args.out) if args.out else REPO / "作戦" / "00_作戦比較" / "結果" / f"{today}_解析計算"
     out.mkdir(parents=True, exist_ok=True)
+    cfg_name = args.config or "strategy2.yaml"
+    print(f"設定 {cfg_name}: フィールド {FIELD_W}×{FIELD_H} 缶 {NCAN} 個 "
+          f"ビーム ±{SONAR_BEAM}° track {BASE['physics']['track_cm']}cm")
 
     cases = [
         ("基本（ファームウェアの速さの表）", dict(table="firmware", scale=1.0)),
@@ -1057,40 +1400,63 @@ def main():
         all_rows[label] = rows
         if label.startswith("基本"):
             detail = {r.key: dict(seq=seq_text(r.steps), breakdown=r.extra.get("breakdown"),
-                                  pairs=r.extra.get("pair"),
-                                  steps=[dict(can=s.can + 1, lead=s.lead, t=round(s.t_stop, 2),
-                                              backoff=s.backoff,
-                                              lateral=(s.goal.lateral if s.goal else 0.0),
-                                              phi=(s.goal.phi if s.goal else None),
-                                              moves=[list(m) for m in (s.leg.moves if s.leg else [])])
-                                         for s in r.steps if s.t_stop <= 180])
+                                  pairs=r.extra.get("pair"), steps=steps_json(r.steps))
                       for r in res}
         print(f"\n== {label}")
         for row in rows:
             print(f"{row['key']:>4} {row['score']:>4}点 n={row['n']:>2} m={row['m']:>2} "
-                  f"12個={row['t12'] and round(row['t12'], 1)}s 往復1回={row['rep_s'] and round(row['rep_s'], 2)}s "
+                  f"12個={_num(row['t12'], 1)}s 往復1回={_num(row['rep_s'], 2)}s "
                   f"許せるずれ 1周={row['e_loop'] * 100:.1f}% 往復={_pct(row['e_rep'])} "
                   f"缶すき間={row['min_can']:.2f} 壁={row['min_wall']:.2f} "
                   f"旋回={row['rot_total']:.0f}° 後退={row['rev_total']:.0f}cm  {row['name']}")
+            if row["note"]:
+                print(f"   ※ {row['key']}: 不可（{row['note']}）")
     T = Timing()
-    meta = dict(date=today, turn90=T.turn(90), turn45=T.turn(45), turn180=T.turn(180), drive40=T.drive(40),
+    meta = dict(config=cfg_name, beam_deg=SONAR_BEAM, date=today,
+                field=dict(w=FIELD_W, h=FIELD_H), start=START, track_cm=BASE["physics"]["track_cm"],
+                speed_table=BASE["physics"]["tables"]["firmware"], n_can=NCAN,
+                turn90=T.turn(90), turn45=T.turn(45), turn180=T.turn(180), drive40=T.drive(40),
                 drive10back=T.drive(10, True), scan=T.scan, complete=T.complete,
-                stop_dist_0=stop_dist(0.0), stop_dist_45=stop_dist(4.5))
-    (out / "results.json").write_text(json.dumps(dict(meta=meta, cases=all_rows, detail=detail),
+                stop_dist_0=stop_dist(0.0, 1), stop_dist_0_rear=stop_dist(0.0, -1),
+                stop_dist_45=stop_dist(HW, 1))
+    prev = None
+    if args.compare:                      # 前の計算の点（作戦の番号ごと）を読む
+        old = json.loads(Path(args.compare).read_text(encoding="utf-8"))
+        first = next(iter(old["cases"].values()))
+        prev = {r["key"]: r["score"] for r in first}
+    (out / "results.json").write_text(json.dumps(dict(meta=meta, premise=premise_rows(T),
+                                                      cases=all_rows, detail=detail),
                                                  ensure_ascii=False, indent=1, default=float), encoding="utf-8")
     lines = [f"# 作戦の比べ合わせ 計算結果（{today}、sim/strategy2.py）", "",
-             "列: 点 / 完了の回数 n / 種類 m / 12個そろった時刻 / 2周目以降の1回あたり / 許せる速さ・旋回のずれ（1周・往復）"
-             " / 最小のすき間（缶・テープ）/ 旋回の合計 / 後退の合計", ""]
+             f"- 設定: `sim/config/{cfg_name}`（フィールド {FIELD_W}×{FIELD_H}cm、缶 {NCAN} 個、"
+             f"距離センサのビーム ±{SONAR_BEAM}°、track {BASE['physics']['track_cm']}cm、"
+             f"速さの表 {BASE['physics']['tables']['firmware']}）",
+             "- 列: 点 / 完了の回数 n / 種類 m / 12個そろった時刻 / 2周目以降の1回あたり / "
+             "許せる速さ・旋回のずれ（1周・往復）/ 最小のすき間（缶・テープ）/ 旋回の合計 / 後退の合計", ""]
+    lines += ["## 計算に使った前提値", "", "| 名前 | 値 |", "| --- | --- |"]
+    lines += [f"| {k} | {v} |" for k, v in premise_rows(T)]
+    lines.append("")
     for label, rows in all_rows.items():
-        lines += [f"## {label}", "",
-                  "| # | 作戦 | 点 | n | m | 12個 [s] | 1回 [s] | ずれ 1周 | ずれ 往復 | 缶 [cm] | テープ [cm] | 旋回 [°] | 後退 [cm] |",
-                  "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+        head = "| # | 作戦 | 点 | n | m | 12個 [s] | 1回 [s] | ずれ 1周 | ずれ 往復 | 缶 [cm] | テープ [cm] | 旋回 [°] | 後退 [cm] |"
+        sep = "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
+        if prev is not None:
+            head = head[:-1] + "| 前の点 | 差 |"
+            sep = sep[:-1] + "| ---: | ---: |"
+        lines += [f"## {label}", "", head, sep]
         for r in rows:
             t12 = "" if r["t12"] is None else f"{r['t12']:.1f}"
             rep = "" if r["rep_s"] is None else f"{r['rep_s']:.2f}"
-            lines.append(f"| {r['key']} | {r['name']} | {r['score']} | {r['n']} | {r['m']} | {t12} | {rep} | "
-                         f"{r['e_loop'] * 100:.1f}% | {_pct(r['e_rep'])} | {r['min_can']:.2f} | {r['min_wall']:.2f} | "
-                         f"{r['rot_total']:.0f} | {r['rev_total']:.0f} |")
+            row = (f"| {r['key']} | {r['name']} | {r['score']} | {r['n']} | {r['m']} | {t12} | {rep} | "
+                   f"{r['e_loop'] * 100:.1f}% | {_pct(r['e_rep'])} | {r['min_can']:.2f} | {r['min_wall']:.2f} | "
+                   f"{r['rot_total']:.0f} | {r['rev_total']:.0f} |")
+            if prev is not None:
+                p = prev.get(r["key"])
+                row += f" {'' if p is None else p} | {'' if p is None else r['score'] - p:+d} |"
+            lines.append(row)
+        nt = [(r["key"], r["note"]) for r in rows if r["note"]]
+        if nt:                          # 成り立たない作戦は、点 0 の行に理由を付ける
+            lines += ["", "成り立たない作戦（点 0 の行）:", ""]
+            lines += [f"- {k}: 不可（{v}）" for k, v in nt]
         lines.append("")
     lines += ["## 順番（基本の速さ）", ""]
     for k, v in detail.items():
@@ -1103,6 +1469,12 @@ def main():
 def _pct(v):
     return "-" if v is None or not np.isfinite(v) else f"{v * 100:.1f}%"
 
+
+def _num(v, nd=1):
+    return "-" if v is None or not np.isfinite(v) else f"{v:.{nd}f}"
+
+
+configure()      # import したときの前提値（--config / --beam を付けたときは main() で読み直す）
 
 if __name__ == "__main__":
     main()

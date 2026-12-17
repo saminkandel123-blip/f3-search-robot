@@ -38,25 +38,30 @@ void World::init() {
   seed_ = p.get_d("seed");
   s_rng.seed((unsigned)seed_);
 
-  body_len_ = p.get_d("robot.body_len_cm");
+  // 車体の形（回転の中心から前後の端までと、タイヤの中心どうし）。【実測 12-16】
+  front_ = p.get_d("robot.front_cm");
+  rear_ = p.get_d("robot.rear_cm");
   body_wid_ = p.get_d("robot.body_width_cm");
   tire_len_ = p.get_d("robot.tire_len_cm");
   tire_wid_ = p.get_d("robot.tire_width_cm");
+  tire_ctr_ = p.get_d("robot.tire_center_cm");
   field_w_ = p.get_d("field.w");
   field_h_ = p.get_d("field.h");
   can_r_ = p.get_d("robot.can_r_cm");
   circle_r_ = p.get_d("robot.circle_r_cm");
 
-  sonar_off_ = p.get_d("sonar.offset_cm");
   beam_half_ = p.get_d("sonar.beam_half_deg");
   max_range_ = p.get_d("sonar.max_range_cm");
   min_range_ = p.get_d("sonar.min_range_cm");
   range_sd_ = p.get_d("sonar.range_noise_sd_cm");
   dir_f_ = p.get_d("sonar.dir_F");
   dir_b_ = p.get_d("sonar.dir_B");
+  // 【2026.12.16】首が正面を向くサーボ角（【実測】前 100・後ろ 82）。無い設定では 90
+  if (p.has("sonar.servo_center_F")) servo_center_f_ = p.get_d("sonar.servo_center_F");
+  if (p.has("sonar.servo_center_B")) servo_center_b_ = p.get_d("sonar.servo_center_B");
   no_echo_hold_ms_ = p.get_d("sonar.no_echo_hold_ms");
 
-  // 距離センサの並び。無いときは 01 の車体（前 F・後ろ B、サーボ付き）と同じにする。
+  // 距離センサの並び（設定 sonar.sensors。1 個ずつ位置と向きを持つ）
   sonars_.clear();
   for (int i = 0;; i++) {
     std::string base = "sonar.sensors." + std::to_string(i);
@@ -70,23 +75,6 @@ void World::init() {
     s.dir_deg = p.get_d(base + ".dir_deg");
     s.servo = p.get_s(base + ".servo");
     sonars_.push_back(s);
-  }
-  if (sonars_.empty()) {
-    SonarDef f;
-    f.name = "F";
-    f.trig = 12;
-    f.echo = 13;
-    f.forward_cm = sonar_off_;
-    f.servo = "F";
-    sonars_.push_back(f);
-    SonarDef b;
-    b.name = "B";
-    b.trig = 19;
-    b.echo = 11;
-    b.forward_cm = -sonar_off_;
-    b.dir_deg = 180.0;
-    b.servo = "B";
-    sonars_.push_back(b);
   }
 
   // 当たり判定に足す箱（距離センサの基板など）。無いときは 01 と同じ。
@@ -103,8 +91,17 @@ void World::init() {
     extra_boxes_.push_back(b);
   }
 
-  photo_long_ = p.get_d("photo.long_cm");
-  photo_lat_ = p.get_d("photo.lat_cm");
+  // フォトセンサの並び（idx 0:PF1 1:PF2 2:PB1 3:PB2）。photo_black の引数はこの添字
+  photos_.clear();
+  for (int i = 0;; i++) {
+    std::string base = "photo.sensors." + std::to_string(i);
+    if (!p.has(base + ".name")) break;
+    PhotoDef s;
+    s.name = p.get_s(base + ".name");
+    s.forward_cm = p.get_d(base + ".forward_cm");
+    s.right_cm = p.get_d(base + ".right_cm");
+    photos_.push_back(s);
+  }
 
   speed_scale_ = p.get_d("physics.speed_scale");
   ratio_l_ = p.get_d("physics.speed_ratio_L");
@@ -188,6 +185,16 @@ static double dist_point_box(double X, double Y, double h, double wx, double wy,
   return std::hypot(dl, dw);
 }
 
+// 車体の当たり判定（板と左右のタイヤ）。u は前 +、r は右 +
+//   板は回転の中心から前 front、後ろ rear まで。タイヤは中心どうし tire_ctr で、
+//   幅 tire_wid のぶんだけ内側が板の下に入る（【実測 12-16】）
+static void body_rects(double front, double rear, double wid, double tlen, double twid,
+                       double tctr, RectD rs[3]) {
+  rs[0] = RectD{-rear, front, -wid / 2, wid / 2};
+  rs[1] = RectD{-tlen / 2, tlen / 2, tctr / 2 - twid / 2, tctr / 2 + twid / 2};
+  rs[2] = RectD{-tlen / 2, tlen / 2, -(tctr / 2 + twid / 2), -(tctr / 2 - twid / 2)};
+}
+
 void World::set_pose(double x_, double y_, double h_) {
   x = x_;
   y = y_;
@@ -195,21 +202,19 @@ void World::set_pose(double x_, double y_, double h_) {
 }
 
 double World::dist_to_shape(double wx, double wy) const {
-  RectD body{-body_len_ / 2, body_len_ / 2, -body_wid_ / 2, body_wid_ / 2};
-  RectD tr{-tire_len_ / 2, tire_len_ / 2, body_wid_ / 2, body_wid_ / 2 + tire_wid_};
-  RectD tl{-tire_len_ / 2, tire_len_ / 2, -(body_wid_ / 2 + tire_wid_), -body_wid_ / 2};
-  double d = dist_point_rect(x, y, h, wx, wy, body);
-  d = std::min(d, dist_point_rect(x, y, h, wx, wy, tr));
-  d = std::min(d, dist_point_rect(x, y, h, wx, wy, tl));
+  RectD rs[3];
+  body_rects(front_, rear_, body_wid_, tire_len_, tire_wid_, tire_ctr_, rs);
+  double d = dist_point_rect(x, y, h, wx, wy, rs[0]);
+  d = std::min(d, dist_point_rect(x, y, h, wx, wy, rs[1]));
+  d = std::min(d, dist_point_rect(x, y, h, wx, wy, rs[2]));
   for (const auto& b : extra_boxes_) d = std::min(d, dist_point_box(x, y, h, wx, wy, b));
   return d;
 }
 
 double World::clearance_boundary() const {
-  RectD body{-body_len_ / 2, body_len_ / 2, -body_wid_ / 2, body_wid_ / 2};
-  RectD tr{-tire_len_ / 2, tire_len_ / 2, body_wid_ / 2, body_wid_ / 2 + tire_wid_};
-  RectD tl{-tire_len_ / 2, tire_len_ / 2, -(body_wid_ / 2 + tire_wid_), -body_wid_ / 2};
-  const RectD* rs[3] = {&body, &tr, &tl};
+  RectD rects[3];
+  body_rects(front_, rear_, body_wid_, tire_len_, tire_wid_, tire_ctr_, rects);
+  const RectD* rs[3] = {&rects[0], &rects[1], &rects[2]};
   double m = 1e9;
   for (int i = 0; i < 3; i++) {
     if (out_mode_ == "wheels" && i == 0) continue;
@@ -245,10 +250,10 @@ double World::clearance_boundary() const {
 
 // --------------------------------------------------------------- センサ
 bool World::photo_black(int idx) const {
-  static const double U[4] = {1, 1, -1, -1};
-  static const double R[4] = {-1, 1, -1, 1};
+  if (idx < 0 || (size_t)idx >= photos_.size()) return false;
+  const PhotoDef& s = photos_[(size_t)idx];
   double wx, wy;
-  to_world_xy(x, y, h, U[idx] * photo_long_, R[idx] * photo_lat_, wx, wy);
+  to_world_xy(x, y, h, s.forward_cm, s.right_cm, wx, wy);
   if (wx < 0 || wx > field_w_ || wy < 0 || wy > field_h_) return true;  // 境界の外は黒
   for (const auto& c : cans) {
     double dx = wx - c.x, dy = wy - c.y;
@@ -285,16 +290,18 @@ unsigned long World::sonar_echo_us(int echo_pin, unsigned long timeout_us) {
   double sx = x + s.forward_cm * ux + s.right_cm * rx;
   double sy = y + s.forward_cm * uy + s.right_cm * ry;
 
-  // 見える向き = 車体の向き + 取り付けの向き + サーボ角（正面からの角）
-  double servo_deg = 90.0, dirsign = 1.0;
+  // 見える向き = 車体の向き + 取り付けの向き + サーボ角（首が正面を向く角からの差　【2026.12.16】）
+  double servo_deg = 90.0, dirsign = 1.0, center_deg = 90.0;
   if (s.servo == "F") {
     servo_deg = sim_servo_angle_at(10);
     dirsign = dir_f_;
+    center_deg = servo_center_f_;
   } else if (s.servo == "B") {
     servo_deg = sim_servo_angle_at(9);
     dirsign = dir_b_;
+    center_deg = servo_center_b_;
   }
-  double dir = wrap360d(h + s.dir_deg + (servo_deg - 90.0) * dirsign);
+  double dir = wrap360d(h + s.dir_deg + (servo_deg - center_deg) * dirsign);
 
   double best = -1;
   std::normal_distribution<double> noise(0.0, range_sd_);
@@ -451,9 +458,11 @@ void World::judge_step(double dt) {
       }
       judge_score += sc;
 
+      // 先頭の端（前で取ったら前の端、後ろで取ったら後ろの端。前後で長さが違う）
+      const double lead = (fw_lead > 0) ? front_ : rear_;
       double fs = std::sin(rad(h)), fc = std::cos(rad(h));
-      double ex = x + fw_lead * body_len_ / 2 * fs;
-      double ey = y - fw_lead * body_len_ / 2 * fc;
+      double ex = x + fw_lead * lead * fs;
+      double ey = y - fw_lead * lead * fc;
       Completion cp;
       cp.t = time_s;
       cp.can = best;
@@ -507,8 +516,11 @@ void World::step(double dt) {
   sim_servo_step(dt);
 
   double tgt_l = 0, tau_l = tau_motor_, tgt_r = 0, tau_r = tau_motor_;
-  motor_target(5, 14, 15, rev_l_, ratio_l_, tgt_l, tau_l);   // 左モータ
-  motor_target(6, 16, 17, rev_r_, ratio_r_, tgt_r, tau_r);   // 右モータ
+  // 【2026.12.16】実機で D5/A0/A1 が右、D6/A2/A3 が左のタイヤを回した（check5a・5b）。ファームウェアも
+  //   この並び（M1_PWM=5 が右、M2_PWM=6 が左）なので、シミュレーターのモータとの対応も合わせる。
+  //   逆にしておくと、直進は合うが旋回だけが左右逆になる
+  motor_target(5, 14, 15, rev_r_, ratio_r_, tgt_r, tau_r);   // 右モータ（M1_PWM=5、IN1=A0、IN2=A1）
+  motor_target(6, 16, 17, rev_l_, ratio_l_, tgt_l, tau_l);   // 左モータ（M2_PWM=6、IN1=A2、IN2=A3）
 
   double dl = std::exp(-dt / (tau_l / 1000.0));
   double dr = std::exp(-dt / (tau_r / 1000.0));

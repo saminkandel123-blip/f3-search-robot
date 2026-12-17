@@ -1,0 +1,28 @@
+# 01 単純（firmware/robot_main/robot_main.ino Rev.0.7）を、2026-12-16 の実測値で走らせる設定。
+#
+# 使い方（cwd は sim/）:
+#   python run.py basic --config config/strategy_01.yaml
+#
+# 前提値は measured_20261216.yaml（default.yaml を継承）が正。ここでは作戦の名前と結果の置き場所だけを決める。
+# extends は 2 段（strategy_01 → measured_20261216 → default）で、simlib/config.py の load_config が
+#   再帰で読むので 1 段目と 2 段目の両方が効く。
+extends: measured_20261216.yaml
+
+# ファームウェアは default.yaml のまま（firmware/robot_main/robot_main.ino）。ここに書かない
+# サーボの正面角（sonar.servo_center_F/B）と配線の反転（physics.wired_reversed_L/R）は
+#   measured_20261216.yaml に【実測 12-16】で入っているので、ここには書かない
+
+output:
+  strategy: 01_単純          # 作戦/ の下のフォルダ名
+  title: 実測値の基本走行     # 結果のフォルダ名とレポートの見出し
+
+# シナリオ。runs/ のフォルダ名になるので、ほかの作業とぶつからない名前にしてある
+# （measured_beam13 / measured_beam22 は measured_20261216.yaml の名前で、ほかの作戦の作業と重なる）
+scenarios:
+  - name: m01_beam13
+    speed_table: firmware
+    rear_grab: false
+  - name: m01_beam22
+    speed_table: firmware
+    rear_grab: false
+    config: {sonar: {beam_half_deg: 22}}

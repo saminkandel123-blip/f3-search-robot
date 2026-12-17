@@ -1,0 +1,39 @@
+# 作戦04 ポケット往復のファームウェアを、2026-12-16 の実測値で走らせる設定
+#
+# 使い方（cwd は sim/）:
+#   python run.py basic --config config/strategy_04.yaml
+#
+# 前提値は config/measured_20261216.yaml（実測）をそのまま継承する。ここに書くのは
+# ファームウェアと結果の置き場所、試すシナリオだけ（値を2か所に書かない）。
+extends: measured_20261216.yaml
+
+firmware: firmware/strategy_04_pocket/strategy_04_pocket.ino
+
+output:
+  strategy: 04_ポケット往復   # 作戦/ の下のフォルダ名
+  title: 実測値のファームウェア走行
+
+scenarios:
+  - name: measured_beam13
+    speed_table: firmware
+    rear_grab: false
+  - name: measured_beam22
+    speed_table: firmware
+    rear_grab: false
+    config: {sonar: {beam_half_deg: 22}}
+  # 【計算】左右のモータの個体差。8b の横ずれ（p100 で 43cm に −1.5・+1.2cm、p150 で 68cm に −1.1・−2.7cm）を
+  #   一定の速さの差で曲がったとみなすと、差は約1.3〜1.7%（横ずれ ≈ 差 × v²t² ÷ (2×トレッド)）。
+  #   1.5% を左右それぞれに置く（+8.7・+6.4cm の2回は置き方か USB ケーブルとみて除いた。docs/ROBOT.md）
+  - name: measured_beam13_l985
+    speed_table: firmware
+    rear_grab: false
+    config: {physics: {speed_ratio_L: 0.985}}
+  - name: measured_beam13_r985
+    speed_table: firmware
+    rear_grab: false
+    config: {physics: {speed_ratio_R: 0.985}}
+  # 【仮】厳しめの確かめ: 実測から見込んだ差の2倍（3%）
+  - name: measured_beam13_lr97
+    speed_table: firmware
+    rear_grab: false
+    config: {physics: {speed_ratio_L: 0.97}}

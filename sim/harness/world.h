@@ -40,6 +40,13 @@ struct SonarDef {
   double hold_until_us = 0;      // 物なしで Echo が HIGH のままの終わり（no_echo_hold_ms）
 };
 
+// フォトセンサ 1 個の取り付け（設定 photo.sensors から読む。並びは PF1, PF2, PB1, PB2）
+struct PhotoDef {
+  std::string name;
+  double forward_cm = 0;   // 回転の中心から前へ（後ろは -）
+  double right_cm = 0;     // 回転の中心から右へ
+};
+
 // 当たり判定に足す箱（距離センサの基板など。車体に対して回して置ける）
 struct ExtraBox {
   double forward_cm = 0, right_cm = 0;  // 箱の中心
@@ -97,17 +104,21 @@ class World {
   void open_stall(double t);
   std::string state_json_states(const Stall& s) const;
 
-  // 設定
-  double body_len_ = 23, body_wid_ = 9, tire_len_ = 5.6, tire_wid_ = 2.5;
+  // 設定（車体の形は【実測 12-16】）
+  double front_ = 15.0, rear_ = 14.5, body_wid_ = 9.2;
+  double tire_len_ = 5.6, tire_wid_ = 2.25, tire_ctr_ = 9.45;
   double field_w_ = 180, field_h_ = 90;
   double can_r_ = 3.25, circle_r_ = 7.0;
-  double sonar_off_ = 9.0, beam_half_ = 20.0, max_range_ = 100, min_range_ = 2;
+  double beam_half_ = 20.0, max_range_ = 100, min_range_ = 2;
   double range_sd_ = 0, can_jitter_ = 0;
   double dir_f_ = 1, dir_b_ = 1;   // サーボ角の増える向き（缶の方向と同じなら +1）
+  // 【2026.12.16】首が正面を向くサーボ角（ファームウェアの SERVO_CENTER_F / SERVO_CENTER_B）。
+  //   既定は 90。実測は前 100・後ろ 82 なので、設定で入れる
+  double servo_center_f_ = 90, servo_center_b_ = 90;
   double no_echo_hold_ms_ = 0;
   std::vector<SonarDef> sonars_;
   std::vector<ExtraBox> extra_boxes_;
-  double photo_long_ = 10.5, photo_lat_ = 4.0;
+  std::vector<PhotoDef> photos_;
   double speed_scale_ = 1, ratio_l_ = 1, ratio_r_ = 1;
   double tau_motor_ = 40, tau_coast_ = 400, tau_brake_ = 60;
   double track_cm_ = 12;

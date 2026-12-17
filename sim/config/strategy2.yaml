@@ -23,7 +23,10 @@ firmware:                  # robot_main.ino Rev.0.2 の定数（タイミング�
   done_cm: 8.0             # 【資料】DONE_CM
   far_cm: 35.0             # 【仮】FAR_CM（これより遠い缶は RESCAN_CM で測り直す）
   rescan_cm: 25.0          # 【仮】RESCAN_CM
-  sonar_offset_cm: 9.0     # 【資料】SONAR_OFFSET_CM
+  # 回転の中心から距離センサの面まで。【実測 12-16】前と後ろで違う
+  # （ファームウェア Rev.0.6 はまだ前後共通の SONAR_OFFSET_CM 9.0）
+  sonar_offset_front_cm: 11.5   # 【実測 12-16】前
+  sonar_offset_back_cm: 10.3    # 【実測 12-16】後ろ
   servo_ms_per_deg: 2      # 【SG90仕様】SERVO_MS_PER_DEG
   servo_step_ms: 40        # 【資料】SERVO_STEP_MS
   scan_half_deg: 20        # 【資料】FRONT_SCAN_DEG / REAR_SCAN_DEG
@@ -47,7 +50,7 @@ clearance:                 # 【資料】班共有資料の道順の条件
 
 planner:                   # 自由に止まる位置を選ぶ作戦の探し方
   phi_step_deg: 15         # 缶から見た止まる位置の方向の刻み
-  lateral_cm: [0.0, 4.5, -4.5]   # 車体の中心線と缶の中心の横ずれ（4.5 = 板の半幅）
+  lateral_cm: [0.0, 4.6, -4.6]   # 車体の中心線と缶の中心の横ずれ（4.6 = 板の半幅 9.2 の半分）
   approach_cm: [0.5, 8.0]  # 測り直しの位置から止まる位置まで寄る距離
   via_grid_cm: 10          # 直進できないときに経由する点の刻み
   via_try: 12              # 経由点の候補を近い順に何個まで試すか
@@ -55,3 +58,8 @@ planner:                   # 自由に止まる位置を選ぶ作戦の探し方
 
 errors:                    # 頑健さの目安（許せる速さ・旋回のずれ）
   scan_reach_deg: 20       # 【資料】測り直しの首振り ±20° に入れば向きを直せる
+  # 測り直したあとの向き合わせ（ファームウェアの M_ALIGN）で回る角度の上限。
+  #   計画の止まる向きは缶の中心線に平行（横ずれ o だけ横）なので、缶を先頭側の軸の正面に
+  #   捉え直すと atan(o / 缶までの距離) だけ余分に回る。横ずれ 4.6cm・缶まで 20.1cm なら 12.9°。
+  #   【仮】実機の推定のずれでこれより大きく回るなら上げる（上げるほど使える止まる位置は減る）。
+  align_deg: 13

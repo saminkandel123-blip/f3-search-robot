@@ -10,7 +10,7 @@
 
 const uint8_t M1_PWM = 5, M1_IN1 = 14, M1_IN2 = 15;  // 右【2026.12.16 左右入れ替え】
 const uint8_t M2_PWM = 6, M2_IN1 = 16, M2_IN2 = 17;  // 左【2026.12.16 左右入れ替え】
-const uint8_t PF1 = 7, PF2 = 8;  // 前のフォトセンサ【2026.12.16 実測 2・4→7・8。前後が資料と逆だった】
+const uint8_t PF1 = 8, PF2 = 7;  // 前の左・右【2026.12.16 2,4→8,7】実機で前の距離センサ側は D8・D7 だった
 const bool INVERT_L = true;   // 【2026.12.16 実測 false→true】IN1=High（前進の指令）で左右とも後ろに回った（test_pulse 8a）
 const bool INVERT_R = true;   // 【2026.12.16 実測 false→true】同上
 

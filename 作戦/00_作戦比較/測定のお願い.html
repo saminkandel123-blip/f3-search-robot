@@ -216,16 +216,17 @@
 <!-- ============================================================ -->
 <h2 id="s3">3. 車体の寸法</h2>
 <p class="why">当たり判定（缶とのすき間）と止まる位置の計算にそのまま使う。<b>回転の中心＝左右のタイヤの軸の真ん中</b>を基準に測る。</p>
+<p><b>12-16 追記:</b> 実際の車体（前後の出っ張り4枚とフォトセンサ、中段の距離センサ）に合わせて、測る所を <a href="車体の寸法_測る所.html">車体の寸法_測る所.html</a> に描き直しました（iPad で書き込む用の PDF: <a href="車体の寸法_記入用_v2.pdf">車体の寸法_記入用_v2.pdf</a>）。3-1〜3-8 はこちらで測ってください。</p>
 <table>
 <tr><th>#</th><th>優先</th><th>項目</th><th>今の値</th><th>測った値</th></tr>
-<tr><td>3-1</td><td><span class="tag A">A</span></td><td>全長（いちばん前の出っぱり〜いちばん後ろの出っぱり。距離センサ・サーボ込み）</td><td>23 cm</td><td class="blank"></td></tr>
-<tr><td>3-2</td><td><span class="tag A">A</span></td><td>回転の中心から、前の端まで／後ろの端まで（同じとは限らない）</td><td>11.5 / 11.5 cm</td><td class="blank"></td></tr>
-<tr><td>3-3</td><td><span class="tag A">A</span></td><td>幅（板）／タイヤ込みの全幅</td><td>9 / 14 cm</td><td class="blank"></td></tr>
-<tr><td>3-4</td><td><span class="tag B">B</span></td><td>タイヤの直径、タイヤの幅、タイヤの前後方向の長さ（上から見た）</td><td>5.4 / 2.5 / 5.6 cm</td><td class="blank"></td></tr>
-<tr><td>3-5</td><td><span class="tag A">A</span></td><td>左右のタイヤの間隔（タイヤの接地の中心どうし）</td><td>12.0 cm（実効）</td><td class="blank"></td></tr>
-<tr><td>3-6</td><td><span class="tag A">A</span></td><td>フォトセンサ4個の位置（回転の中心から前後に何cm、左右に何cm）。図の番号 PF1/PF2/PB1/PB2 ごと</td><td>前後 ±10.5、左右 ±4.0 cm</td><td class="blank"></td></tr>
+<tr><td>3-1</td><td><span class="tag A">A</span></td><td>全長（いちばん前の出っぱり〜いちばん後ろの出っぱり。距離センサ・サーボ込み）</td><td>23 cm</td><td>29.5 cm（前 15.0 ＋ 後ろ 14.5）</td></tr>
+<tr><td>3-2</td><td><span class="tag A">A</span></td><td>回転の中心から、前の端まで／後ろの端まで（同じとは限らない）</td><td>11.5 / 11.5 cm</td><td>15.0 / 14.5 cm</td></tr>
+<tr><td>3-3</td><td><span class="tag A">A</span></td><td>幅（板）／タイヤ込みの全幅</td><td>9 / 14 cm</td><td>板 9.2 / タイヤ込み 11.7 cm</td></tr>
+<tr><td>3-4</td><td><span class="tag B">B</span></td><td>タイヤの直径、タイヤの幅、タイヤの前後方向の長さ（上から見た）</td><td>5.4 / 2.5 / 5.6 cm</td><td>幅 2.25 cm（全幅 11.7 − 中心どうし 9.45）。前後の長さは 12-16 には測り直していない（5.6 のまま）。直径は未測定</td></tr>
+<tr><td>3-5</td><td><span class="tag A">A</span></td><td>左右のタイヤの間隔（タイヤの接地の中心どうし）</td><td>12.0 cm（実効）</td><td>9.45 cm（実効値は D4 の旋回の較正で確かめる）</td></tr>
+<tr><td>3-6</td><td><span class="tag A">A</span></td><td>フォトセンサ4個の位置（回転の中心から前後に何cm、左右に何cm）。図の番号 PF1/PF2/PB1/PB2 ごと</td><td>前後 ±10.5、左右 ±4.0 cm</td><td>PF1 前 +13.3・左 3.03／PF2 前 +13.3・右 4.10／PB1 後ろ -13.3・左 4.10／PB2 後ろ -13.3・右 3.03 cm（どのピンが左右かは未確認）</td></tr>
 <tr><td>3-7</td><td><span class="tag B">B</span></td><td>フォトセンサの床からの高さ（mm）</td><td>未測定</td><td class="blank"></td></tr>
-<tr><td>3-8</td><td><span class="tag A">A</span></td><td>前・後ろの距離センサの位置（回転の中心から前後に何cm）、床からの高さ、サーボの回転軸からセンサの面まで</td><td>±9.0 cm、6〜7 cm</td><td class="blank"></td></tr>
+<tr><td>3-8</td><td><span class="tag A">A</span></td><td>前・後ろの距離センサの位置（回転の中心から前後に何cm）、床からの高さ、サーボの回転軸からセンサの面まで</td><td>±9.0 cm、6〜7 cm</td><td>前 11.5 / 後ろ 10.3 cm（トランスデューサの面）。高さとサーボの回転軸からの距離は未測定</td></tr>
 <tr><td>3-9</td><td><span class="tag C">C</span></td><td>重さ</td><td>750〜850 g（推定）</td><td class="blank"></td></tr>
 </table>
 <p>写真: 真上・真横・真正面から各1枚（定規を一緒に写す）。</p>

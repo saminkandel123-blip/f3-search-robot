@@ -30,8 +30,18 @@
 //               角度の範囲を前後別にした。前は正面±80°（20〜180）、後ろは正面±60°（22〜142）。12/16 に車体で
 //               振って、基板に当たらないことを確かめた（sketches/_diag/servo_swing_front・rear・servo_probe_front）。
 //               広い首振り（前だけが使う）を ±60° → ±80° にした（20°刻みで7方向→9方向、scD[9] にちょうど入る）
-//               左右のモータのピンを入れ替えた（右 D5/A0/A1、左 D6/A2/A3）。実機で左右が逆に回ったため（12/16 check5a・5b）
+//              左右のモータのピンを入れ替えた（右 D5/A0/A1、左 D6/A2/A3）。実機で左右が逆に回ったため（12/16 check5a・5b）
 //               INVERT_L / INVERT_R を true にした。前進の指令で左右とも後ろに回ったため（12/16 test_pulse）
+//  2026.12.16  Rev.0.7  2026-12-16 に測った値と、その日の練習用フィールドの寸法を定数に入れた（下の【Rev.0.7】の箇所）。
+//               ピン・モータの論理・サーボの値は Rev.0.6 のまま変えていない
+//   ・速さの表 SPEED_CMS を実測にした（PWM100→18.3、150→28.3、200→36.7cm/s。230 の 41.7 は外挿【計算】）
+//     実効トレッド TRACK_CM を 12.0 → 10.8 にした（p150 の 28.3cm/s と 300°/s から 2v/ω【計算】）
+//   ・距離センサの位置を前後別にした（SONAR_OFFSET_F_CM 11.5 / SONAR_OFFSET_B_CM 10.3）。
+//     缶までの距離から缶の位置を出す式と、完了時の位置の直し方で、先頭側に合わせて使い分ける
+//   ・フォトセンサの位置 PHOTO_OFFSET_CM を 10.5 → 13.3 にした（全長 23 → 29.5cm になったため）
+//   ・缶の座標・経由点・スタート位置を実測にした（白い面 170.5×80、スタート (85.3, 40)）
+//   ・完了の手前で止める距離 STOP_CM を足した（下の【Rev.0.7】の箇所）。先頭の突起が距離センサの面より
+//     3.5cm 前にあるので、円を踏むまで寄ると先頭が缶に当たって倒す。止まる直前の速さも PWM_MIN に落とした
 //
 //  もとにした資料
 //   ・班共有資料(F3班・最新版): ピン割り当て、缶と経由点の座標、作戦5の動き、
@@ -85,12 +95,12 @@ const bool ENABLE_REAR_GRAB = false;
 #define Echo_F     13
 #define Trig_B     19   // 後ろの距離センサ（A5）【12/10 D9→A5に変更】
 #define Echo_B     11
-// 【2026.12.16 実測】フォトセンサの前後が資料と逆だった。check3a（D2・D4）で後ろ、check3b（D7・D8）で前が反応した。
-//   前を D7・D8、後ろを D2・D4 にした（元は前 D2/D4、後ろ D7/D8）。組の中の左右（PF1 と PF2 のどちらが右か）は未確認
-#define PF1_pin     7   // 前のフォトセンサ（Vp0）【12/16 2→7】
-#define PF2_pin     8   // 前のフォトセンサ（Vp1）【12/16 4→8】
-#define PB1_pin     2   // 後ろのフォトセンサ（Vp2）【12/16 7→2】
-#define PB2_pin     4   // 後ろのフォトセンサ（Vp3）【12/16 8→4】
+// 【2026.12.16 前後入れ替え】MODE_SENSOR で1個ずつ黒を当てて確かめた。前の距離センサ側で D8・D7、
+//   後ろで D4・D2 が反応したので、配線はそのままでピンを入れ替えた（前左 D8、前右 D7、後左 D4、後右 D2）
+#define PF1_pin     8   // 前の左のフォトセンサ【2026.12.16 2→8】
+#define PF2_pin     7   // 前の右のフォトセンサ【2026.12.16 4→7】
+#define PB1_pin     4   // 後ろの左のフォトセンサ【2026.12.16 7→4】
+#define PB2_pin     2   // 後ろの右のフォトセンサ【2026.12.16 8→2】
 #define ALARM_pin  18   // ブザーとLED（A4, DA1, 2SK4150 のゲート）
 
 //------------------------------------------------------------------
@@ -115,36 +125,64 @@ const int TRIM_L_BACK = 100, TRIM_R_BACK = 100;
 const bool INVERT_L = true;   // 【2026.12.16 実測 false→true】IN1=High（前進の指令）で左右とも後ろに回った（test_pulse 8a）
 const bool INVERT_R = true;   // 【2026.12.16 実測 false→true】同上
 
-// 速さの表（PWM → cm/s）。【仮】ギア114.7:1。MODE_CAL_STRAIGHT で測って置き換える
+// 速さの表（PWM → cm/s）【2026.12.16 Rev.0.7 実測】8b（MODE_CAL_STRAIGHT）で1mを走らせて測った。
+//   230 の 41.7 だけは 150→200 の傾きで伸ばした【計算】。MODE_CAL_STRAIGHT で測り直したら書き換える
 const int   SPEED_PWM[] = {90, 100, 150, 200, 230};
-const float SPEED_CMS[] = {0.0, 15.0, 24.0, 32.0, 36.0};
+const float SPEED_CMS[] = {0.0, 18.3, 28.3, 36.7, 41.7};   // 【2026.12.16 実測 15.0→18.3、24.0→28.3、32.0→36.7、36.0→41.7】
 const int   N_SPEED = sizeof(SPEED_PWM) / sizeof(SPEED_PWM[0]);
-// 実効トレッド（cm）【仮】。MODE_CAL_TURN で実際に回った角度を測り、
+// 実効トレッド（cm）【2026.12.16 Rev.0.7 計算】10.8。
+//   p150 で直進 28.3cm/s・その場旋回 右回り 約300°/s → 2v/ω = 2×28.3÷(300×π/180) = 10.8。
+//   タイヤの接地の中心どうしは 9.45cm【実測】だが、旋回では外側が滑るので実効値はそれより広い。
+//   左回り（l2000）は要再測定なので、右回りの値だけで決めた。MODE_CAL_TURN で測り直したら
 //   TRACK_CM ← TRACK_CM × 360 ÷ 実際の角度 で直す
-const float TRACK_CM = 12.0;
+const float TRACK_CM = 10.8;
 
 // --- 車体と缶の形 ---
-const float SONAR_OFFSET_CM = 9.0;   // 【資料】回転中心から距離センサまで（式の a）
-const float PHOTO_OFFSET_CM = 10.5;  // 【仮】回転中心からフォトセンサまで（全長23cmから推定）
+// 【2026.12.16 Rev.0.7】距離センサの位置を前後別にした（Rev.0.6 までは前後共通の 9.0）。
+//   実測は前 11.5・後ろ 10.3（トランスデューサの面まで）。式の a は先頭側の値を使う（sonarOffset）
+const float SONAR_OFFSET_F_CM = 11.5;  // 【2026.12.16 実測 9.0→11.5】回転中心から前の距離センサの面まで
+const float SONAR_OFFSET_B_CM = 10.3;  // 【2026.12.16 実測 9.0→10.3】回転中心から後ろの距離センサの面まで
+const float PHOTO_OFFSET_CM = 13.3;  // 【2026.12.16 実測 10.5→13.3】回転中心からフォトセンサの窓の中心まで（全長29.5cm）
 const float CAN_R_CM        = 3.25;  // 【資料】缶の直径6.5cm
 const float CIRCLE_R_CM     = 7.0;   // 【資料】円形シートの半径
 
+// 先頭側（+1: 前、-1: 後ろ）の距離センサの位置（回転中心から先頭方向へ）
+float sonarOffset(int side) { return (side > 0) ? SONAR_OFFSET_F_CM : SONAR_OFFSET_B_CM; }
+
 // --- 判定のしきい値 ---
 const float DONE_CM        = 8.0;   // 【資料】完了の距離（約8cm、要実測）
+// 【2026.12.16 Rev.0.7】缶の手前で止まる距離（距離センサの読み）。実測の車体は先頭の突起が距離センサの面より
+//   3.5cm 前にあるので、フォトセンサ（先頭から1.7cm 後ろ）が円の外側（缶の中心から7cm）を踏んだ時点で止まると、
+//   先頭は缶の中心から5.3cm まで来る。そこでブレーキが効くまでに 1cm ほど進むと缶に当たって倒してしまう
+//   （シミュレーションで衝突）。先頭が円の内側に入る 7.0cm で止めれば、先頭は缶の中心から 6.3cm、
+//   止まりきるまで進んでも 5.3cm で、缶の面（3.25cm）には届かない。円の判定と合わせて使う
+const float STOP_CM        = 7.0;   // 【仮】先頭が円の内側に入る距離（実機で止まる位置を測って直す）
 const float GUARD_CM       = 3.0;   // 【仮】円が見えなくてもこれより近ければ止まる（缶に当てない保険）
 const float CLOSE_CM       = 10.0;  // 【仮】これより近いと超音波が不安定になるので惰性で寄る
 const float SLOW_ZONE_CM   = 20.0;  // 【資料】残り20cm以下は寄りの速さ
+// 【2026.12.16 Rev.0.7】実測の寸法でも、いちばん遠いのはスタートから1番の缶（169.0−85.3＝83.7cm の中心どうし、
+//   センサの面から缶の面まで 83.7−11.5−3.25＝69.0cm）なので、80 のままで足りる（変えない）
 const float FRONT_MAX_CM   = 80.0;  // 【資料は25〜70cm】スタートから1番の缶が約70cmなので80にした
 const float REAR_GRAB_CM   = 20.0;  // 【資料】後ろの距離センサの読みで約20cm以内なら後ろで取る
 const float JUMP_CM        = 15.0;  // 【仮】接近中に前回より急に遠くなったら見失ったとみなす
 const float MATCH_CM       = 12.0;  // 【仮】測った缶の位置と地図の缶の位置のずれの許容
+// 【2026.12.16 Rev.0.7】缶が枠の内側の縁から1.5〜3cm しか離れていないので、13cm の輪は枠にかかる。
+//   それでもこの値でよい: この判定を使うのは接近中で、距離が SLOW_ZONE_CM(20) 以下のときは手前で
+//   「円かもしれない」として先に境界を無視する。そのときフォトセンサは缶の中心から約21cm 離れているので、
+//   13cm の輪の外にいる。つまり「枠を円と見誤る」のは 20cm より遠いときだけで、そのときは輪の外
 const float CIRCLE_IGNORE_CM = CIRCLE_R_CM + 6.0;  // 【仮】フォトセンサが缶の中心からこれ以内なら黒は円とみなす
+// 【2026.12.16 Rev.0.7】缶が枠から1.5〜3cmなので、この確認（黒のすぐ先に物があるか）は
+//   主に「缶のすぐ横の枠」で働く。缶に当たる手前で止まる 8cm より大きいので、15 のままでよい
 const float BOUNDARY_SONAR_CM = 15.0; // 【Rev.0.2】【仮】黒を踏んだとき先頭側でこれより近くに物があれば円とみなす
 const float FAR_CM         = 35.0;  // 【Rev.0.2】【仮】これより遠い缶は、いったん RESCAN_CM まで寄ってから測り直す
 const float RESCAN_CM      = 25.0;  // 【Rev.0.2】【仮】
 const float SCAN_SAME_CM   = 1.5;   // 【Rev.0.2】【仮】首振りでいちばん近い距離からこの差以内なら同じ缶とみなす
 const float WIDE_NEAR_CM   = 20.0;  // 【Rev.0.2】【仮】広い首振りで、地図と合わなくてもこれより近ければ缶とみなす
 const float CORR_MAX_CM    = 20.0;  // 【Rev.0.2】【仮】完了時に、測った缶の位置から地図の缶を選び直す範囲
+// 【2026.12.16 Rev.0.7】全長が 23 → 29.5cm になったことの確認。完了の位置は前で取るとき回転中心から
+//   11.5＋8＋3.25＝22.75cm（缶の中心まで）、後ろで取るとき 10.3＋8＋3.25＝21.55cm。10cm 下がっても
+//   32.75cm 以下で、経由点（枠から20.6cm以上）へ戻る動きに収まる。8cm 戻っても先頭のフォトセンサは
+//   13.3＋8＝21.3cm 枠から離れる（車体の角の半径 16.1cm より広い）ので、そのまま使う
 const float BACKOFF_CM     = 10.0;  // 【資料】完了後に下がる距離
 const float ESCAPE_CM      = 8.0;   // 【仮】境界を踏んだときに戻る距離
 const float MAX_SONAR_CM   = 100.0; // 【手引き】100cmで打ち切り
@@ -203,19 +241,27 @@ const int PHOTO_BLACK = HIGH;   // 【sketch2のコメント】缶エリア(黒)
 // --- 試験モードの値 ---
 // 【Rev.0.2】スタート位置。【要確認】実施要項 p.4 ではスタート地点は競技開始前に指定される。
 //   指定されたらここを書き換える（缶の座標・経由点も同じ座標系）
-const float START_X = 90, START_Y = 45, START_H = 90;
+// 【2026.12.16 Rev.0.7 実測】白い面（170.5×80）の中央 (85.3, 40)。向きは 90°（右）
+const float START_X = 85.3, START_Y = 40, START_H = 90;
 
 const float CAL_DIST_CM = 100.0;  // 【資料】1mまっすぐ走らせる
 const int   CAL_PWM     = 200;
 
 //------------------------------------------------------------------
-//  地図（班共有資料「缶の番号と座標」。缶はテープから約9cmと仮定）
+//  地図【2026.12.16 Rev.0.7 実測】docs/FIELD.md「実測から求めた缶の座標」
+//  白い面（黒い枠の内側）は 170.5×80cm。原点はその左上の角。
+//  缶は枠の内側の縁から 1.5cm（長辺の途中・短辺の中央）または 3cm（角）。
+//  経由点は「缶から来る側の内側へ斜め45°・27cm」（1番だけ缶の真左27cm）。
+//   斜めの成分は 27÷√2＝19.1cm。来る側＝外周を回る向きの手前側で、成分はこうなる
+//     x: 2番と9〜12番が −19.1、3〜8番が +19.1（1番は −27）
+//     y: 2〜6番が −19.1、7〜12番が +19.1（1番は 0）
+//   角の缶（2・6・8・12番）は、内側への斜め45°そのものと同じ値になる
 //  配列の添字 0〜11 が缶の番号 1〜12
 //------------------------------------------------------------------
-const float CAN_X[12] = {172, 170, 130,  90,  50,  10,   8,  10,  50,  90, 130, 170};
-const float CAN_Y[12] = { 45,  81,  81,  81,  81,  81,  45,   9,   9,   9,   9,   9};
-const float WP_X[12]  = {145, 150.9, 149.1, 109.1, 69.1, 29.1, 27.1, 29.1, 30.9, 70.9, 110.9, 150.9};
-const float WP_Y[12]  = { 45,  61.9,  61.9,  61.9, 61.9, 61.9, 64.1, 28.1, 28.1, 28.1,  28.1,  28.1};
+const float CAN_X[12] = {169.0, 167.5, 126.4,  85.3,  44.1,   3.0,   1.5,   3.0,  44.1,  85.3, 126.4, 167.5};
+const float CAN_Y[12] = { 40.0,  77.0,  78.5,  78.5,  78.5,  77.0,  40.0,   3.0,   1.5,   1.5,   1.5,   3.0};
+const float WP_X[12]  = {142.0, 148.4, 145.5, 104.4,  63.2,  22.1,  20.6,  22.1,  25.0,  66.2, 107.3, 148.4};
+const float WP_Y[12]  = { 40.0,  57.9,  59.4,  59.4,  59.4,  57.9,  59.1,  22.1,  20.6,  20.6,  20.6,  22.1};
 
 //==================================================================
 //  変数
@@ -223,7 +269,7 @@ const float WP_Y[12]  = { 45,  61.9,  61.9,  61.9, 61.9, 61.9, 64.1, 28.1, 28.1,
 Servo servoF, servoB;
 
 // 推定した位置と向き（車輪の指令から積算する）
-float px = 90, py = 45, ph = 90;
+float px = 85.3, py = 40, ph = 90;   // 【Rev.0.7】START_X/Y/H と同じ
 float odoDist = 0;      // 進んだ距離の合計 cm
 float odoTurn = 0;      // 回った角度の合計 deg（時計回りが正）
 unsigned long lastOdoMs = 0;
@@ -567,8 +613,8 @@ void updateScanner(unsigned long now) {
 
 // 測った角度と距離から、缶の中心の位置（地図上）を出す
 void canPosFromScan(int side, float thetaDeg, float d, float &cx, float &cy) {
-  float sx = px + side * SONAR_OFFSET_CM * sin(ph * DEG_TO_RAD);
-  float sy = py - side * SONAR_OFFSET_CM * cos(ph * DEG_TO_RAD);
+  float sx = px + side * sonarOffset(side) * sin(ph * DEG_TO_RAD);   // 【Rev.0.7】前後別
+  float sy = py - side * sonarOffset(side) * cos(ph * DEG_TO_RAD);
   float b = (ph + (side > 0 ? 0 : 180) + thetaDeg) * DEG_TO_RAD;
   float r = d + CAN_R_CM;
   cx = sx + r * sin(b);
@@ -587,9 +633,9 @@ int matchCan(float cx, float cy) {
 }
 // 缶へ向くために回る角度。班共有資料の式 φ = atan2(d·sinθ, a + d·cosθ)。
 // d は缶の表面までの距離なので、缶の半径を足して中心までにした
-float alignAngle(float thetaDeg, float d) {
+float alignAngle(int side, float thetaDeg, float d) {   // 【Rev.0.7】side を足して前後別の a にした
   float r = d + CAN_R_CM, t = thetaDeg * DEG_TO_RAD;
-  return atan2(r * sin(t), SONAR_OFFSET_CM + r * cos(t)) * RAD_TO_DEG;
+  return atan2(r * sin(t), sonarOffset(side) + r * cos(t)) * RAD_TO_DEG;
 }
 
 //==================================================================
@@ -781,7 +827,7 @@ void updateMission(unsigned long now) {
 
     case M_ALIGN:                    // 測った方向へ向きを合わせる
       if (entry) {
-        motionTurnTo(ph + alignAngle(bestTheta, bestD), now);
+        motionTurnTo(ph + alignAngle(leadSide, bestTheta, bestD), now);   // 【Rev.0.7】side を渡す
       } else if (motionDone()) {
         setState(M_APPROACH, now);
       }
@@ -804,6 +850,10 @@ void updateMission(unsigned long now) {
       // 完了: 先頭側のフォトセンサが円 かつ 距離が DONE_CM 以内（班共有資料）
       if (circle && (apClose || (apLastD > 0 && apLastD <= DONE_CM))) {
         stopMotors(now); apByCircle = true; enterComplete(now, F("circle")); break;
+      }
+      // 【Rev.0.7】円を踏むまで待たず、先頭が円の内側に入ったら止まる（缶に当てないため。理由は STOP_CM の説明）
+      if (apLastD > 0 && apLastD <= STOP_CM) {
+        stopMotors(now); apByCircle = false; enterComplete(now, F("near")); break;
       }
       if (now - apLastPing < SONAR_APPROACH_MS || now - lastPingMs < SONAR_GAP_MS) break;
       apLastPing = now;
@@ -834,6 +884,9 @@ void updateMission(unsigned long now) {
       if (d <= CLOSE_CM && !apClose) { apClose = true; apCloseSince = now; }
       int far = (leadSide > 0) ? PWM_CRUISE : PWM_BACK;
       int p = (d - DONE_CM > SLOW_ZONE_CM) ? far : PWM_SLOW;
+      // 【Rev.0.7】止まる直前はさらに遅くする。ブレーキが効くまでに進む距離を短くして、
+      //   缶に当たらないようにする（PWM_SLOW 130 で 21cm/s、PWM_MIN 100 で 18cm/s）
+      if (d <= CLOSE_CM) p = min(p, (int)PWM_MIN);
       setMotors(leadSide * p, leadSide * p);
       break;
     }
@@ -847,8 +900,8 @@ void updateMission(unsigned long now) {
         //   2) 向きは、推定の向きと「地図の缶への方向」の中間にする（首振りの刻みの誤差を丸ごと入れない）
         //   3) 円で止まったときは、フォトセンサが円の縁にある位置関係から距離を出す
         float hs = wrap360(ph + (leadSide > 0 ? 0 : 180));                // 先頭側が向いている向き
-        float r = apByCircle ? PHOTO_OFFSET_CM + CIRCLE_R_CM - 1.0
-                             : SONAR_OFFSET_CM + ((apLastD > 0) ? apLastD : DONE_CM) + CAN_R_CM;
+          float r = apByCircle ? PHOTO_OFFSET_CM + CIRCLE_R_CM - 1.0
+                             : sonarOffset(leadSide) + ((apLastD > 0) ? apLastD : DONE_CM) + CAN_R_CM;   // 【Rev.0.7】前後別
         float mx = px + r * sin(hs * DEG_TO_RAD), my = py - r * cos(hs * DEG_TO_RAD);
         int ci = -1;
         float cbest = CORR_MAX_CM * CORR_MAX_CM;
