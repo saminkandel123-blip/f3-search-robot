@@ -1,0 +1,79 @@
+# 作戦04 ポケット往復の「缶基準」版（2026.12.17）を、地図とずれた条件で確かめる設定
+#
+# 使い方（cwd は sim/）:
+#   python run.py basic --config config/strategy_04_canrel.yaml
+#
+# 前提値は strategy_04.yaml → measured_20261216.yaml（実測）をそのまま継承し、ここでは
+# 缶のずれ・フィールドのずれのシナリオだけを書く。シナリオ名は他の作業者の runs/ と
+# ぶつからないように s04cr_ で始める。乱数のシードは各シナリオに書く。
+extends: strategy_04.yaml
+
+# 【2026.12.17 缶基準】缶基準は新しいスケッチ（地図基準の strategy_04_pocket はそのまま残す）
+firmware: firmware/strategy_04_canrel/strategy_04_canrel.ino
+
+output:
+  strategy: 04_ポケット往復
+  title: 缶基準
+
+scenarios:
+  # (a) 地図どおり（can_jitter 0）
+  - {name: s04cr_a, speed_table: firmware, rear_grab: false, config: {seed: 1}}
+  - {name: s04cr_a_b22, speed_table: firmware, rear_grab: false, config: {seed: 1, sonar: {beam_half_deg: 22}}}
+  # (b) 缶の位置のずれ（physics.can_jitter_cm、正規分布の標準偏差）。シード 1〜5
+  - {name: s04cr_j2_s1, speed_table: firmware, rear_grab: false, config: {seed: 1, physics: {can_jitter_cm: 2}}}
+  - {name: s04cr_j2_s2, speed_table: firmware, rear_grab: false, config: {seed: 2, physics: {can_jitter_cm: 2}}}
+  - {name: s04cr_j2_s3, speed_table: firmware, rear_grab: false, config: {seed: 3, physics: {can_jitter_cm: 2}}}
+  - {name: s04cr_j2_s4, speed_table: firmware, rear_grab: false, config: {seed: 4, physics: {can_jitter_cm: 2}}}
+  - {name: s04cr_j2_s5, speed_table: firmware, rear_grab: false, config: {seed: 5, physics: {can_jitter_cm: 2}}}
+  - {name: s04cr_j4_s1, speed_table: firmware, rear_grab: false, config: {seed: 1, physics: {can_jitter_cm: 4}}}
+  - {name: s04cr_j4_s2, speed_table: firmware, rear_grab: false, config: {seed: 2, physics: {can_jitter_cm: 4}}}
+  - {name: s04cr_j4_s3, speed_table: firmware, rear_grab: false, config: {seed: 3, physics: {can_jitter_cm: 4}}}
+  - {name: s04cr_j4_s4, speed_table: firmware, rear_grab: false, config: {seed: 4, physics: {can_jitter_cm: 4}}}
+  - {name: s04cr_j4_s5, speed_table: firmware, rear_grab: false, config: {seed: 5, physics: {can_jitter_cm: 4}}}
+  # (c) フィールド全体が地図とずれている
+  #   c_shift: 実物のスタートが地図より (−3, −3) にある = ロボットから見て缶もテープも全部 (+3, +3) ずれている
+  #            （ファームウェアの START_X/Y は 85.3, 40 のまま）
+  - {name: s04cr_c_shift, speed_table: firmware, rear_grab: false, config: {seed: 1, start: {x: 82.3, y: 37.0}}}
+  #   c_sp39: 缶の横の間隔が 41 → 39cm（x を中央 85.3 から 39/41 倍に縮めた【計算】。y はそのまま）
+  - name: s04cr_c_sp39
+    speed_table: firmware
+    rear_grab: false
+    config:
+      seed: 1
+      cans:
+        x: [164.9, 163.5, 124.4, 85.3, 46.1, 7.0, 5.6, 7.0, 46.1, 85.3, 124.4, 163.5]
+        y: [40.0, 77.0, 78.5, 78.5, 78.5, 77.0, 40.0, 3.0, 1.5, 1.5, 1.5, 3.0]
+  # (d) 11番・12番だけ y をずらす（ポケット往復の線がずれる。地図基準の 04 の一番弱い所）
+  #   地図では 11番 y=1.5、12番 y=3.0。テープ側（−）は缶がテープにかかるので −1.5 まで
+  - name: s04cr_d_p25
+    speed_table: firmware
+    rear_grab: false
+    config:
+      seed: 1
+      cans:
+        x: [169.0, 167.5, 126.4, 85.3, 44.1, 3.0, 1.5, 3.0, 44.1, 85.3, 126.4, 167.5]
+        y: [40.0, 77.0, 78.5, 78.5, 78.5, 77.0, 40.0, 3.0, 1.5, 1.5, 4.0, 5.5]
+  - name: s04cr_d_11p3
+    speed_table: firmware
+    rear_grab: false
+    config:
+      seed: 1
+      cans:
+        x: [169.0, 167.5, 126.4, 85.3, 44.1, 3.0, 1.5, 3.0, 44.1, 85.3, 126.4, 167.5]
+        y: [40.0, 77.0, 78.5, 78.5, 78.5, 77.0, 40.0, 3.0, 1.5, 1.5, 4.5, 3.0]
+  - name: s04cr_d_12p3
+    speed_table: firmware
+    rear_grab: false
+    config:
+      seed: 1
+      cans:
+        x: [169.0, 167.5, 126.4, 85.3, 44.1, 3.0, 1.5, 3.0, 44.1, 85.3, 126.4, 167.5]
+        y: [40.0, 77.0, 78.5, 78.5, 78.5, 77.0, 40.0, 3.0, 1.5, 1.5, 1.5, 6.0]
+  - name: s04cr_d_m15
+    speed_table: firmware
+    rear_grab: false
+    config:
+      seed: 1
+      cans:
+        x: [169.0, 167.5, 126.4, 85.3, 44.1, 3.0, 1.5, 3.0, 44.1, 85.3, 126.4, 167.5]
+        y: [40.0, 77.0, 78.5, 78.5, 78.5, 77.0, 40.0, 3.0, 1.5, 1.5, 0.0, 1.5]
