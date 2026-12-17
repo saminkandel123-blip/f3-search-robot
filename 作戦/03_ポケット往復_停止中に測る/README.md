@@ -124,3 +124,19 @@ python plan_to_fw.py --strategy 12s --results "..\作戦\00_作戦比較\結果\
   から、使うかどうかを決める。
 - 往復の組が 2 手順（2 つの缶）なので、1 回の往復が短く、`PLAN_LOOP_FROM` の継ぎ目で
   同じ缶が続かないことは `plan_to_fw.py` が確かめている（継ぎ目のずれ 0.00cm・0.0°）。
+
+## 缶基準版（strategy_03_canrel）（2026-12-17 追加）
+
+缶基準エンジン v3（`firmware/strategy_06_canrel` と同じ .ino）で作戦03 を走らせる版。地図基準版
+（`firmware/strategy_03_pocket_premeasure`）はそのまま残してある。
+
+- スケッチ: `firmware/strategy_03_canrel/`（`config.h` だけこの作戦用。`plan.h` は地図基準版と同じ計画）
+- 走らせ方: `cd sim; python run.py basic --config config/strategy_03_canrel.yaml`（地図基準で同じ条件:
+  `config/strategy_03_canrel_map.yaml`、エンジンの `WALL_GUARD_CM` 1.5 の参考: `config/strategy_03_canrel_wg.yaml`）
+- config.h で変えたのは `CANREL_FIX_MAX_CM` 0（完了時の測りで推定位置を直さない）だけ。v3 の既定 3.0 では 40 本すべて場外だった。
+- 結論: 作戦03 では地図基準版より良くならなかった（場外 15 → 16 本、(a) 170 → 166、(b) 2cm の平均 141.8 → 131.8）。
+  往復する缶 12 番がテープから 3cm の所にあり、缶のずれに合わせて寄るほどテープに近づくため【見立て】。
+  エンジンの `WALL_GUARD_CM` を 1.5 にすると (b) の場外は 0 本になる（エンジンへの要望）。
+- 詳しくは [結果/2026-12-17_缶基準/レポート.md](結果/2026-12-17_缶基準/レポート.md)。
+- 2026-12-17 エンジン v4 で走らせ直し、config.h に `WALL_GUARD_CM_V 1.5f` を足した（場外 16 → 13 本、(b) の場外 0 本。
+  (b) 4cm の平均・d_m3・c_shift は下がる）。数字はレポートの「追記: v4 で走らせ直し」。
