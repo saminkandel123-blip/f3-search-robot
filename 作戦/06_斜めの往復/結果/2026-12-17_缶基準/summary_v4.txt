@@ -1,0 +1,164 @@
+### 全条件
+| 条件 | 地図基準 | v3 調整後 | v4 |
+|---|---|---|---|
+| a_b13 | 128/36/0/time_up/0/0+0/4/0/5.0 | 138/33/0/time_up/0/0+0/5/0/5.5 | 136/32/0/time_up/0/0+1/5/0/5.6 |
+| a_b22 | 134/35/0/time_up/1/0+0/5/0/5.1 | 148/34/0/time_up/0/0+0/2/0/5.3 | 140/34/0/time_up/0/0+0/5/0/5.3 |
+| j2_s1 | 118/35/0/time_up/2/0+0/4/0/5.1 | 20/2/0/out_of_bounds/0/0+1/7/0/13.3 | 100/31/0/time_up/0/0+2/9/0/5.8 |
+| j2_s2 | 30/3/0/out_of_bounds/1/0+0/4/0/7.3 | 20/2/0/out_of_bounds/1/0+2/7/0/12.9 | 32/15/0/time_up/1/2+14/20/0/12.0 |
+| j2_s3 | 20/2/0/out_of_bounds/0/0+0/4/0/10.7 | 50/5/0/out_of_bounds/1/0+0/3/0/7.8 | 50/5/0/out_of_bounds/1/0+0/3/0/7.8 |
+| j2_s4 | 136/36/0/time_up/1/0+0/5/0/5.0 | 110/31/0/time_up/0/0+2/6/0/5.8 | 20/2/0/out_of_bounds/0/0+4/10/0/20.4 |
+| j2_s5 | 20/2/0/out_of_bounds/1/0+0/0/0/10.2 | 52/17/0/time_up/1/0+14/21/0/10.6 | 114/33/0/time_up/0/1+1/8/0/5.5 |
+| j2_s6 | 20/2/0/out_of_bounds/1/0+0/5/0/11.4 | 10/1/0/time_up/1/0+2/488/1/180.0 | 98/29/0/time_up/1/0+3/9/1/6.2 |
+| j2_s7 | 48/19/0/time_up/1/0+0/6/0/9.5 | 132/34/0/time_up/0/0+1/4/0/5.3 | 132/34/0/time_up/0/0+0/4/0/5.3 |
+| j2_s8 | 136/36/0/time_up/0/0+1/3/0/5.0 | 112/32/0/time_up/0/0+2/9/0/5.6 | 100/30/0/time_up/0/1+3/8/0/6.0 |
+| j2_s9 | 10/1/0/out_of_bounds/2/0+0/3/0/26.8 | 60/16/0/time_up/3/0+0/7/1/11.2 | 62/17/0/time_up/2/0+0/7/0/10.6 |
+| j2_s10 | 40/4/0/out_of_bounds/0/0+1/3/0/10.4 | 142/35/0/time_up/0/0+0/5/0/5.1 | 132/30/0/time_up/1/0+2/4/0/6.0 |
+| j4_s1 | 20/2/0/out_of_bounds/4/0+0/4/2/21.1 | 10/1/0/time_up/3/5+2/473/1/180.0 | 20/2/0/out_of_bounds/3/0+0/4/1/31.9 |
+| j4_s2 | 10/1/0/out_of_bounds/2/0+0/4/0/22.8 | 20/2/0/out_of_bounds/2/0+5/7/0/24.7 | 20/2/0/out_of_bounds/3/0+4/7/0/20.3 |
+| j4_s3 | 20/2/0/out_of_bounds/0/0+0/5/0/12.6 | 40/4/0/out_of_bounds/2/0+0/2/1/14.3 | 40/4/0/out_of_bounds/0/2+0/3/0/8.8 |
+| j4_s4 | 40/4/0/out_of_bounds/2/1+2/7/0/10.3 | 80/28/0/time_up/1/0+3/10/1/6.4 | 100/30/0/time_up/1/3+2/8/0/6.0 |
+| j4_s5 | 40/4/0/out_of_bounds/3/0+1/4/0/12.0 | 42/16/0/time_up/4/0+4/20/1/11.2 | 110/27/0/time_up/2/1+2/6/0/6.7 |
+| j4_s6 | 52/6/0/out_of_bounds/1/0+4/7/0/8.3 | 10/1/0/out_of_bounds/1/0+3/8/0/24.7 | 22/19/0/out_of_bounds/0/0+19/26/0/8.6 |
+| j4_s7 | 62/22/0/out_of_bounds/3/16+1/21/0/6.2 | 60/14/0/time_up/3/6+1/15/0/12.9 | 62/15/0/time_up/4/7+0/14/1/12.0 |
+| j4_s8 | 20/2/0/out_of_bounds/1/0+0/4/0/11.0 | 30/3/0/out_of_bounds/0/0+4/5/0/14.2 | 30/3/0/out_of_bounds/0/0+4/5/0/14.2 |
+| j4_s9 | 20/2/0/out_of_bounds/4/0+0/4/0/20.7 | 30/12/0/time_up/5/2+1/11/1/15.0 | 10/1/0/out_of_bounds/2/0+1/2/1/41.2 |
+| j4_s10 | 50/19/15/time_up/3/18+0/24/0/9.5 | 10/1/0/out_of_bounds/0/0+3/8/0/26.5 | 30/3/0/out_of_bounds/1/0+3/12/0/21.9 |
+| c_shift | 120/36/0/time_up/0/0+0/6/0/5.0 | 110/31/0/time_up/0/0+2/8/0/5.8 | 0/0/0/out_of_bounds/1/0+3/7/1/None |
+| c_sp39 | 122/37/0/time_up/1/0+1/6/0/4.9 | 90/14/0/time_up/1/1+0/11/0/12.9 | 116/34/0/time_up/0/1+0/6/0/5.3 |
+| e_sc095 | 20/2/0/out_of_bounds/0/0+2/5/0/10.8 | 10/1/1/out_of_bounds/0/1+5/6/0/28.7 | 10/1/1/out_of_bounds/0/1+5/6/0/29.1 |
+| e_sc105 | 10/1/0/out_of_bounds/1/0+0/0/0/9.3 | 10/1/0/out_of_bounds/1/0+0/0/0/9.6 | 10/1/0/out_of_bounds/1/0+0/0/0/9.6 |
+| e_lr_p | 0/0/0/out_of_bounds/0/0+0/0/0/None | 10/1/0/out_of_bounds/0/0+0/0/0/11.5 | 10/1/0/out_of_bounds/0/0+0/0/0/11.4 |
+| e_lr_m | 20/2/0/out_of_bounds/0/0+0/0/0/7.6 | 0/0/0/out_of_bounds/1/0+3/3/0/None | 0/0/0/out_of_bounds/1/0+3/3/0/None |
+| e_tr103 | 20/2/0/out_of_bounds/0/0+0/0/0/6.8 | 20/2/0/out_of_bounds/0/0+0/0/0/8.5 | 20/2/0/out_of_bounds/0/0+0/0/0/8.4 |
+| e_tr113 | 20/2/0/out_of_bounds/0/0+3/5/0/11.1 | 20/2/0/out_of_bounds/1/0+3/5/0/13.1 | 20/2/0/out_of_bounds/1/0+3/5/0/13.0 |
+| e_sc098 | 20/2/0/out_of_bounds/0/0+2/5/0/10.7 | 20/2/0/out_of_bounds/0/0+1/7/0/13.6 | 20/2/0/out_of_bounds/0/0+1/5/0/14.0 |
+| e_sc102 | 20/2/0/out_of_bounds/1/0+0/1/0/7.8 | 20/2/0/out_of_bounds/1/0+0/1/0/8.3 | 20/2/0/out_of_bounds/1/0+0/1/0/8.3 |
+| e_lr_p05 | 20/2/0/out_of_bounds/0/1+2/4/0/14.3 | 0/0/0/out_of_bounds/0/0+1/1/0/None | 0/0/0/out_of_bounds/0/0+1/1/0/None |
+| e_lr_m05 | 10/1/0/out_of_bounds/1/0+0/1/0/16.2 | 20/2/0/time_up/1/0+0/496/1/90.0 | 20/2/0/out_of_bounds/1/0+0/1/0/9.4 |
+| e_tr1055 | 20/2/0/out_of_bounds/2/0+0/1/0/10.4 | 20/2/0/out_of_bounds/1/0+0/1/0/9.1 | 20/2/0/out_of_bounds/1/0+0/1/0/9.1 |
+| e_tr1105 | 20/2/0/out_of_bounds/0/0+3/5/0/11.2 | 20/2/0/out_of_bounds/0/0+2/7/0/15.2 | 20/2/0/out_of_bounds/0/0+2/5/0/13.3 |
+
+### 群別（合計 / 平均 / 中央値 / 場外）
+| 群 | 地図基準 | v3 調整後 | v4 |
+|---|---|---|---|
+| (a) 地図どおり | 262 / 131.0 / 131.0 / 0 | 286 / 143.0 / 143.0 / 0 | 276 / 138.0 / 138.0 / 0 |
+| (b) j2 10 本 | 578 / 57.8 / 35.0 / 6 | 708 / 70.8 / 56.0 / 3 | 840 / 84.0 / 99.0 / 2 |
+| (b) j4 10 本 | 334 / 33.4 / 30.0 / 9 | 332 / 33.2 / 30.0 / 5 | 444 / 44.4 / 30.0 / 7 |
+| (c) 全体のずれ | 242 / 121.0 / 121.0 / 0 | 200 / 100.0 / 100.0 / 0 | 116 / 58.0 / 58.0 / 1 |
+| (e) 強い 6 本 | 90 / 15.0 / 20.0 / 6 | 70 / 11.7 / 10.0 / 6 | 70 / 11.7 / 10.0 / 6 |
+| (e) 弱い 6 本 | 110 / 18.3 / 20.0 / 6 | 100 / 16.7 / 20.0 / 5 | 100 / 16.7 / 20.0 / 6 |
+| 全 36 本 | 1616 / 44.9 / 20.0 / 27 | 1696 / 47.1 / 20.0 / 19 | 1846 / 51.3 / 26.0 / 22 |
+
+### 群別の内訳（成立 / 取り違え / skip / stall / 場外 / 180 秒で 2 個以下）
+| 群 | 地図基準 | v3 調整後 | v4 |
+|---|---|---|---|
+| (a) 地図どおり | 71 / 0 / 9 / 0 / 0 / 0 | 67 / 0 / 7 / 0 / 0 / 0 | 66 / 0 / 10 / 0 / 0 / 0 |
+| (b) j2 10 本 | 140 / 0 / 37 / 0 / 6 / 0 | 175 / 0 / 557 / 2 / 3 / 1 | 226 / 0 / 82 / 1 / 2 / 0 |
+| (b) j4 10 本 | 64 / 15 / 84 / 2 / 9 / 0 | 82 / 0 / 559 / 5 / 5 / 1 | 106 / 0 / 87 / 3 / 7 / 0 |
+| (c) 全体のずれ | 73 / 0 / 12 / 0 / 0 / 0 | 45 / 0 / 19 / 0 / 0 / 0 | 34 / 0 / 13 / 1 / 1 / 0 |
+| (e) 強い 6 本 | 9 / 0 / 10 / 0 / 6 / 0 | 7 / 1 / 14 / 0 / 6 / 0 | 7 / 1 / 14 / 0 / 6 / 0 |
+| (e) 弱い 6 本 | 11 / 0 / 17 / 0 / 6 / 0 | 10 / 0 / 513 / 1 / 5 / 1 | 10 / 0 / 14 / 0 / 6 / 0 |
+| 全 36 本 | 368 / 15 / 169 / 2 / 27 / 0 | 386 / 1 / 1669 / 8 / 19 / 3 | 449 / 1 / 220 / 5 / 22 / 0 |
+
+### 36 本の合計
+| 項目 | 地図基準 | v3 調整後 | v4 |
+|---|---:|---:|---:|
+| 成立 | 368 | 386 | 449 |
+| 取り違え | 15 | 1 | 1 |
+| 衝突 | 39 | 35 | 29 |
+| stall | 2 | 8 | 5 |
+| # BOUNDARY | 36 | 15 | 19 |
+| # body near tape | 23 | 67 | 83 |
+| skip step の合計 | 169 | 1669 | 220 |
+| 場外（本） | 27 | 19 | 22 |
+| 終了が 180 秒の本数 | 9 | 17 | 14 |
+| 180 秒で 2 個以下の本数 | 0 | 3 | 0 |
+| 成立（往復） | 256 | 266 | 331 |
+| 場外（往復） | 3 | 0 | 3 |
+| skip（往復） | 37 | 1477 | 43 |
+| 得点の平均 | 44.9 | 47.1 | 51.3 |
+
+### 往復区間（手順 12 以降）の別集計
+| 版 | 往復での成立 | 全体の成立 | 往復での場外 | 全体の場外 | 往復での skip |
+|---|---:|---:|---:|---:|---:|
+| 地図基準 | 256 | 368 | 3 | 27 | 37 |
+| v3 調整後 | 266 | 386 | 0 | 19 | 1477 |
+| v4 | 331 | 449 | 3 | 22 | 43 |
+
+### 場外の場所（x, y, 直前の状態, 手順, target）
+- 地図基準
+  - j2_s2: (15.4, 68.5) NUDGE step=7 target=8
+  - j2_s3: (15.5, 67.5) NUDGE step=7 target=8
+  - j2_s5: (71.8, 66.9) COMPLETE step=3 target=4
+  - j2_s6: (21.4, 68.1) POSE_TURN step=8 target=9
+  - j2_s9: (15.5, 66.7) NUDGE step=7 target=8
+  - j2_s10: (101.7, 13.4) COMPLETE step=9 target=10
+  - j4_s1: (141.4, 13.9) APPROACH step=10 target=11
+  - j4_s2: (15.4, 69.1) NUDGE step=7 target=8
+  - j4_s3: (61.9, 15.3) POSE_DRIVE step=8 target=9
+  - j4_s4: (139.0, 14.2) POSE_TURN step=12 target=1
+  - j4_s5: (155.3, 13.7) NUDGE step=11 target=12
+  - j4_s6: (138.8, 15.7) COMPLETE step=13 target=11
+  - j4_s7: (140.4, 15.6) COMPLETE step=17 target=11
+  - j4_s8: (15.5, 67.5) NUDGE step=7 target=8
+  - j4_s9: (141.4, 11.8) SCAN step=10 target=11
+  - e_sc095: (28.4, 15.4) POSE_DRIVE step=7 target=8
+  - e_sc105: (156.3, 63.6) POSE_FACE step=1 target=2
+  - e_lr_p: (149.7, 65.3) POSE_DRIVE step=1 target=2
+  - e_lr_m: (115.9, 69.9) POSE_DRIVE step=2 target=3
+  - e_tr103: (118.2, 71.2) POSE_DRIVE step=2 target=3
+  - e_tr113: (23.4, 15.4) POSE_DRIVE step=7 target=8
+  - e_sc098: (24.1, 15.3) POSE_DRIVE step=7 target=8
+  - e_sc102: (70.4, 69.2) POSE_FACE step=3 target=4
+  - e_lr_p05: (32.1, 15.2) ESCAPE step=7 target=8
+  - e_lr_m05: (72.4, 70.5) SCAN step=3 target=4
+  - e_tr1055: (39.5, 73.4) POSE_DRIVE step=4 target=5
+  - e_tr1105: (22.6, 15.3) POSE_DRIVE step=7 target=8
+- v3 調整後
+  - j2_s1: (98.3, 13.4) POSE_FACE step=9 target=10
+  - j2_s2: (90.4, 14.3) ESCAPE step=9 target=10
+  - j2_s3: (59.2, 13.1) ALIGN step=8 target=9
+  - j4_s2: (154.9, 18.6) POSE_DRIVE step=11 target=12
+  - j4_s3: (21.8, 13.7) APPROACH step=7 target=8
+  - j4_s6: (90.2, 14.0) ESCAPE step=9 target=10
+  - j4_s8: (59.7, 13.9) ALIGN step=8 target=9
+  - j4_s10: (90.5, 14.0) ESCAPE step=9 target=10
+  - e_sc095: (30.6, 15.2) ESCAPE step=7 target=8
+  - e_sc105: (155.8, 63.8) POSE_FACE step=1 target=2
+  - e_lr_p: (147.8, 65.4) POSE_DRIVE step=1 target=2
+  - e_lr_m: (103.6, 70.6) POSE_DRIVE step=3 target=4
+  - e_tr103: (119.0, 71.1) POSE_DRIVE step=2 target=3
+  - e_tr113: (25.9, 15.2) POSE_DRIVE step=7 target=8
+  - e_sc098: (95.0, 13.6) POSE_DRIVE step=9 target=10
+  - e_sc102: (70.6, 69.2) SCAN step=3 target=4
+  - e_lr_p05: (150.1, 65.0) POSE_DRIVE step=1 target=2
+  - e_tr1055: (71.1, 69.4) POSE_FACE step=3 target=4
+  - e_tr1105: (102.4, 13.9) APPROACH step=9 target=10
+- v4
+  - j2_s3: (59.2, 12.9) ALIGN step=8 target=9
+  - j2_s4: (155.0, 15.4) ESCAPE step=12 target=1
+  - j4_s1: (17.9, 13.2) APPROACH step=7 target=8
+  - j4_s2: (141.5, 14.4) ALIGN step=10 target=11
+  - j4_s3: (18.9, 13.9) APPROACH step=7 target=8
+  - j4_s6: (137.4, 15.7) APPROACH step=17 target=11
+  - j4_s8: (59.8, 14.4) ALIGN step=8 target=9
+  - j4_s9: (29.7, 67.1) APPROACH step=4 target=5
+  - j4_s10: (157.5, 43.3) POSE_TURN step=15 target=11
+  - c_shift: (17.0, 15.2) POSE_DRIVE step=7 target=8
+  - e_sc095: (30.7, 15.2) ESCAPE step=7 target=8
+  - e_sc105: (155.8, 63.9) POSE_FACE step=1 target=2
+  - e_lr_p: (147.9, 65.4) POSE_DRIVE step=1 target=2
+  - e_lr_m: (103.7, 70.7) POSE_DRIVE step=3 target=4
+  - e_tr103: (118.9, 71.2) POSE_DRIVE step=2 target=3
+  - e_tr113: (26.2, 15.2) POSE_DRIVE step=7 target=8
+  - e_sc098: (29.6, 15.2) POSE_DRIVE step=7 target=8
+  - e_sc102: (70.5, 69.2) SCAN step=3 target=4
+  - e_lr_p05: (150.1, 65.0) POSE_DRIVE step=1 target=2
+  - e_lr_m05: (72.7, 72.5) POSE_FACE step=3 target=4
+  - e_tr1055: (71.3, 69.4) POSE_FACE step=3 target=4
+  - e_tr1105: (25.9, 15.2) POSE_DRIVE step=7 target=8
+
+### 場外になった手順
+地図基準: 1 2 3 4 7 8 9 10 11 12 13 17
+v3 調整後: 1 2 3 7 8 9 11
+v4: 1 2 3 4 7 8 10 12 15 17

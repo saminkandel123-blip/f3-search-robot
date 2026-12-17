@@ -1,0 +1,68 @@
+# 作戦06 の缶基準エンジン v2（2026-12-17）の比較走行: 缶基準（firmware/strategy_06_canrel の v2）
+#   缶基準 t8（2026-12-17 缶基準の調整用。条件は元のファイルと同じ、名前と title だけ違う）
+#   cd sim
+#   python run.py basic --config config/strategy_06_canrel.yaml
+#
+# これは何の設定か: 作戦06（斜めの往復）を、測った缶の位置で推定位置を直す缶基準エンジンで走らせ、
+#   下の同じ条件を config/strategy_06_canrel_map.yaml と 1 本ずつ並べて比べる（シナリオ名だけ cr2_map_ と cr2_rel_）。
+#   前提値は strategy_06.yaml → measured_20261216.yaml（2026-12-16 の実測）をそのまま継承する。
+#
+# 条件の意味:
+#   (a) 地図どおり。距離センサのビームの半角だけ変える（13° は 70cm まで確実、22° は 30cm で ±22〜26°【実測 12-16】）
+#   (b) 缶の置き方のずれ。physics.can_jitter_cm = 2cm・4cm の正規分布【仮】で缶を動かす。
+#       2cm は「手で置いたときのばらつき」の見込み、4cm は写真の円（半径 7cm）の内側で置ける限界の見込み。
+#       どちらも実測していない【仮】。シード 1〜10
+#   (c) フィールド全体のずれ。c_shift は実物のスタートが地図より (−3,−3)cm（缶もテープも +3,+3 ずれて見える）。
+#       c_sp39 は缶の横の間隔を 41→39cm にしたもの（x を中央 85.3 から 39/41 倍【計算】）
+#   (e) 推定位置の誤差（実物側だけを動かし、ファームウェアの値は変えない）
+#       e_sc095 / e_sc105 は速さ全体 ±5%【仮】、e_lr_p / e_lr_m は左右の個体差 ±1.5%【仮】、
+#       e_tr103 / e_tr113 は実効トレッド 10.8 → 10.3・11.3cm【仮】（300°/s のばらつきの見込み）
+#       弱い (e)【仮】: e_sc098 / e_sc102 は速さ全体 ±2%、e_lr_p05 / e_lr_m05 は左右差 ±0.75%、
+#       e_tr1055 / e_tr1105 はトレッド ±0.25cm（v3 で追加。強い (e) は地図基準でも全部場外だったため）
+#   シードはすべて 1（(b) だけ 1〜10）。シナリオ名は他の作業者の runs/ とぶつからないよう cr2_ で始める。
+extends: strategy_06.yaml
+
+firmware: firmware/strategy_06_canrel/strategy_06_canrel.ino
+
+output:
+  strategy: 06_斜めの往復
+  title: 缶基準/Tune06Canrel/t8
+
+
+scenarios:
+  - {name: c06t_t8_a_b13, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}}}
+  - {name: c06t_t8_a_b22, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 22}}}
+  - {name: c06t_t8_j2_s1, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06t_t8_j2_s2, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 2, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06t_t8_j2_s3, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 3, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06t_t8_j2_s4, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 4, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06t_t8_j2_s5, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 5, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06t_t8_j2_s6, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 6, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06t_t8_j2_s7, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 7, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06t_t8_j2_s8, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 8, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06t_t8_j2_s9, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 9, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06t_t8_j2_s10, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 10, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06t_t8_j4_s1, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06t_t8_j4_s2, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 2, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06t_t8_j4_s3, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 3, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06t_t8_j4_s4, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 4, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06t_t8_j4_s5, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 5, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06t_t8_j4_s6, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 6, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06t_t8_j4_s7, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 7, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06t_t8_j4_s8, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 8, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06t_t8_j4_s9, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 9, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06t_t8_j4_s10, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 10, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06t_t8_c_shift, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, start: {x: 82.3, y: 37}}}
+  - {name: c06t_t8_c_sp39, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, cans: {x: [164.9, 163.5, 124.4, 85.3, 46.1, 7, 5.6, 7, 46.1, 85.3, 124.4, 163.5], y: [40, 77, 78.5, 78.5, 78.5, 77, 40, 3, 1.5, 1.5, 1.5, 3]}}}
+  - {name: c06t_t8_e_sc095, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {speed_scale: 0.95}}}
+  - {name: c06t_t8_e_sc105, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {speed_scale: 1.05}}}
+  - {name: c06t_t8_e_lr_p, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {speed_ratio_L: 1.015, speed_ratio_R: 0.985}}}
+  - {name: c06t_t8_e_lr_m, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {speed_ratio_L: 0.985, speed_ratio_R: 1.015}}}
+  - {name: c06t_t8_e_tr103, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {track_cm: 10.3}}}
+  - {name: c06t_t8_e_tr113, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {track_cm: 11.3}}}
+  - {name: c06t_t8_e_sc098, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {speed_scale: 0.98}}}
+  - {name: c06t_t8_e_sc102, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {speed_scale: 1.02}}}
+  - {name: c06t_t8_e_lr_p05, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {speed_ratio_L: 1.0075, speed_ratio_R: 0.9925}}}
+  - {name: c06t_t8_e_lr_m05, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {speed_ratio_L: 0.9925, speed_ratio_R: 1.0075}}}
+  - {name: c06t_t8_e_tr1055, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {track_cm: 10.55}}}
+  - {name: c06t_t8_e_tr1105, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 1, sonar: {beam_half_deg: 13}, physics: {track_cm: 11.05}}}

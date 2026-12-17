@@ -1,0 +1,33 @@
+# 2026-12-17 缶基準/v4: STEER_ON の有無を追加のシードで確かめる（本番の 36 条件とは別）。
+#   j2（can_jitter 2cm）と j4（4cm）のシード 11〜20 の 20 本。条件は t10 の j2_s1・j4_s1 と同じ。
+#   作ったのは make_yaml_seeds.py。走行は sim/runs/v4seed*/。
+extends: strategy_06.yaml
+
+firmware: firmware/strategy_06_canrel/strategy_06_canrel.ino
+
+output:
+  strategy: 06_斜めの往復
+  title: 2026-12-17_缶基準/v4_シード追加（STEER_ON true）
+
+scenarios:
+
+  - {name: c06v4_v4seed_j2_s11, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 11, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06v4_v4seed_j2_s12, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 12, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06v4_v4seed_j2_s13, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 13, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06v4_v4seed_j2_s14, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 14, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06v4_v4seed_j2_s15, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 15, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06v4_v4seed_j2_s16, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 16, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06v4_v4seed_j2_s17, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 17, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06v4_v4seed_j2_s18, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 18, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06v4_v4seed_j2_s19, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 19, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06v4_v4seed_j2_s20, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 20, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 2}}}
+  - {name: c06v4_v4seed_j4_s11, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 11, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06v4_v4seed_j4_s12, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 12, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06v4_v4seed_j4_s13, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 13, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06v4_v4seed_j4_s14, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 14, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06v4_v4seed_j4_s15, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 15, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06v4_v4seed_j4_s16, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 16, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06v4_v4seed_j4_s17, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 17, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06v4_v4seed_j4_s18, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 18, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06v4_v4seed_j4_s19, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 19, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
+  - {name: c06v4_v4seed_j4_s20, speed_table: firmware, overrides: {MODE: MODE_RUN}, config: {seed: 20, sonar: {beam_half_deg: 13}, physics: {can_jitter_cm: 4}}}
